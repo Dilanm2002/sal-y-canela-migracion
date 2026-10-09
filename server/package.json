@@ -1,0 +1,32 @@
+{
+  "name": "sal-y-canela-server",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/app.ts",
+    "import:backup": "node scripts/import-backup.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.3",
+    "@fastify/cors": "^11.3.1",
+    "@fastify/jwt": "^10.2.4",
+    "@fastify/rate-limit": "^11.2.1",
+    "@fastify/sensible": "^6.0.7",
+    "@fastify/websocket": "^11.3.4",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.12.5",
+    "pg": "^8.23.1",
+    "resend": "^6.32.1",
+    "web-push": "^3.6.7",
+    "xlsx-js-style": "^1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
+    "@types/web-push": "^3.6.4",
+    "tsx": "^4.23.15",
+    "vitest": "^5.0.3"
+  }
+}

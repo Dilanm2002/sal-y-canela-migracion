@@ -1,0 +1,53 @@
+/* Tokens de diseño — copiados EXACTOS de assets/styles.css del sistema
+   actual (Sal-y-Canela/assets/styles.css :root), para que el frontend nuevo
+   se vea igual, no "parecido". Si cambian allá, hay que sincronizar acá. */
+:root {
+  --brown-dark: #3B1A08;
+  --brown-mid: #6B3015;
+  --cinnamon: #C8561A;
+  --cinnamon-lt: #E07B3A;
+  --cream: #FDF6EE;
+  --cream-dk: #F4E8D6;
+  --text: #2C1505;
+  --text-muted: #7A5640;
+  --border: #E0C9B0;
+  --white: #FFFFFF;
+  --shadow: 0 4px 24px rgba(59, 26, 8, 0.12);
+  --radius: 14px;
+  --radius-sm: 8px;
+
+  --cat-desayunos: #C4890A;
+  --cat-entradas: #B8720A;
+  --cat-almuerzos: #7A2215;
+  --cat-postres: #9B4520;
+  --cat-bocaditos: #A0751A;
+  --cat-bcalientes: #6B3A1F;
+  --cat-bfrias: #2E7A5B;
+  --cat-fuertes: #C4890A;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
