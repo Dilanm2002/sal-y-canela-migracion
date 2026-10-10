@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { ClipboardList, Mail, DollarSign, UtensilsCrossed } from 'lucide-react';
 import { api, ApiError } from '../../api/client';
+import { useAuth } from '../../stores/auth.store';
 import { ui, money, fecha } from './ui';
 
 interface FilaDashboard {
@@ -29,6 +31,7 @@ function haceDiasISO(dias: number) {
 }
 
 export function Dashboard() {
+  const { user } = useAuth();
   const [filas, setFilas] = useState<FilaDashboard[]>([]);
   const [pedidosActivos, setPedidosActivos] = useState(0);
   const [productosActivos, setProductosActivos] = useState(0);
@@ -66,8 +69,14 @@ export function Dashboard() {
   const ventasHoy = filaHoy ? Number(filaHoy.ventas) : 0;
 
   return (
-    <div style={ui.page}>
-      <h1 style={ui.h1}>Bienvenido 👋</h1>
+    <div>
+      <div className="adm-welcome">
+        <div>
+          <h2>Bienvenido, {user?.nombre?.split(' ')[0] ?? 'Admin'}</h2>
+          <p>Aquí tienes el resumen de tu negocio hoy</p>
+        </div>
+        <span className="adm-welcome-badge">Panel de Administración</span>
+      </div>
 
       {mensaje && <p style={ui.error}>{mensaje}</p>}
 
@@ -75,24 +84,25 @@ export function Dashboard() {
         <p style={{ color: 'var(--text-muted)' }}>Cargando…</p>
       ) : (
         <>
-          <div style={ui.kpiRow}>
-            <div style={ui.kpi}>
-              <div style={ui.kpiVal}>{money(ventasHoy)}</div>
-              <div style={ui.kpiLabel}>VENTAS HOY</div>
+          <div className="adm-kpi-grid">
+            <div className="adm-kpi tone-brand">
+              <span className="adm-kpi-icon"><DollarSign size={24} aria-hidden="true" /></span>
+              <div><span className="adm-kpi-val">{money(ventasHoy)}</span><span className="adm-kpi-lbl">Ventas hoy</span></div>
             </div>
-            <div style={ui.kpi}>
-              <div style={ui.kpiVal}>{pedidosActivos}</div>
-              <div style={ui.kpiLabel}>PEDIDOS PENDIENTES</div>
+            <div className="adm-kpi tone-warn">
+              <span className="adm-kpi-icon"><ClipboardList size={24} aria-hidden="true" /></span>
+              <div><span className="adm-kpi-val">{pedidosActivos}</span><span className="adm-kpi-lbl">Pedidos pendientes</span></div>
             </div>
-            <div style={ui.kpi}>
-              <div style={ui.kpiVal}>{productosActivos}</div>
-              <div style={ui.kpiLabel}>PRODUCTOS ACTIVOS</div>
+            <div className="adm-kpi tone-ok">
+              <span className="adm-kpi-icon"><UtensilsCrossed size={24} aria-hidden="true" /></span>
+              <div><span className="adm-kpi-val">{productosActivos}</span><span className="adm-kpi-lbl">Productos activos</span></div>
             </div>
-            <div style={ui.kpi}>
-              <div style={ui.kpiVal}>{mensajesSinLeer}</div>
-              <div style={ui.kpiLabel}>MENSAJES SIN LEER</div>
+            <div className="adm-kpi tone-info">
+              <span className="adm-kpi-icon"><Mail size={24} aria-hidden="true" /></span>
+              <div><span className="adm-kpi-val">{mensajesSinLeer}</span><span className="adm-kpi-lbl">Mensajes sin leer</span></div>
             </div>
           </div>
+          <h3 className="adm-section-title">Últimos 7 días</h3>
 
           {filas.length === 0 ? (
             <p style={ui.empty}>No hay datos de los últimos 7 días.</p>
