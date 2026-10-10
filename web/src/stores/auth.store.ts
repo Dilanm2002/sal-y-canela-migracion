@@ -49,7 +49,7 @@ function aplicarSesion(set: any, res: { token: string; usuario: Usuario }) {
   set({ user: res.usuario, loading: false, error: null });
 }
 
-export const useAuth = create<AuthState>((set, get) => ({
+export const useAuth = create<AuthState>((set) => ({
   user: null,
   loading: true,
   error: null,
