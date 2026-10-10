@@ -47,4 +47,6 @@ export async function empleadosRoutes(app: FastifyInstance) {
     const body = req.body as any;
     return svc.registrarPago(usuId, { ...body, registradoPor: (req.user as AuthUser).sub });
   });
+
+  app.get('/customers', { preHandler: leer }, async () => svc.listarClientes());
 }

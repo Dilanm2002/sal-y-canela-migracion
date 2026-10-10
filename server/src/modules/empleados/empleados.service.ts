@@ -101,6 +101,24 @@ export class EmpleadosService {
     }
   }
 
+  /** Clientes registrados (rol 'usuario', sin cuenta de staff) con su historial de pedidos. */
+  listarClientes() {
+    return many(
+      `SELECT u.usu_id, u.usu_nombre, u.usu_apellido, u.usu_email, u.usu_telefono, u.usu_activo, u.usu_created_at,
+              COUNT(p.ped_id) AS pedidos_total, COALESCE(SUM(p.ped_total) FILTER (WHERE p.ped_estado = 'cobrado'), 0) AS gastado_total
+       FROM usuarios u
+       JOIN usuario_rol ur ON ur.usu_id = u.usu_id
+       JOIN roles r ON r.rol_id = ur.rol_id AND r.rol_nombre = 'usuario'
+       LEFT JOIN pedidos p ON p.usu_id = u.usu_id
+       WHERE NOT EXISTS (
+         SELECT 1 FROM usuario_rol ur2 JOIN roles r2 ON r2.rol_id = ur2.rol_id
+         WHERE ur2.usu_id = u.usu_id AND r2.rol_nombre <> 'usuario'
+       )
+       GROUP BY u.usu_id, u.usu_nombre, u.usu_apellido, u.usu_email, u.usu_telefono, u.usu_activo, u.usu_created_at
+       ORDER BY u.usu_created_at DESC`,
+    );
+  }
+
   // ── Asistencia ──────────────────────────────────────────────────────────
   async estadoAsistenciaHoy(usuId: string) {
     return one('SELECT asis_entrada AS entrada, asis_salida AS salida FROM asistencias WHERE usu_id=$1 AND asis_fecha=CURRENT_DATE', [usuId]);

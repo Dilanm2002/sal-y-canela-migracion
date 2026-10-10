@@ -16,6 +16,7 @@ export async function cajaRoutes(app: FastifyInstance) {
     const { desde, hasta } = req.query as any;
     return svc.listarGastos(desde, hasta);
   });
+  app.get('/gastos/categorias', { preHandler: gestionar }, async () => svc.categoriasGasto());
 
   app.get('/cash/summary', { preHandler: gestionar }, async (req) => {
     const fecha = (req.query as any).fecha ?? new Date().toISOString().slice(0, 10);

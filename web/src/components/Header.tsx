@@ -23,6 +23,16 @@ export function Header() {
               💼 Caja
             </Link>
           )}
+          {user?.scope.includes('pedidos:gestionar') && (
+            <Link to="/cocina" style={{ background: 'rgba(255,255,255,.15)', color: '#fff', borderRadius: 999, padding: '0.4rem 0.9rem', fontSize: '0.82rem', textDecoration: 'none', fontWeight: 600 }}>
+              🔥 Cocina
+            </Link>
+          )}
+          {user?.scope.includes('admin:full') && (
+            <Link to="/admin" style={{ background: 'rgba(255,255,255,.15)', color: '#fff', borderRadius: 999, padding: '0.4rem 0.9rem', fontSize: '0.82rem', textDecoration: 'none', fontWeight: 600 }}>
+              ⚙️ Admin
+            </Link>
+          )}
           <button
             onClick={abrir}
             aria-label={`Carrito, ${totalItems} ítems`}

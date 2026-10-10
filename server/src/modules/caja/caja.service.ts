@@ -37,6 +37,10 @@ export class CajaService {
     difundir('expenses:changed', { gastId, tipo: 'eliminado' });
   }
 
+  categoriasGasto() {
+    return many('SELECT catgast_id, catgast_nombre FROM categorias_gasto ORDER BY catgast_nombre');
+  }
+
   async listarGastos(desde?: string, hasta?: string) {
     return many(
       `SELECT g.gast_id, g.gast_descripcion, g.gast_monto, g.gast_fecha, g.gast_hora, g.gast_metodo_pago,
