@@ -92,7 +92,8 @@ export function Menu() {
               const agotado = !p.disponible || p.stock <= 0;
               return (
                 <article key={p.plat_id} style={{ background: 'var(--white)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', overflow: 'hidden', display: 'flex', flexDirection: 'column', opacity: agotado ? 0.7 : 1 }}>
-                  <div style={{ height: 180, background: `var(--cream-dk) center/cover`, backgroundImage: p.plat_imagen ? `url(${p.plat_imagen})` : undefined, position: 'relative' }}>
+                  <div style={{ height: 180, background: `var(--cream-dk) center/cover`, backgroundImage: p.plat_imagen ? `url(${p.plat_imagen})` : undefined, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {!p.plat_imagen && <span style={{ fontSize: '2.75rem', opacity: 0.55 }} aria-hidden="true">🍽️</span>}
                     {p.cat_nombre && (
                       <span style={{ position: 'absolute', top: '0.7rem', left: '0.7rem', background: 'var(--cinnamon)', color: '#fff', fontSize: '0.68rem', fontWeight: 700, padding: '0.25rem 0.7rem', borderRadius: 999, textTransform: 'uppercase' }}>
                         {p.cat_nombre}
