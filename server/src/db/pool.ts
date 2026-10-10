@@ -17,7 +17,10 @@ pg.types.setTypeParser(1082, (v) => v);
 const connectionString =
   process.env.DATABASE_URL ?? 'postgres://postgres:salycanela_dev@localhost:5555/salycanela';
 
-export const pool = new pg.Pool({ connectionString });
+// Neon exige TLS; en local (Docker) no hay certificado que validar.
+const ssl = connectionString.includes('neon.tech') ? { rejectUnauthorized: false } : undefined;
+
+export const pool = new pg.Pool({ connectionString, ssl });
 
 export async function one<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   const { rows } = await pool.query(sql, params);

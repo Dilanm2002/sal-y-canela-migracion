@@ -8,7 +8,7 @@ import path from 'path';
 import pg from 'pg';
 
 const BACKUP_DIR = 'C:\\Users\\nickb\\Desktop\\5to Semestre\\DesarrolloPlataformas\\Ejercicios\\Sal-y-Canela-actualizado (1)\\backups\\2026-10-09';
-const DB_URL = 'postgres://postgres:salycanela_dev@localhost:5555/salycanela';
+const DB_URL = process.env.DATABASE_URL ?? 'postgres://postgres:salycanela_dev@localhost:5555/salycanela';
 
 const read = (t) => JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, `${t}.json`), 'utf8'));
 
@@ -53,8 +53,45 @@ const PLAN = [
   ['push_subscripciones', ['id', 'usu_id', 'endpoint', 'p256dh', 'auth', 'created_at']],
 ];
 
+// Inserta en lotes (multi-row INSERT) para reducir los viajes de red contra
+// Neon. Si un lote falla (ej. una fila con dato raro), reintenta ese lote
+// fila por fila para no perder todo el lote por un solo registro malo.
+async function insertBatch(client, tabla, cols, rows, chunkSize = 200) {
+  let ok = 0;
+  const colList = cols.join(', ');
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const chunk = rows.slice(i, i + chunkSize);
+    const params = [];
+    const tuplas = chunk.map((r) => {
+      const placeholders = cols.map((c) => {
+        params.push(r[c] !== undefined ? r[c] : null);
+        return `$${params.length}`;
+      });
+      return `(${placeholders.join(', ')})`;
+    });
+    const sql = `INSERT INTO ${tabla} (${colList}) VALUES ${tuplas.join(', ')}`;
+    try {
+      await client.query(sql, params);
+      ok += chunk.length;
+    } catch (e) {
+      const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ');
+      const sqlFila = `INSERT INTO ${tabla} (${colList}) VALUES (${placeholders})`;
+      for (const r of chunk) {
+        const vals = cols.map((c) => (r[c] !== undefined ? r[c] : null));
+        try {
+          await client.query(sqlFila, vals);
+          ok++;
+        } catch (e2) {
+          console.error(`  ERROR en ${tabla} (${JSON.stringify(vals).slice(0, 120)}...): ${e2.message}`);
+        }
+      }
+    }
+  }
+  return ok;
+}
+
 async function main() {
-  const client = new pg.Client({ connectionString: DB_URL });
+  const client = new pg.Client({ connectionString: DB_URL, ssl: DB_URL.includes('neon.tech') ? { rejectUnauthorized: false } : undefined });
   await client.connect();
 
   // Limpia los seeds de BASE-DATOS-COMPLETA.sql que chocarían con los datos
@@ -84,22 +121,7 @@ async function main() {
     }
     if (!rows.length) { resumen.push([tabla, 0, 0]); continue; }
 
-    // usuario_rol en el respaldo trae usrol_id (no existe en el esquema
-    // reconstruido como PK propio, es PK compuesta usu_id+rol_id) -> se ignora.
-    const colList = cols.join(', ');
-    const placeholders = cols.map((_, i) => `$${i + 1}`).join(', ');
-    const sql = `INSERT INTO ${tabla} (${colList}) VALUES (${placeholders})`;
-
-    let ok = 0;
-    for (const r of rows) {
-      const vals = cols.map((c) => (r[c] !== undefined ? r[c] : null));
-      try {
-        await client.query(sql, vals);
-        ok++;
-      } catch (e) {
-        console.error(`  ERROR en ${tabla} (${JSON.stringify(vals).slice(0, 120)}...): ${e.message}`);
-      }
-    }
+    const ok = await insertBatch(client, tabla, cols, rows);
     resumen.push([tabla, rows.length, ok]);
     console.log(`${tabla}: ${ok}/${rows.length} filas importadas`);
   }
