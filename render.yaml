@@ -1,4 +1,4 @@
-# Blueprint de Render — backend NestJS (Docker, carpeta backend/) y frontend React
+# Blueprint de Render — backend NestJS (Node nativo, sin Docker, carpeta backend/) y frontend React
 # (sitio estático, carpeta frontend/). Misma arquitectura que DescubreEC.
 #
 # La base de datos NO se crea acá: usa Postgres externo (Neon staging) — DATABASE_URL
@@ -11,9 +11,11 @@
 services:
   - type: web
     name: salycanela-api
-    runtime: docker
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    runtime: node
+    rootDir: backend
+    # --include=dev: Render define NODE_ENV=production y sin esto no instala @nestjs/cli (necesario para compilar)
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/main
     plan: free
     healthCheckPath: /health
     envVars:
@@ -23,6 +25,8 @@ services:
         generateValue: true
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "24"
       - key: DB_SSL
         value: "true"
       - key: SEED_ON_START

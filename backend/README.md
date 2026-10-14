@@ -79,22 +79,21 @@ Se validan al arrancar en `src/config/env.validation.ts`: si falta algo o un val
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | no | Login con Google. Se configuran juntas |
 | `TEST_DATABASE_URL`, `E2E_LOGS` | solo pruebas | Base de staging para E2E |
 
-## Despliegue en Render (Docker)
+## Despliegue en Render (Node nativo, sin Docker)
 
-El `Dockerfile` es multi-stage: compila en `node:24-alpine` con las dependencias de desarrollo, y la imagen final
-lleva solo `dist`, `node_modules` de producción, `contracts` y `public`. Corre como el usuario `node`.
+Lo define el `render.yaml` de `migracion/` (servicio `salycanela-api`):
 
-1. En Render: **New → Web Service → repo**. Elige *Runtime: Docker*, *Root Directory* `migracion/backend` y *Dockerfile Path* `./Dockerfile`.
-2. En *Health Check Path* pon `/api/v1/health`.
-3. Variables: `NODE_ENV=production`, `DATABASE_URL` de producción, `JWT_SECRET` nuevo, `TRUST_PROXY=1`, `DB_POOL_MAX=10`, `DB_MIGRATIONS_RUN=false`, `SEED_ON_START=false`, `FRONTEND_URL=https://salycanela.lat,https://www.salycanela.lat` y, si aplica, Resend, VAPID y Supabase.
-4. El WebSocket queda en `wss://<servicio>.onrender.com/api/v1/ws?token=<jwt>`. Render lo soporta sin configuración extra.
-5. El `render.yaml` de `migracion/` todavía describe el servidor Fastify (`migracion/server`). Para cambiar al de Nest, apunta su `rootDir` a `migracion/backend`.
+- *Runtime* `node`, *Root Directory* `backend`.
+- *Build*: `npm ci --include=dev && npm run build` (`--include=dev` porque Render define `NODE_ENV=production` y el CLI de Nest es dependencia de desarrollo).
+- *Start*: `node dist/main`. *Health Check Path*: `/health`.
+- Variables: `NODE_ENV=production`, `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET` (≥ 32 caracteres), `TRUST_PROXY=1`, `DB_MIGRATIONS_RUN=false`, `SEED_ON_START=false` (obligatoria en producción: sin ella la API no arranca), `FRONTEND_URL` y, si aplica, Resend, VAPID y Supabase.
+- El WebSocket queda en `wss://<servicio>.onrender.com/api/v1/ws?token=<jwt>`. Render lo soporta sin configuración extra.
 
-Prueba local de la imagen:
+Prueba local igual que en producción:
 
 ```bash
-docker build -t salycanela-api .
-docker run --rm -p 3001:3001 -e DATABASE_URL=… -e JWT_SECRET=… -e FRONTEND_URL=http://localhost:5173 salycanela-api
+npm ci && npm run build
+NODE_ENV=production SEED_ON_START=false DATABASE_URL=… JWT_SECRET=… npm run start:prod
 curl localhost:3001/api/v1/health
 ```
 
