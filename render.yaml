@@ -25,6 +25,8 @@ services:
         value: production
       - key: DB_SSL
         value: "true"
+      - key: SEED_ON_START
+        value: "false"
       - key: DB_MIGRATIONS_RUN
         value: "false"
       - key: TRUST_PROXY
