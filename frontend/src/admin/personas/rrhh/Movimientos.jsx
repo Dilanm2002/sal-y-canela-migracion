@@ -1,0 +1,223 @@
+import { useMemo, useState } from 'react';
+import { HandCoins, MinusCircle, PiggyBank, Plus } from 'lucide-react';
+import { Rrhh } from '../../../api/client';
+import { EmptyState, ErrorState, Segmented, useAsync } from '../../../components/ui';
+import { addDays, dinero, fmtDate, num, round2, todayEc } from '../../../utils/format';
+import { EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla } from '../comunes';
+import MovimientoModal from './MovimientoModal';
+
+const FILTRO_SALDO = [
+  { value: 'pendientes', label: 'Con saldo' },
+  { value: 'todos', label: 'Todos' },
+];
+
+/** Configuración de las dos pestañas con «monto / aplicado» (adelantos y saldos pendientes). */
+const SALDOS = {
+  adelanto: {
+    cargar: () => Rrhh.adelantos(),
+    id: (r) => r.adel_id,
+    fecha: (r) => r.adel_fecha,
+    monto: (r) => num(r.adel_monto),
+    aplicado: (r) => num(r.adel_aplicado),
+    motivo: (r) => r.adel_motivo,
+    colAplicado: 'Descontado',
+    colPendiente: 'Por descontar',
+    estados: ['Por descontar', 'Parcial', 'Descontado'],
+    boton: 'Registrar adelanto',
+    icon: HandCoins,
+    vacio: 'No hay adelantos registrados.',
+    caption: 'Adelantos de sueldo',
+  },
+  saldo: {
+    cargar: () => Rrhh.saldos(),
+    id: (r) => r.sp_id,
+    fecha: (r) => r.sp_fecha,
+    monto: (r) => num(r.sp_monto),
+    // sp_pagado es numeric (lo pagado hasta ahora); si llegara como boolean se interpreta como todo/nada
+    aplicado: (r) => (typeof r.sp_pagado === 'boolean' ? (r.sp_pagado ? num(r.sp_monto) : 0) : num(r.sp_pagado)),
+    motivo: (r) => r.sp_motivo,
+    colAplicado: 'Pagado',
+    colPendiente: 'Pendiente',
+    estados: ['Pendiente', 'Parcial', 'Pagado'],
+    boton: 'Saldo pendiente a favor',
+    icon: PiggyBank,
+    vacio: 'No hay saldos pendientes registrados.',
+    caption: 'Saldos pendientes a favor de los empleados',
+  },
+};
+
+/** Pestañas Adelantos y Saldos pendientes. */
+export function TabSaldos({ tipo, empleados, nombreDe }) {
+  const cfg = SALDOS[tipo];
+  const { data, loading, error, reload } = useAsync(() => cfg.cargar(), [tipo]);
+  const [usuId, setUsuId] = useState('');
+  const [filtro, setFiltro] = useState('pendientes');
+  const [modal, setModal] = useState(false);
+
+  const filas = useMemo(
+    () =>
+      (data ?? [])
+        .map((r) => ({ r, monto: cfg.monto(r), aplicado: cfg.aplicado(r) }))
+        .map((x) => ({ ...x, pendiente: round2(Math.max(x.monto - x.aplicado, 0)) }))
+        .filter((x) => !usuId || x.r.usu_id === usuId)
+        .filter((x) => filtro === 'todos' || x.pendiente > 0.004)
+        .sort((a, b) => String(cfg.fecha(b.r)).localeCompare(String(cfg.fecha(a.r)))),
+    [data, cfg, usuId, filtro],
+  );
+  const totalPendiente = filas.reduce((s, x) => s + x.pendiente, 0);
+  const estado = (x) => (x.pendiente <= 0.004 ? 2 : x.aplicado > 0.004 ? 1 : 0);
+  const Icon = cfg.icon;
+
+  return (
+    <>
+      <div className="adm-toolbar">
+        <div style={{ minWidth: 220 }}>
+          <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
+        </div>
+        <Segmented options={FILTRO_SALDO} value={filtro} onChange={setFiltro} label="Filtrar por estado" />
+        <button type="button" className="btn btn-primary pa-toolbar-end" onClick={() => setModal(true)}>
+          <Plus size={18} aria-hidden="true" /> {cfg.boton}
+        </button>
+      </div>
+
+      {error && !data ? (
+        <ErrorState error={error} onRetry={reload} />
+      ) : loading && !data ? (
+        <SkeletonBloque />
+      ) : !filas.length ? (
+        <EmptyState icon={Icon} title={filtro === 'pendientes' && data?.length ? 'Nada pendiente' : cfg.vacio}>
+          {filtro === 'pendientes' && data?.length ? 'Todo está saldado. Cambia a «Todos» para ver el historial.' : null}
+        </EmptyState>
+      ) : (
+        <Tabla caption={cfg.caption}>
+          <thead>
+            <tr>
+              <th scope="col">Empleado</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" className="num">Monto</th>
+              <th scope="col" className="num">{cfg.colAplicado}</th>
+              <th scope="col" className="num">{cfg.colPendiente}</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((x) => {
+              const e = estado(x);
+              return (
+                <tr key={cfg.id(x.r)}>
+                  <td>{nombreDe(x.r.usu_id, x.r)}</td>
+                  <td className="nowrap">{fmtDate(cfg.fecha(x.r))}</td>
+                  <td className="num">{dinero(x.monto)}</td>
+                  <td className="num">{dinero(x.aplicado)}</td>
+                  <td className="num"><strong>{dinero(x.pendiente)}</strong></td>
+                  <td>{cfg.motivo(x.r) || <span className="muted">—</span>}</td>
+                  <td><span className={`badge ${['badge-warning', 'badge-info', 'badge-success'][e]}`}>{cfg.estados[e]}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={4}>Total {cfg.colPendiente.toLowerCase()}</td>
+              <td className="num">{dinero(totalPendiente)}</td>
+              <td colSpan={2} />
+            </tr>
+          </tfoot>
+        </Tabla>
+      )}
+
+      {modal && (
+        <MovimientoModal
+          tipo={tipo}
+          empleados={empleados}
+          usuIdInicial={usuId}
+          onClose={() => setModal(false)}
+          onSaved={() => { setModal(false); reload(); }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Pestaña Descuentos: filtro por empleado y período, alta con «Registrar descuento». */
+export function TabDescuentos({ empleados, nombreDe }) {
+  const hoy = todayEc();
+  const [rango, setRango] = useState({ desde: addDays(hoy, -30), hasta: hoy });
+  const [usuId, setUsuId] = useState('');
+  const [modal, setModal] = useState(false);
+  const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;
+  const { data, loading, error, reload } = useAsync(
+    () => (valido ? Rrhh.descuentos(rango.desde, rango.hasta, usuId || undefined) : Promise.resolve([])),
+    [rango.desde, rango.hasta, usuId],
+  );
+  const filas = useMemo(
+    () => (data ?? []).filter((d) => !usuId || d.usu_id === usuId).sort((a, b) => String(b.desc_fecha).localeCompare(String(a.desc_fecha))),
+    [data, usuId],
+  );
+  const porAplicar = filas.filter((d) => !d.desc_aplicado).reduce((s, d) => s + num(d.desc_monto), 0);
+
+  return (
+    <>
+      <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
+        <div style={{ minWidth: 220 }}>
+          <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
+        </div>
+        <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
+        <button type="button" className="btn btn-primary pa-toolbar-end" onClick={() => setModal(true)}>
+          <MinusCircle size={18} aria-hidden="true" /> Registrar descuento
+        </button>
+      </div>
+
+      {error && !data ? (
+        <ErrorState error={error} onRetry={reload} />
+      ) : loading && !data ? (
+        <SkeletonBloque />
+      ) : !filas.length ? (
+        <EmptyState icon={MinusCircle} title="No hay descuentos en ese rango">Cambia el período o el empleado para ver otros.</EmptyState>
+      ) : (
+        <Tabla caption="Descuentos a empleados">
+          <thead>
+            <tr>
+              <th scope="col">Empleado</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" className="num">Monto</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Aplicado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((d) => (
+              <tr key={d.desc_id}>
+                <td>{nombreDe(d.usu_id, d)}</td>
+                <td className="nowrap">{fmtDate(d.desc_fecha)}</td>
+                <td className="num pa-money-neg">-{dinero(d.desc_monto)}</td>
+                <td>{d.desc_motivo || <span className="muted">—</span>}</td>
+                <td>
+                  <span className={`badge ${d.desc_aplicado ? 'badge-success' : 'badge-warning'}`}>{d.desc_aplicado ? 'Sí' : 'No, por descontar'}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={2}>Por descontar en el período</td>
+              <td className="num">{dinero(porAplicar)}</td>
+              <td colSpan={2} />
+            </tr>
+          </tfoot>
+        </Tabla>
+      )}
+
+      {modal && (
+        <MovimientoModal
+          tipo="descuento"
+          empleados={empleados}
+          usuIdInicial={usuId}
+          onClose={() => setModal(false)}
+          onSaved={() => { setModal(false); reload(); }}
+        />
+      )}
+    </>
+  );
+}

@@ -1,0 +1,92 @@
+/* ── Módulos admin «personas»: Pedidos, Empleados, Clientes, RRHH y Mensajes ──
+   Solo tokens (var(--…)) y las variables del panel (--adm-*). Se importa desde cada módulo. */
+
+/* Fila de KPIs compacta dentro de un módulo */
+.pa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.pa-kpis .adm-kpi { padding: 16px 18px; gap: 14px; }
+.pa-kpis .adm-kpi-icon { width: 44px; height: 44px; border-radius: 12px; }
+.pa-kpis .adm-kpi-val { font-size: 1.6rem; }
+.pa-kpis .adm-kpi:hover { transform: none; }
+
+/* Barra de filtros: en el celular cada control ocupa todo el ancho */
+.pa-toolbar-end { margin-left: auto; }
+@media (max-width: 640px) {
+  .adm-toolbar .input-icon { min-width: 0; max-width: none; flex-basis: 100%; }
+  .pa-toolbar-end { margin-left: 0; }
+}
+.pa-rango { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.pa-rango .field { min-width: 150px; margin: 0; }
+.pa-rango .field label { font-size: 0.8rem; }
+
+/* ── Pedidos: tarjetas (activos e historial) ───────────────────────────── */
+.ped-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1.5px solid var(--border); }
+.ped-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--cream); border-bottom: 1px solid var(--border); }
+.ped-card-head h3 { margin: 0; font-size: 1rem; color: var(--brown-dark); display: inline-flex; align-items: center; gap: 6px; }
+.ped-card-meta { padding: 10px 16px 0; font-size: 0.82rem; color: var(--muted); display: grid; gap: 2px; }
+.ped-card-meta strong { color: var(--text-2); }
+.ped-items { list-style: none; margin: 0; padding: 6px 16px 0; }
+.ped-items li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+.ped-items li:last-child { border-bottom: 0; }
+.ped-items .ped-qty { font-weight: 700; color: var(--cinnamon); margin-right: 4px; }
+.ped-items .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ped-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 16px; border-top: 1px solid var(--border); font-weight: 700; }
+.ped-total span:last-child { color: var(--cinnamon); font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+.ped-pago { padding: 0 16px 10px; font-size: 0.85rem; color: var(--text-2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ped-foot { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px 14px; margin-top: auto; border-top: 1px solid var(--border); }
+.ped-foot .btn { flex: 1 1 auto; }
+.ped-nota { font-size: 0.8rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.ped-card.anulado { opacity: 0.78; border-style: dashed; }
+.ped-card.anulado .ped-total span:last-child { color: var(--muted); text-decoration: line-through; }
+.ped-motivo { margin: 6px 16px 10px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--danger-bg); color: #991b1b; font-size: 0.85rem; }
+
+/* ── Empleados y clientes ──────────────────────────────────────────────── */
+.pa-persona { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+.pa-persona .avatar { width: 34px; height: 34px; font-size: 0.85rem; }
+.pa-persona .avatar.rol-administrador { background: #7A2215; }
+.pa-persona .avatar.rol-cajero { background: #C4890A; color: var(--cta-ink); }
+.pa-persona .avatar.rol-mesero { background: var(--success); }
+.pa-persona .avatar.rol-cocinero { background: #2563A8; }
+.pa-persona .avatar.rol-usuario { background: var(--brown-mid); }
+.pa-persona .avatar.off { background: var(--border-strong); }
+.pa-persona-sub { display: block; font-size: 0.78rem; color: var(--muted); }
+.table tr.pa-inactivo td { color: var(--muted); }
+.table tr.pa-inactivo .pa-persona strong { text-decoration: none; }
+
+.rol-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 0.74rem; font-weight: 700; margin: 2px 4px 2px 0; white-space: nowrap; }
+.rol-badge.rol-cajero { background: #fde8d7; color: #92400e; }
+.rol-badge.rol-mesero { background: #dcfce7; color: #166534; }
+.rol-badge.rol-cocinero { background: #fee2e2; color: #991b1b; }
+.rol-badge.rol-administrador { background: #F8DCC6; color: #6B3015; }
+
+.roles-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; border: 0; padding: 0; margin: 0; }
+.roles-picker legend { font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; padding: 0; }
+.roles-picker .check { padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); min-height: 44px; align-items: center; }
+.roles-picker .check:has(input:checked) { border-color: var(--primary); background: var(--primary-50); }
+.roles-picker .check:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 420px) { .roles-picker { grid-template-columns: 1fr; } }
+
+/* ── RRHH ──────────────────────────────────────────────────────────────── */
+.pa-tabs { margin-bottom: 18px; }
+.nomina-grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .nomina-grid { grid-template-columns: 1fr; } }
+.nomina-resumen { background: var(--cream-dk); border-radius: var(--r-sm); padding: 14px 16px; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.nomina-resumen .row-between { gap: 8px; }
+.nomina-resumen .total { font-weight: 800; font-size: 1.05rem; color: var(--brown-dark); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; }
+.nomina-resumen .neg { color: var(--danger); }
+.nomina-resumen .pos { color: var(--success); }
+.nomina-dif-ok { color: var(--cinnamon); font-weight: 700; }
+.nomina-dif-mal { color: var(--danger); font-weight: 700; }
+.pa-money-neg { color: var(--danger); }
+.pa-money-pos { color: var(--success); }
+.table tfoot td { font-weight: 700; background: var(--cream-dk); border-top: 1.5px solid var(--border); }
+
+/* ── Mensajes ──────────────────────────────────────────────────────────── */
+.msg-list { padding: 0; overflow: hidden; }
+.msg-head strong { color: var(--brown-dark); }
+.msg.unread .msg-head strong { font-weight: 800; }
+.msg:not(.unread) .msg-head strong { font-weight: 600; }
+.msg-contact { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+.msg-contact a { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); }
+.msg-date { margin-left: auto; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.msg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) { .msg-date { margin-left: 0; flex-basis: 100%; } }

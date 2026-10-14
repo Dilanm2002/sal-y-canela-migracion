@@ -1,0 +1,2842 @@
+openapi: 3.0.3
+info:
+  title: Sal y Canela - API del POS
+  version: 1.0.0
+  description: |
+    Contrato REST normativo (API-First) del punto de venta del restaurante Sal y Canela.
+    La tabla maestra de endpoints está en _specs/03-saldycanela-backend-actual.md §17.2; el
+    integrador completa `paths` a medida que se integran los módulos de dominio.
+
+    Convenciones:
+    - Prefijo `/api/v1`. IDs `text` con prefijo (`ped000000123`) o uuid según la tabla.
+    - Errores `application/problem+json` (RFC 7807) con `type`, `title`, `status`, `detail`,
+      `instance`, `request_id` y, en validación, `errors[]`.
+    - Autenticación Bearer (JWT de 12 h, una fila en `sesion_jwt`); permisos por scope del rol activo.
+    - `Idempotency-Key` (UUID v4) obligatoria en cobrar, dividir, anular, cierre de caja y nómina.
+    - Montos `numeric` como string ("12.50"); fechas `YYYY-MM-DD` en hora de Ecuador.
+  contact:
+    name: Sal y Canela
+    email: soporte@salycanela.lat
+servers:
+  - url: /api/v1
+tags:
+  - name: Asistencia
+  - name: Autenticación
+  - name: Caja
+  - name: Catálogo
+  - name: Clientes
+  - name: Empleados
+  - name: Gastos
+  - name: Mensajes
+  - name: Menú del día
+  - name: Mesas
+  - name: Notificaciones push
+  - name: Pedidos
+  - name: RRHH
+  - name: Recetas
+  - name: Reportes
+paths:
+  /attendance:
+    post:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Marcar entrada o salida (la que falte); idempotente cuando el día está completo
+      tags:
+        - Asistencia
+    get:
+      parameters:
+        - name: desde
+          required: true
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: true
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Asistencias de todos en un rango de fechas
+      tags:
+        - Asistencia
+  /attendance/today:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Mi asistencia de hoy ({ entrada, salida } o null)
+      tags:
+        - Asistencia
+  /auth/change-password:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordDto'
+      responses:
+        '204':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cambiar la contraseña (cierra las otras sesiones)
+      tags:
+        - Autenticación
+  /auth/google:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      summary: Iniciar sesión con Google (token de Supabase Auth)
+      tags:
+        - Autenticación
+  /auth/login:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      summary: Iniciar sesión con usuario o correo
+      tags:
+        - Autenticación
+  /auth/logout:
+    post:
+      parameters: []
+      responses:
+        '204':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cerrar la sesión actual (revoca el token)
+      tags:
+        - Autenticación
+  /auth/me:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Datos del usuario de la sesión
+      tags:
+        - Autenticación
+  /auth/register:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      summary: Crear una cuenta de cliente (rol usuario)
+      tags:
+        - Autenticación
+  /auth/switch-role:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchRoleDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cambiar el rol activo (emite un token nuevo)
+      tags:
+        - Autenticación
+  /cash/close:
+    get:
+      parameters:
+        - name: fecha
+          required: false
+          in: query
+          description: Por defecto, hoy en Ecuador
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cierre de caja del día (o null si aún no se cerró)
+      tags:
+        - Caja
+    post:
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: UUID v4 único por operación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CerrarCajaDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cerrar (o volver a cerrar) la caja del día
+      tags:
+        - Caja
+  /cash/summary:
+    get:
+      parameters:
+        - name: fecha
+          required: false
+          in: query
+          description: Por defecto, hoy en Ecuador
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Resumen del día: ventas (sin doble conteo) y gastos por método'
+      tags:
+        - Caja
+  /categorias:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar categorías (incluye las que no tienen platos)
+      tags:
+        - Catálogo
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Crear una categoría
+      tags:
+        - Catálogo
+  /customers:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Clientes (rol usuario) con su total de pedidos y gasto
+      tags:
+        - Clientes
+  /customers/{usuId}/estado:
+    patch:
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstadoClienteDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Activar o desactivar una cuenta; desactivar revoca sus sesiones
+      tags:
+        - Clientes
+  /employees:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar empleados (sin administradores)
+      tags:
+        - Empleados
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearEmpleadoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Crear empleado (usuario + roles + ficha); cocinero es exclusivo
+      tags:
+        - Empleados
+  /employees/{id}:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarEmpleadoDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Actualizar empleado; activo=false revoca sus sesiones
+      tags:
+        - Empleados
+    delete:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Eliminar empleado (si tiene historial, solo se desactiva la cuenta)
+      tags:
+        - Empleados
+  /employees/{usuId}/advances:
+    post:
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar un adelanto
+      tags:
+        - RRHH
+  /employees/{usuId}/discounts:
+    get:
+      deprecated: true
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: desde
+          required: true
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: true
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+        - name: usuId
+          required: false
+          in: query
+          schema:
+            example: usu000000012
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Alias de GET /employees/discounts (el parámetro de ruta se ignora)
+      tags:
+        - RRHH
+    post:
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DescuentoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar un descuento (motivo obligatorio)
+      tags:
+        - RRHH
+  /employees/{usuId}/payroll:
+    post:
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          description: UUID v4 único por operación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PagoNominaDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar pago de nómina (marca asistencias/descuentos, aplica adelantos y saldos, crea saldo por pago parcial)
+      tags:
+        - RRHH
+  /employees/{usuId}/payroll-preview:
+    get:
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: desde
+          required: true
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: true
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Calcular el pago de nómina del período (días, subtotal, descuentos, adelanto, saldo, total)
+      tags:
+        - RRHH
+  /employees/{usuId}/pending-balances:
+    post:
+      parameters:
+        - name: usuId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar un saldo pendiente a favor del empleado
+      tags:
+        - RRHH
+  /employees/advances:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar adelantos
+      tags:
+        - RRHH
+  /employees/discounts:
+    get:
+      parameters:
+        - name: desde
+          required: true
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: true
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+        - name: usuId
+          required: false
+          in: query
+          schema:
+            example: usu000000012
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Listar descuentos en un rango (opcional: de un empleado)'
+      tags:
+        - RRHH
+  /employees/meseros:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Meseros activos (para «Llamar mesero»)
+      tags:
+        - Empleados
+  /employees/payroll:
+    get:
+      parameters:
+        - name: desde
+          required: true
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: true
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Historial de pagos de nómina (por fecha de fin del período)
+      tags:
+        - RRHH
+  /employees/pending-balances:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar saldos pendientes a favor del empleado
+      tags:
+        - RRHH
+  /gastos:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Por defecto, 30 días antes de `hasta`
+          schema:
+            example: '2026-09-13'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Por defecto, hoy en Ecuador
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar gastos por rango de fechas (por defecto, los últimos 30 días)
+      tags:
+        - Gastos
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearGastoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar un gasto (fecha y hora de Ecuador por defecto)
+      tags:
+        - Gastos
+  /gastos/{id}:
+    delete:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Eliminar un gasto (solo los de hoy)
+      tags:
+        - Gastos
+  /gastos/categorias:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar las categorías de gasto
+      tags:
+        - Gastos
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCategoriaGastoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Crear una categoría de gasto
+      tags:
+        - Gastos
+  /ingredientes:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar ingredientes
+      tags:
+        - Catálogo
+  /menu-dia:
+    get:
+      parameters:
+        - name: fecha
+          required: false
+          in: query
+          schema:
+            example: '2026-10-13'
+            type: string
+        - name: desde
+          required: false
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Menú del día de una fecha (o de un rango con ?desde&hasta)
+      tags:
+        - Menú del día
+    put:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardarMenuDiaDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar o reemplazar el menú de una fecha
+      tags:
+        - Menú del día
+  /menu-dia/{fecha}:
+    delete:
+      parameters:
+        - name: fecha
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Eliminar el menú de una fecha (hoy o futura)
+      tags:
+        - Menú del día
+  /mesas:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar mesas
+      tags:
+        - Catálogo
+  /mesas/{id}/estado:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstadoMesaDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cambiar el estado de una mesa (libre, ocupada o reservada)
+      tags:
+        - Catálogo
+  /mesas/ocupadas:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Números de mesa con pedidos pendientes
+      tags:
+        - Catálogo
+  /messages:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearMensajeDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      summary: Enviar un mensaje desde el formulario de contacto (público, 5 cada 10 min)
+      tags:
+        - Mensajes
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar los mensajes de contacto (más recientes primero)
+      tags:
+        - Mensajes
+  /messages/{id}/read:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Marcar un mensaje como leído
+      tags:
+        - Mensajes
+  /messages/unread-count:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cantidad de mensajes sin leer
+      tags:
+        - Mensajes
+  /pedidos:
+    post:
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: 'Opcional: UUID v4 para reintentos seguros'
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPedidoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Crear un pedido (cliente, personal o invitado con nombre); valida y descuenta stock
+      tags:
+        - Pedidos
+  /pedidos/{id}/anular:
+    post:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          description: UUID v4 único por operación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnularDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Anular un pedido no cobrado y reponer su stock
+      tags:
+        - Pedidos
+  /pedidos/{id}/cobrar:
+    post:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          description: UUID v4 único por operación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CobrarDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cobrar un pedido (pago simple o mixto); emite la factura
+      tags:
+        - Pedidos
+  /pedidos/{id}/despachado:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DespachadoDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Marcar un pedido como despachado (recogido de cocina) o deshacerlo
+      tags:
+        - Pedidos
+  /pedidos/{id}/dividir:
+    post:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          description: UUID v4 único por operación
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DividirDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Separar líneas de un pedido pendiente en un pedido nuevo
+      tags:
+        - Pedidos
+  /pedidos/{id}/email-receipt:
+    post:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailReceiptDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Enviar la Nota de Venta por correo (Resend)
+      tags:
+        - Pedidos
+  /pedidos/{id}/estado:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarEstadoDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cambiar el estado de cocina (pendiente ↔ en_proceso)
+      tags:
+        - Pedidos
+  /pedidos/{id}/items:
+    put:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarItemsDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Reemplazar las líneas de un pedido pendiente (lista vacía = eliminarlo)
+      tags:
+        - Pedidos
+  /pedidos/{id}/mesa:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarMesaDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cambiar el número de mesa de un pedido pendiente
+      tags:
+        - Pedidos
+  /pedidos/{id}/prioridad:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrioridadDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Marcar o quitar la prioridad de un pedido pendiente
+      tags:
+        - Pedidos
+  /pedidos/activos:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Pedidos pendientes y en proceso de hoy (prioritarios primero)
+      tags:
+        - Pedidos
+  /pedidos/cobrados:
+    get:
+      parameters:
+        - name: fecha
+          required: false
+          in: query
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Pedidos cobrados de un día, con factura y pagos (por defecto hoy)
+      tags:
+        - Pedidos
+  /pedidos/historial:
+    get:
+      parameters:
+        - name: fecha
+          required: false
+          in: query
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Pedidos cobrados y anulados de un día (por defecto hoy)
+      tags:
+        - Pedidos
+  /pedidos/mios:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Mis pedidos: pendientes y últimos 50 cobrados'
+      tags:
+        - Pedidos
+  /platos:
+    get:
+      parameters:
+        - name: todos
+          required: false
+          in: query
+          description: Incluye los platos inactivos (requiere catalogo:escribir)
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Catálogo de platos con stock, ingredientes y grupos de opciones (?todos=true incluye inactivos)
+      tags:
+        - Catálogo
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPlatoDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Crear un plato (con stock, ingredientes y grupos de opciones)
+      tags:
+        - Catálogo
+  /platos/{id}:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarPlatoDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Editar un plato (solo los campos enviados)
+      tags:
+        - Catálogo
+    delete:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Dar de baja un plato (baja lógica)
+      tags:
+        - Catálogo
+  /platos/{id}/ingredientes:
+    get:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Ingredientes de un plato
+      tags:
+        - Catálogo
+  /platos/{id}/stock:
+    patch:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AjustarStockDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Ajustar el stock de un plato
+      tags:
+        - Catálogo
+  /push/subscribe:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuscripcionPushDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Registrar este dispositivo para recibir el llamado (cualquier sesión)
+      tags:
+        - Notificaciones push
+  /push/vapid-public-key:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+      summary: Clave pública VAPID para suscribir el navegador (null si push no está configurado)
+      tags:
+        - Notificaciones push
+  /recipes:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Listar las recetas completas (secciones e ingredientes)
+      tags:
+        - Recetas
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearRecetaDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Crear una receta con sus secciones e ingredientes
+      tags:
+        - Recetas
+  /recipes/{id}:
+    get:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Ver una receta
+      tags:
+        - Recetas
+    delete:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Eliminar una receta
+      tags:
+        - Recetas
+  /reports/cash-reconciliation:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Cierres de caja en el rango (v_resumen_caja)
+      tags:
+        - Reportes
+  /reports/consultas:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Líneas vendidas clasificadas (Almuerzo/Segundo) con precio de catálogo (por defecto el mes actual)
+      tags:
+        - Reportes
+  /reports/cuadre:
+    get:
+      parameters:
+        - name: fecha
+          required: false
+          in: query
+          description: Día a consultar (AAAA-MM-DD); por defecto hoy
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Control de Caja de un día: pedidos de todos los estados, gastos, cierre y resumen'
+      tags:
+        - Reportes
+  /reports/dashboard:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Resultado diario: ventas, gastos y neto (v_resultado_diario)'
+      tags:
+        - Reportes
+  /reports/expenses:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Gastos diarios por método (v_gastos_diarios) en el rango
+      tags:
+        - Reportes
+  /reports/export.xlsx:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+        - name: periodo
+          required: false
+          in: query
+          description: Pestaña de Reportes que genera el archivo
+          schema:
+            type: string
+            enum:
+              - hoy
+              - semana
+              - mes
+              - rango
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Excel del Reporte de Ventas con estilo de marca (5 hojas)
+      tags:
+        - Reportes
+  /reports/monthly-profit:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Utilidad mensual: ventas, gastos y utilidad (v_utilidad_mensual)'
+      tags:
+        - Reportes
+  /reports/periodo:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Pedidos cobrados (con ítems y pagos), anulados y gastos del período (por defecto hoy)
+      tags:
+        - Reportes
+  /reports/sales:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Ventas diarias (v_ventas_diarias) en el rango
+      tags:
+        - Reportes
+  /reports/sales-by-hour:
+    get:
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          description: Fecha inicial (AAAA-MM-DD)
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: false
+          in: query
+          description: Fecha final (AAAA-MM-DD)
+          schema:
+            example: '2026-10-13'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Facturas y total por hora del día (06–23, hora de Ecuador)
+      tags:
+        - Reportes
+  /reports/top-products:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Top 20 platos más vendidos (histórico, v_top_platos)
+      tags:
+        - Reportes
+  /tables/call-waiter:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LlamarMeseroDto'
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Llamar al mesero desde caja o cocina (WebSocket waiter:called + Web Push)
+      tags:
+        - Mesas
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Scopes por rol activo: catalogo:leer, catalogo:escribir, pedidos:leer, pedidos:crear,
+        pedidos:cobrar, pedidos:anular, pedidos:gestionar, caja:gestionar, empleados:leer,
+        empleados:gestionar, rrhh:gestionar, mensajes:leer, asistencia:propia, admin:full.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID v4 único por operación (evita cobros dobles).
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    RegisterDto:
+      type: object
+      properties:
+        usuario:
+          type: string
+          example: juan123
+        nombre:
+          type: string
+          example: Juan
+        apellido:
+          type: string
+          example: Pérez
+        email:
+          type: string
+          example: juan@gmail.com
+        telefono:
+          type: string
+          example: '0991234567'
+        password:
+          type: string
+          example: '******'
+      required:
+        - usuario
+        - nombre
+        - password
+    LoginDto:
+      type: object
+      properties:
+        usuario:
+          type: string
+          example: juan123
+          description: Usuario o correo
+        password:
+          type: string
+          example: '******'
+      required:
+        - usuario
+        - password
+    GoogleDto:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: access_token de Supabase Auth
+      required:
+        - access_token
+    SwitchRoleDto:
+      type: object
+      properties:
+        rol:
+          type: string
+          enum:
+            - administrador
+            - cajero
+            - mesero
+            - cocinero
+            - usuario
+      required:
+        - rol
+    ChangePasswordDto:
+      type: object
+      properties:
+        actual:
+          type: string
+        nueva:
+          type: string
+      required:
+        - actual
+        - nueva
+    CrearCategoriaDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: Sanduches
+        color:
+          type: string
+          example: '#7A5640'
+          description: 'Color #RRGGBB'
+      required:
+        - nombre
+    EstadoMesaDto:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - libre
+            - ocupada
+            - reservada
+      required:
+        - estado
+    GrupoOpcionesDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: Bebida
+        opciones:
+          example:
+            - Café
+            - Té
+            - Jugo
+          type: array
+          items:
+            type: string
+      required:
+        - nombre
+        - opciones
+    CrearPlatoDto:
+      type: object
+      properties:
+        catId:
+          type: string
+          example: cat000000001
+          description: Id de la categoría (tiene prioridad sobre `categoria`)
+        categoria:
+          type: string
+          example: Desayunos
+          description: Nombre de la categoría; si no existe se crea
+        nombre:
+          type: string
+          example: Bolón de verde
+        descripcion:
+          type: string
+          example: Con queso y chicharrón
+        precio:
+          type: number
+          example: 3.5
+        imagen:
+          type: string
+          example: https://…/menu/bolon.jpg
+          description: URL https o vacío
+        tag:
+          type: string
+          example: Nuevo
+        destacado:
+          type: boolean
+        permiteExcluir:
+          type: boolean
+        activo:
+          type: boolean
+        stockInicial:
+          type: number
+          example: 20
+          description: Stock al crear (default 20); al editar fija el stock
+        ingredientes:
+          example:
+            - Queso
+            - Chicharrón
+          description: Nombres; los que no existen se crean
+          type: array
+          items:
+            type: string
+        gruposOpciones:
+          description: Solo se guardan los grupos con 2 o más opciones
+          type: array
+          items:
+            $ref: '#/components/schemas/GrupoOpcionesDto'
+      required:
+        - nombre
+        - precio
+    AjustarStockDto:
+      type: object
+      properties:
+        stock:
+          type: number
+          example: 25
+        disponible:
+          type: boolean
+      required:
+        - stock
+    ActualizarPlatoDto:
+      type: object
+      properties:
+        catId:
+          type: string
+          example: cat000000001
+          description: Id de la categoría (tiene prioridad sobre `categoria`)
+        categoria:
+          type: string
+          example: Desayunos
+          description: Nombre de la categoría; si no existe se crea
+        nombre:
+          type: string
+          example: Bolón de verde
+        descripcion:
+          type: string
+          example: Con queso y chicharrón
+        precio:
+          type: number
+          example: 3.5
+        imagen:
+          type: string
+          example: https://…/menu/bolon.jpg
+          description: URL https o vacío
+        tag:
+          type: string
+          example: Nuevo
+        destacado:
+          type: boolean
+        permiteExcluir:
+          type: boolean
+        activo:
+          type: boolean
+        stockInicial:
+          type: number
+          example: 20
+          description: Stock al crear (default 20); al editar fija el stock
+        ingredientes:
+          example:
+            - Queso
+            - Chicharrón
+          description: Nombres; los que no existen se crean
+          type: array
+          items:
+            type: string
+        gruposOpciones:
+          description: Solo se guardan los grupos con 2 o más opciones
+          type: array
+          items:
+            $ref: '#/components/schemas/GrupoOpcionesDto'
+    GuardarMenuDiaDto:
+      type: object
+      properties:
+        fecha:
+          type: string
+          example: '2026-10-13'
+        sopa:
+          type: object
+          example: Sopa de quinua
+          nullable: true
+        platoFuerte:
+          type: object
+          example: Seco de pollo
+          nullable: true
+        ensalada:
+          type: object
+          example: Ensalada fresca
+          nullable: true
+        jugo:
+          type: object
+          example: Jugo de mora
+          nullable: true
+      required:
+        - fecha
+    OpcionElegidaDto:
+      type: object
+      properties:
+        grupo_id:
+          type: string
+          format: uuid
+        grupo_nombre:
+          type: string
+          example: Proteína
+        opcion_id:
+          type: string
+          format: uuid
+        opcion_nombre:
+          type: string
+          example: Pollo
+      required:
+        - grupo_nombre
+        - opcion_nombre
+    ItemPedidoDto:
+      type: object
+      properties:
+        plat_id:
+          type: string
+          example: plat000000001
+        cantidad:
+          type: number
+          example: 2
+          minimum: 1
+          maximum: 99
+        para_llevar:
+          type: boolean
+          description: Esta línea va empacada (pedido de mesa con un plato para llevar)
+        exclusiones:
+          description: ing_id de los ingredientes excluidos
+          type: array
+          items:
+            type: string
+        opciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpcionElegidaDto'
+      required:
+        - plat_id
+        - cantidad
+    CrearPedidoDto:
+      type: object
+      properties:
+        mesa:
+          type: number
+          example: 5
+          description: Número de mesa (mes_numero). Preferido sobre mesId.
+        mesId:
+          type: string
+          description: 'Compatibilidad 03: id de la mesa (mes_id)'
+        paraLlevar:
+          type: boolean
+        nombre:
+          type: string
+          description: Nombre del invitado o de quien retira (para llevar)
+        nombreInvitado:
+          type: string
+          description: Alias de compatibilidad de `nombre` (03 §5.1)
+        clienteNombre:
+          type: string
+          description: A nombre de quién es el pedido de mesa (lo toma el personal)
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPedidoDto'
+      required:
+        - items
+    ActualizarItemsDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPedidoDto'
+      required:
+        - items
+    PrioridadDto:
+      type: object
+      properties:
+        prioridad:
+          type: boolean
+      required:
+        - prioridad
+    DespachadoDto:
+      type: object
+      properties:
+        despachado:
+          type: boolean
+      required:
+        - despachado
+    CambiarMesaDto:
+      type: object
+      properties:
+        numero:
+          type: number
+          example: 4
+      required:
+        - numero
+    CambiarEstadoDto:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - en_proceso
+      required:
+        - estado
+    PagoDto:
+      type: object
+      properties:
+        metodo_id:
+          type: string
+          example: met001
+        monto:
+          type: number
+          example: 10
+        cambio:
+          type: number
+          example: 0
+      required:
+        - metodo_id
+        - monto
+    CobrarDto:
+      type: object
+      properties:
+        metodoId:
+          type: string
+          example: met001
+          description: Pago simple (por defecto met001 Efectivo)
+        monto:
+          type: number
+          example: 20
+          description: Monto recibido (por defecto el total del pedido)
+        cambio:
+          type: number
+          example: 2.5
+        email:
+          type: string
+          description: Correo para la Nota de Venta (se guarda en facturas.fact_email)
+        pagos:
+          description: 'Pago mixto: la suma neta (monto − cambio) debe igualar el total'
+          type: array
+          items:
+            $ref: '#/components/schemas/PagoDto'
+    ItemDivisionDto:
+      type: object
+      properties:
+        detpedId:
+          type: string
+          example: detped000000045
+        cantidad:
+          type: number
+          example: 1
+      required:
+        - detpedId
+        - cantidad
+    DividirDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemDivisionDto'
+      required:
+        - items
+    AnularDto:
+      type: object
+      properties:
+        motivo:
+          type: string
+          example: El cliente se retiró
+    EmailReceiptDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: cliente@correo.com
+        html:
+          type: string
+          description: HTML de la Nota de Venta (lo arma el frontend), hasta 200 000 caracteres
+        numNota:
+          type: string
+          example: NV-000123
+      required:
+        - email
+        - html
+    CrearCategoriaGastoDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: Mantenimiento
+      required:
+        - nombre
+    CrearGastoDto:
+      type: object
+      properties:
+        descripcion:
+          type: string
+          example: Compra de gas
+        monto:
+          type: number
+          example: 12.5
+          minimum: 0.01
+          maximum: 999.99
+        fecha:
+          type: string
+          example: '2026-10-13'
+          description: Por defecto, hoy en Ecuador. No puede ser futura.
+        hora:
+          type: string
+          example: '14:30'
+          description: HH:MM o HH:MM:SS. Por defecto, la hora actual en Ecuador.
+        categoriaId:
+          type: string
+          format: uuid
+          description: catgast_id de categorias_gasto
+        metodoPago:
+          type: string
+          enum:
+            - efectivo
+            - transferencia
+            - externo
+          default: efectivo
+      required:
+        - descripcion
+        - monto
+    CerrarCajaDto:
+      type: object
+      properties:
+        fecha:
+          type: string
+          example: '2026-10-13'
+        fondoInicial:
+          type: number
+          example: 50
+          minimum: 0
+          maximum: 5000
+        efectivoContado:
+          type: number
+          example: 230.75
+          minimum: 0
+          maximum: 5000
+        notas:
+          type: string
+          maxLength: 200
+      required:
+        - fecha
+        - fondoInicial
+        - efectivoContado
+    MovimientoDto:
+      type: object
+      properties:
+        monto:
+          type: number
+          example: 20
+        motivo:
+          type: string
+          example: Adelanto de sueldo
+      required:
+        - monto
+    DescuentoDto:
+      type: object
+      properties:
+        monto:
+          type: number
+          example: 3.5
+        motivo:
+          type: string
+          example: Rompió 2 vasos
+      required:
+        - monto
+        - motivo
+    PagoNominaDto:
+      type: object
+      properties:
+        desde:
+          type: string
+          example: '2026-10-05'
+        hasta:
+          type: string
+          example: '2026-10-11'
+        dias:
+          type: number
+          example: 6
+        subtotal:
+          type: number
+          example: 150
+        descuentos:
+          type: number
+          example: 5
+        adelanto:
+          type: number
+          example: 20
+        saldoAnterior:
+          type: number
+          example: 0
+        montoEntregado:
+          type: number
+          example: 125
+      required:
+        - desde
+        - hasta
+        - dias
+        - subtotal
+        - descuentos
+        - adelanto
+        - saldoAnterior
+        - montoEntregado
+    CrearEmpleadoDto:
+      type: object
+      properties:
+        usuario:
+          type: string
+          example: maria01
+        password:
+          type: string
+          example: '******'
+        nombre:
+          type: string
+          example: María
+        apellido:
+          type: string
+          example: Pérez
+        email:
+          type: string
+          example: maria@gmail.com
+        telefono:
+          type: string
+          example: '0991234567'
+        roles:
+          type: array
+          example:
+            - mesero
+          description: Vacío → cajero. cocinero es exclusivo.
+          items:
+            type: string
+            enum:
+              - administrador
+              - cajero
+              - mesero
+              - cocinero
+        cargo:
+          type: string
+          example: Mesera
+        fechaIngreso:
+          type: string
+          example: '2026-10-01'
+        observaciones:
+          type: string
+        pagoDia:
+          type: object
+          example: 25
+          nullable: true
+          description: Pago por día trabajado; null = sin definir
+      required:
+        - usuario
+        - password
+        - nombre
+    ActualizarEmpleadoDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: María
+        apellido:
+          type: string
+          example: Pérez
+        email:
+          type: string
+          example: maria@gmail.com
+        telefono:
+          type: string
+          example: '0991234567'
+        roles:
+          type: array
+          example:
+            - mesero
+          description: Vacío → cajero. cocinero es exclusivo.
+          items:
+            type: string
+            enum:
+              - administrador
+              - cajero
+              - mesero
+              - cocinero
+        cargo:
+          type: string
+          example: Mesera
+        observaciones:
+          type: string
+        pagoDia:
+          type: object
+          example: 25
+          nullable: true
+          description: Pago por día trabajado; null = sin definir
+        activo:
+          type: boolean
+          example: true
+    EstadoClienteDto:
+      type: object
+      properties:
+        activo:
+          type: boolean
+          example: false
+      required:
+        - activo
+    CrearMensajeDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: María José
+        email:
+          type: string
+          example: maria@gmail.com
+        telefono:
+          type: string
+          example: '0991234567'
+          description: Celular 09XXXXXXXX o fijo 0[2-7]XXXXXXX
+        mensaje:
+          type: string
+          example: Quisiera reservar una mesa para 8 personas el sábado.
+      required:
+        - nombre
+        - email
+        - mensaje
+    IngredienteRecetaDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: Arroz
+        unidad:
+          type: string
+          example: g
+        cantidad:
+          type: string
+          example: '250'
+          description: Texto libre (250, 2,50, al gusto)
+        orden:
+          type: number
+          example: 0
+      required:
+        - nombre
+    SeccionRecetaDto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          example: Base
+        orden:
+          type: number
+          example: 0
+        ingredientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/IngredienteRecetaDto'
+      required:
+        - nombre
+    CrearRecetaDto:
+      type: object
+      properties:
+        titulo:
+          type: string
+          example: Seco de pollo
+        secciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeccionRecetaDto'
+      required:
+        - titulo
+    SuscripcionPushDto:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          example: https://fcm.googleapis.com/fcm/send/abc…
+        p256dh:
+          type: string
+          description: Clave pública del navegador (base64url)
+        auth:
+          type: string
+          description: Secreto de autenticación (base64url)
+      required:
+        - endpoint
+        - p256dh
+        - auth
+    LlamarMeseroDto:
+      type: object
+      properties:
+        meseroId:
+          type: string
+          example: usu000000012
+          description: usu_id del mesero; sin él se llama a todos
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        request_id:
+          type: string
+        code:
+          type: string
+          example: VALIDATION_FAILED
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+  responses:
+    BadRequest:
+      description: Datos inválidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Sin sesión válida
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: El rol activo no tiene el scope requerido
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Conflicto de estado o de idempotencia
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

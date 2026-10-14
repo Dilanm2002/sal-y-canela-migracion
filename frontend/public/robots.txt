@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /caja
+Disallow: /mesero
+Disallow: /cocina
+Disallow: /mi-cuenta
+Disallow: /pantalla-menu
+
+Sitemap: https://salycanela.lat/sitemap.xml

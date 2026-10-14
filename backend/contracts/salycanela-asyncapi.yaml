@@ -1,0 +1,81 @@
+asyncapi: 2.6.0
+info:
+  title: Sal y Canela - Tiempo real (WebSocket)
+  version: 1.0.0
+  description: |
+    Mensajes que el servidor envía por `GET /api/v1/ws?token=<jwt>` (librería `ws`, sin socket.io).
+    El canal es unidireccional: el cliente no envía nada. Formato de cada mensaje:
+    `{ "canal": "<nombre>", "payload": { … }, "ts": "<ISO>" }` (el mensaje `connected` no trae `ts`).
+    Cierres: 1008 'Falta token' | 'Token inválido o expirado' | 'Sesión no válida'; 4001 'Sesión revocada'.
+servers:
+  produccion:
+    url: salycanela-api.onrender.com/api/v1/ws
+    protocol: wss
+  local:
+    url: localhost:3001/api/v1/ws
+    protocol: ws
+channels:
+  connected:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            usuId: { type: string }
+  orders:changed:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            pedId: { type: string }
+            tipo: { type: string, enum: [creado, editado, estado, cobrado, dividido, anulado] }
+            nuevoId: { type: string, description: Solo en `dividido` }
+  expenses:changed:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            gastId: { type: string }
+            tipo: { type: string, enum: [creado, eliminado] }
+  stock:changed:
+    subscribe:
+      message:
+        payload:
+          type: object
+          description: '{ pedId } al crear/editar/anular pedidos o { platId, stock, disponible } al ajustar stock'
+          properties:
+            pedId: { type: string }
+            platId: { type: string }
+            stock: { type: integer }
+            disponible: { type: boolean }
+  products:changed:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            platId: { type: string }
+            tipo: { type: string, enum: [creado, actualizado, eliminado] }
+  waiter:called:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            meseroId: { type: string, nullable: true, description: null = a todos los meseros }
+  session:revoked:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            usuId: { type: string }
+  menu:changed:
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            fecha: { type: string, format: date }

@@ -1,0 +1,71 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsIn, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
+import { Rol } from '../../../common/auth/scopes';
+import { trim, vacioAUndefined } from '../../../common/utils/transform';
+import { EsEmail, EsTelefonoEc } from '../../../common/utils/validators';
+
+/** Mínimo de contraseña (el estático pedía 4 al registrar y 6 al cambiarla; se unifica en 6). */
+export const PASSWORD_MIN = 6;
+const MSG_PASSWORD = `password debe tener al menos ${PASSWORD_MIN} caracteres`;
+const MSG_NUEVA = `nueva debe tener al menos ${PASSWORD_MIN} caracteres`;
+
+export class LoginDto {
+  @ApiProperty({ example: 'juan123', description: 'Usuario o correo' })
+  @Transform(trim) @IsString({ message: 'usuario es obligatorio' })
+  @Length(1, 120, { message: 'usuario es obligatorio' })
+  usuario: string;
+
+  @ApiProperty({ example: '******' })
+  @IsString({ message: 'password es obligatoria' }) @Length(1, 200, { message: 'password es obligatoria' })
+  password: string;
+}
+
+export class RegisterDto {
+  @ApiProperty({ example: 'juan123' })
+  @Transform(trim) @IsString({ message: 'usuario es obligatorio' })
+  @Length(3, 50, { message: 'usuario debe tener entre 3 y 50 caracteres' })
+  @Matches(/^[^@]+$/, { message: 'usuario no puede contener @ (para el correo usa el campo email)' })
+  usuario: string;
+
+  @ApiProperty({ example: 'Juan' })
+  @Transform(trim) @IsString({ message: 'nombre es obligatorio' })
+  @Length(2, 80, { message: 'nombre debe tener entre 2 y 80 caracteres' })
+  nombre: string;
+
+  @ApiPropertyOptional({ example: 'Pérez' })
+  @IsOptional() @Transform(vacioAUndefined) @Transform(trim) @IsString() @MaxLength(80, { message: 'apellido no puede superar 80 caracteres' })
+  apellido?: string;
+
+  @ApiPropertyOptional({ example: 'juan@gmail.com' })
+  @IsOptional() @Transform(vacioAUndefined) @EsEmail()
+  email?: string;
+
+  @ApiPropertyOptional({ example: '0991234567' })
+  @IsOptional() @Transform(vacioAUndefined) @EsTelefonoEc()
+  telefono?: string;
+
+  @ApiProperty({ example: '******' })
+  @IsString({ message: MSG_PASSWORD }) @MinLength(PASSWORD_MIN, { message: MSG_PASSWORD }) @MaxLength(200, { message: 'password no puede superar 200 caracteres' })
+  password: string;
+}
+
+export class GoogleDto {
+  @ApiProperty({ description: 'access_token de Supabase Auth' })
+  @IsString({ message: 'access_token es obligatorio' }) @Length(10, 4000, { message: 'access_token no es válido' })
+  access_token: string;
+}
+
+export class SwitchRoleDto {
+  @ApiProperty({ enum: Rol })
+  @IsIn(Object.values(Rol), { message: 'rol no es válido' })
+  rol: Rol;
+}
+
+export class ChangePasswordDto {
+  @ApiProperty() @IsString({ message: 'actual es obligatoria' }) @Length(1, 200, { message: 'actual es obligatoria' })
+  actual: string;
+
+  @ApiProperty() @IsString({ message: MSG_NUEVA }) @MinLength(PASSWORD_MIN, { message: MSG_NUEVA }) @MaxLength(200, { message: 'nueva no puede superar 200 caracteres' })
+  nueva: string;
+}

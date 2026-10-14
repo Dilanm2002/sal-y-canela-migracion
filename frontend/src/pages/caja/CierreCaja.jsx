@@ -1,0 +1,238 @@
+import { useEffect, useRef, useState } from 'react';
+import { Lock, Pencil, Save, Wallet } from 'lucide-react';
+import { Caja, descartarClaveIdem, newIdempotencyKey } from '../../api/client';
+import { Alert, ErrorState, Field, Spinner, useAsync, useConfirm } from '../../components/ui';
+import { useToast } from '../../context/ToastContext';
+import { addDays, dinero, fmtHora, num, round2 } from '../../utils/format';
+import { CAJA_MAX, LIMITES, mascaraNumero, numero } from '../../utils/validation';
+
+const LS_FONDO = 'sc_fondo_inicial_hoy';
+
+function leerFondoGuardado(fecha) {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS_FONDO) ?? 'null');
+    return v && v.fecha === fecha && Number.isFinite(Number(v.monto)) ? String(v.monto) : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarFondo(fecha, monto) {
+  try {
+    localStorage.setItem(LS_FONDO, JSON.stringify({ fecha, monto: Number(monto) }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** «+$X» / «-$X» / «$0.00». */
+const conSigno = (n) => (Math.abs(n) < 0.005 ? dinero(0) : `${n > 0 ? '+' : '-'}${dinero(Math.abs(n))}`);
+
+/**
+ * Cierre de caja del día (05 §7.5): efectivo esperado = fondo + ventas en efectivo − gastos pagados
+ * desde la caja. Si ya existe el cierre de hoy muestra la vista «Cerrado» con «Editar cierre».
+ * `resumen` viene de GET /cash/summary (lo comparte con los KPIs de Caja y se recarga en vivo).
+ */
+export default function CierreCaja({ fecha, resumen, onCerrado }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const cierreQ = useAsync(() => Caja.cierre(fecha), [fecha]);
+  const previoQ = useAsync(() => Caja.cierre(addDays(fecha, -1)).catch(() => null), [fecha]);
+  const [editando, setEditando] = useState(false);
+  const [fondo, setFondo] = useState(() => leerFondoGuardado(fecha) ?? '');
+  const [contado, setContado] = useState('');
+  const [notas, setNotas] = useState('');
+  const [err, setErr] = useState({});
+  const [busy, setBusy] = useState(false);
+  const idem = useRef(null);
+  const tocado = useRef(false);
+
+  const cierre = cierreQ.data;
+
+  // Prefill del fondo: lo guardado hoy en este equipo, si no el del último cierre
+  useEffect(() => {
+    if (tocado.current || fondo !== '') return;
+    const previo = cierre?.cierre_fondo_inicial ?? previoQ.data?.cierre_fondo_inicial;
+    if (previo != null) setFondo(String(round2(previo)));
+  }, [cierre, previoQ.data, fondo]);
+
+  const efectivoVentas = round2(resumen?.ventas?.efectivo_neto);
+  const gastosCaja = round2(resumen?.gastos?.efectivo);
+  const fondoN = fondo === '' ? 0 : num(fondo);
+  const esperado = round2(fondoN + efectivoVentas - gastosCaja);
+  const diferencia = contado === '' ? null : round2(num(contado) - esperado);
+
+  const abrirEdicion = () => {
+    setFondo(String(round2(cierre.cierre_fondo_inicial)));
+    setContado(String(round2(cierre.cierre_efectivo_contado)));
+    setNotas(cierre.cierre_notas ?? '');
+    setErr({});
+    setEditando(true);
+  };
+
+  const guardarFondoLocal = () => {
+    const m = numero(fondo, { min: 0, max: CAJA_MAX, que: 'El fondo inicial' });
+    if (m) return setErr((e) => ({ ...e, fondo: m }));
+    setErr((e) => ({ ...e, fondo: undefined }));
+    if (guardarFondo(fecha, fondo)) toast('Fondo inicial guardado en este equipo', 'success');
+    else toast('No se pudo guardar en este navegador', 'warning');
+  };
+
+  const cerrar = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const e = {};
+    const mf = numero(fondo, { min: 0, max: CAJA_MAX, que: 'El fondo inicial' });
+    const mc = numero(contado, { min: 0, max: CAJA_MAX, que: 'El efectivo contado' });
+    if (mf) e.fondo = mf;
+    if (mc) e.contado = mc;
+    setErr(e);
+    if (Object.keys(e).length) return;
+
+    const ok = await confirm({
+      title: cierre ? '¿Actualizar el cierre de caja?' : '¿Cerrar la caja de hoy?',
+      message: (
+        <>
+          Efectivo esperado <strong>{dinero(esperado)}</strong>, contado <strong>{dinero(contado)}</strong>.{' '}
+          Diferencia: <strong className={Math.abs(diferencia) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(diferencia)}</strong>.
+        </>
+      ),
+      confirmText: cierre ? 'Actualizar cierre' : 'Cerrar caja',
+    });
+    if (!ok) return;
+
+    setBusy(true);
+    idem.current ??= newIdempotencyKey();
+    try {
+      await Caja.cerrar({ fecha, fondoInicial: round2(fondo), efectivoContado: round2(contado), notas: notas.trim() || undefined }, idem.current);
+      idem.current = null;
+      guardarFondo(fecha, fondo);
+      toast('Cierre de caja guardado', 'success');
+      setEditando(false);
+      cierreQ.reload();
+      onCerrado?.();
+    } catch (ex) {
+      if (descartarClaveIdem(ex)) idem.current = null;
+      setErr({ ...(ex.fieldErrors ?? {}), api: ex.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (cierreQ.error && !cierreQ.data) return <ErrorState error={cierreQ.error} onRetry={cierreQ.reload} />;
+  if (cierreQ.loading && cierreQ.data == null && !cierreQ.error) return <div className="card skeleton" style={{ height: 260 }} aria-busy="true" />;
+
+  // ── Vista «CERRADO» ──
+  if (cierre && !editando) {
+    const dif = num(cierre.cierre_diferencia);
+    const hora = cierre.cierre_actualizado_en ?? cierre.cierre_updated_at ?? cierre.cierre_created_at;
+    return (
+      <section className="card card-pad" aria-labelledby="titulo-cierre">
+        <div className="row-between" style={{ marginBottom: 12 }}>
+          <h2 id="titulo-cierre" className="panel-title" style={{ margin: 0 }}>
+            <Lock size={18} aria-hidden="true" /> Caja cerrada
+          </h2>
+          <span className="badge badge-success">CERRADO</span>
+        </div>
+        <dl className="cierre-resumen">
+          <dt>Fondo inicial</dt><dd>{dinero(cierre.cierre_fondo_inicial)}</dd>
+          <dt>Ventas en efectivo</dt><dd>{dinero(cierre.cierre_efectivo_ventas)}</dd>
+          {num(cierre.cierre_gastos_caja) > 0 && (<><dt>Gastos pagados desde la caja</dt><dd>-{dinero(cierre.cierre_gastos_caja)}</dd></>)}
+          <dt className="total">Efectivo esperado</dt><dd className="total">{dinero(cierre.cierre_efectivo_esperado)}</dd>
+          <dt>Efectivo contado</dt><dd>{dinero(cierre.cierre_efectivo_contado)}</dd>
+          <dt>Diferencia</dt><dd className={Math.abs(dif) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(dif)}</dd>
+        </dl>
+        <p className="muted small" style={{ marginTop: 12 }}>
+          Cerrado por {cierre.cerrado_por_nombre ?? '—'}{hora ? ` a las ${fmtHora(hora)}` : ''}
+          {cierre.cierre_notas ? ` — "${cierre.cierre_notas}"` : ''}
+        </p>
+        {(round2(cierre.cierre_efectivo_ventas) !== efectivoVentas || round2(cierre.cierre_gastos_caja) !== gastosCaja) && resumen && (
+          <Alert tone="warning" title="Hubo movimientos después del cierre">
+            Las ventas o los gastos en efectivo cambiaron. Edita el cierre para recalcularlo.
+          </Alert>
+        )}
+        <button type="button" className="btn" onClick={abrirEdicion} style={{ marginTop: 12 }}>
+          <Pencil size={16} aria-hidden="true" /> Editar cierre
+        </button>
+      </section>
+    );
+  }
+
+  // ── Formulario ──
+  return (
+    <div className="cierre-grid">
+      <section className="card card-pad" aria-labelledby="titulo-cierre-form">
+        <h2 id="titulo-cierre-form" className="panel-title">
+          <Wallet size={18} aria-hidden="true" /> {cierre ? 'Editar cierre de caja' : 'Cierre de caja'}
+        </h2>
+        <form onSubmit={cerrar} noValidate className="stack">
+          {err.api && <Alert tone="danger">{err.api}</Alert>}
+          <Field label="Fondo inicial" required hint="Lo que había en la caja al abrir." error={err.fondo}>
+            {(p) => (
+              <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                <input
+                  {...p}
+                  className="input"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  value={fondo}
+                  onChange={(e) => { tocado.current = true; setFondo(mascaraNumero(e.target.value, { enteros: 4 })); }}
+                />
+                <button type="button" className="icon-btn" onClick={guardarFondoLocal} aria-label="Guardar fondo inicial en este equipo" data-tip="Guardar fondo">
+                  <Save size={18} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </Field>
+          <Field label="Efectivo contado" required hint="Cuenta los billetes y monedas de la caja." error={err.contado}>
+            {(p) => (
+              <input
+                {...p}
+                className="input"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+                value={contado}
+                onChange={(e) => setContado(mascaraNumero(e.target.value, { enteros: 4 }))}
+              />
+            )}
+          </Field>
+          <Field label="Notas (opcional)" hint={`${notas.length}/${LIMITES.notas}`}>
+            {(p) => <textarea {...p} className="textarea" rows={2} maxLength={LIMITES.notas} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Ej. faltó cambio de $1" />}
+          </Field>
+          <div className="row" style={{ gap: 8 }}>
+            {cierre && <button type="button" className="btn" onClick={() => setEditando(false)} disabled={busy}>Cancelar</button>}
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ? <Spinner /> : <Lock size={16} aria-hidden="true" />} {cierre ? 'Guardar cierre' : 'Cerrar caja'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card card-pad" aria-labelledby="titulo-cuadre" aria-live="polite">
+        <h2 id="titulo-cuadre" className="panel-title">Cuadre en vivo</h2>
+        {!resumen ? (
+          <Spinner label="Calculando…" />
+        ) : (
+          <>
+            <dl className="cierre-resumen">
+              <dt>Fondo inicial</dt><dd>{dinero(fondoN)}</dd>
+              <dt>Ventas en efectivo</dt><dd>+{dinero(efectivoVentas)}</dd>
+              <dt>Gastos pagados desde la caja</dt><dd>-{dinero(gastosCaja)}</dd>
+              <dt className="total">Efectivo esperado</dt><dd className="total cierre-esperado">{dinero(esperado)}</dd>
+              {diferencia != null && (
+                <>
+                  <dt>Diferencia</dt>
+                  <dd className={Math.abs(diferencia) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(diferencia)}</dd>
+                </>
+              )}
+            </dl>
+            {gastosCaja > 0 && <p className="hint" style={{ marginTop: 10 }}>Ya descuenta {dinero(gastosCaja)} en gastos pagados desde la caja hoy.</p>}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

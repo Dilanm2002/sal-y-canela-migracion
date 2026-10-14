@@ -1,0 +1,148 @@
+import { Component, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import PublicLayout from './components/PublicLayout';
+import { RequireAuth, RequireScope } from './components/Guards';
+import { Spinner } from './components/ui';
+import { useAuth } from './context/AuthContext';
+import { NAV, primeraRutaAdmin, puedeVer } from './admin/nav';
+import { lazyRecarga } from './utils/lazyRecarga';
+import { INICIO_POR_ROL, SCOPES, STAFF_PANTALLAS } from './utils/scopes';
+import Home from './pages/Home';
+import { NotFound } from './pages/MiscPages';
+import { AccesoRuta } from './components/AuthModal';
+
+// Páginas públicas que no son la portada: se descargan al visitarlas
+const Menu = lazyRecarga(() => import('./pages/Menu'));
+const Contacto = lazyRecarga(() => import('./pages/Contacto'));
+const Privacidad = lazyRecarga(() => import('./pages/Privacidad'));
+const MiCuenta = lazyRecarga(() => import('./pages/MiCuenta'));
+const PantallaMenu = lazyRecarga(() => import('./pages/PantallaMenu'));
+
+// Pantallas operativas del personal (con el header público, sin footer)
+const Caja = lazyRecarga(() => import('./pages/Caja'));
+const Mesero = lazyRecarga(() => import('./pages/Mesero'));
+const Cocina = lazyRecarga(() => import('./pages/Cocina'));
+
+// El panel admin se carga bajo demanda: los clientes no descargan su código
+const AdminLayout = lazyRecarga(() => import('./admin/AdminLayout'));
+const Dashboard = lazyRecarga(() => import('./admin/Dashboard'));
+/** Módulos del panel por ruta del NAV (admin/nav.js). El guard de cada uno es el scope de su ítem. */
+const MODULOS = {
+  '/admin/productos': lazyRecarga(() => import('./admin/ProductosAdmin')),
+  '/admin/pedidos': lazyRecarga(() => import('./admin/PedidosAdmin')),
+  '/admin/stock': lazyRecarga(() => import('./admin/StockAdmin')),
+  '/admin/menu-dia': lazyRecarga(() => import('./admin/MenuDiaAdmin')),
+  '/admin/recetas': lazyRecarga(() => import('./admin/RecetasAdmin')),
+  '/admin/empleados': lazyRecarga(() => import('./admin/EmpleadosAdmin')),
+  '/admin/clientes': lazyRecarga(() => import('./admin/ClientesAdmin')),
+  '/admin/rrhh': lazyRecarga(() => import('./admin/RrhhAdmin')),
+  '/admin/reportes': lazyRecarga(() => import('./admin/ReportesAdmin')),
+  '/admin/consultas': lazyRecarga(() => import('./admin/ConsultasAdmin')),
+  '/admin/gastos': lazyRecarga(() => import('./admin/GastosAdmin')),
+  '/admin/mensajes': lazyRecarga(() => import('./admin/MensajesAdmin')),
+};
+const ITEMS = NAV.flatMap((g) => g.items).filter((i) => MODULOS[i.to]);
+
+/** Atajo "/" para enfocar el buscador de la página (flexibilidad y eficiencia de uso). */
+function useSearchShortcut() {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+      const target = document.querySelector('[data-shortcut-search]') ?? document.querySelector('#sb-q');
+      if (target) { e.preventDefault(); target.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+}
+
+/** Si una página falla al cargar o al dibujarse, se muestra un aviso con «Recargar» en vez de una pantalla en blanco. */
+class ErrorPagina extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div role="alert" style={{ padding: '80px 16px', textAlign: 'center' }}>
+        <h1 style={{ fontSize: '1.5rem' }}>No pudimos mostrar esta página</h1>
+        <p className="muted">Puede que haya una versión nueva del sitio o que se haya perdido la conexión.</p>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>Recargar</button>
+      </div>
+    );
+  }
+}
+
+const Loading = () => <div style={{ padding: 60, display: 'flex', gap: 10, justifyContent: 'center' }}><Spinner label="Cargando…" /></div>;
+
+/**
+ * /admin: el Dashboard es solo del administrador (admin:full). Los demás roles van a la primera
+ * sección del panel que pueden ver o, si no tienen ninguna, a su pantalla de inicio (02 §20.2).
+ */
+function AdminInicio() {
+  const { user, hasScope } = useAuth();
+  if (hasScope(SCOPES.ADMIN)) return <Dashboard />;
+  return <Navigate to={primeraRutaAdmin(hasScope) ?? INICIO_POR_ROL[user?.rolActivo] ?? '/'} replace />;
+}
+
+/** Guard de una pantalla operativa (Caja / Mesero / Cocina) según STAFF_PANTALLAS. */
+const Staff = ({ pantalla, children }) => (
+  <RequireAuth staff>
+    <RequireScope puede={STAFF_PANTALLAS[pantalla].puede}>{children}</RequireScope>
+  </RequireAuth>
+);
+
+export default function App() {
+  useSearchShortcut();
+  return (
+    <ErrorPagina>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          {/* Pantalla de TV del local: sin header ni footer */}
+          <Route path="pantalla-menu" element={<PantallaMenu />} />
+
+          <Route element={<PublicLayout />}>
+            <Route index element={<Home />} />
+            <Route path="menu" element={<Menu />} />
+            <Route path="contacto" element={<Contacto />} />
+            <Route path="privacidad" element={<Privacidad />} />
+            {/* Ingreso y registro son un modal (?acceso=login|registro) sobre la página pública */}
+            <Route path="login" element={<AccesoRuta tab="login" />} />
+            <Route path="registro" element={<AccesoRuta tab="registro" />} />
+            <Route path="mi-cuenta" element={<RequireAuth><MiCuenta /></RequireAuth>} />
+
+            <Route path="caja" element={<Staff pantalla="caja"><Caja /></Staff>} />
+            <Route path="mesero" element={<Staff pantalla="mesero"><Mesero /></Staff>} />
+            <Route path="cocina" element={<Staff pantalla="cocina"><Cocina /></Staff>} />
+
+            {/* Compatibilidad con rutas de otras versiones */}
+            <Route path="ingresar" element={<Navigate to="/login" replace />} />
+            <Route path="mis-pedidos" element={<Navigate to="/mi-cuenta" replace />} />
+            <Route path="perfil" element={<Navigate to="/mi-cuenta" replace />} />
+            <Route path="admin/caja" element={<Navigate to="/caja" replace />} />
+            <Route path="admin/mesero" element={<Navigate to="/mesero" replace />} />
+            <Route path="admin/cocina" element={<Navigate to="/cocina" replace />} />
+
+            <Route path="*" element={<NotFound />} />
+          </Route>
+
+          <Route path="admin" element={<RequireAuth staff><AdminLayout /></RequireAuth>}>
+            <Route index element={<AdminInicio />} />
+            {ITEMS.map((i) => {
+              const Modulo = MODULOS[i.to];
+              return (
+                <Route
+                  key={i.to}
+                  path={i.to.replace('/admin/', '')}
+                  element={<RequireScope puede={({ hasScope }) => puedeVer(i, hasScope)}><Modulo /></RequireScope>}
+                />
+              );
+            })}
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </ErrorPagina>
+  );
+}

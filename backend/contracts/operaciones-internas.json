@@ -1,0 +1,12 @@
+{
+  "descripcion": "Rutas implementadas que no forman parte del contrato REST del POS (operación y soporte). Las usa src/contract-coverage.spec.ts.",
+  "grupos": {
+    "sistema": [
+      "GET /health",
+      "GET /contracts",
+      "GET /contracts/{}",
+      "GET /errores",
+      "GET /errores/{}"
+    ]
+  }
+}

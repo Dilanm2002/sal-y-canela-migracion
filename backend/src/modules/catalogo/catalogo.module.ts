@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { CatalogoController } from './catalogo.controller';
+import { CatalogoService } from './catalogo.service';
+import { MenuDiaController } from './menu-dia.controller';
+import { MenuDiaService } from './menu-dia.service';
+
+/**
+ * Catálogo: categorías, ingredientes, mesas, platos y menú del día (03 §7 + §17.4–17.6).
+ * DbService (CommonModule) y RealtimeService (RealtimeModule) son globales: no se importan.
+ */
+@Module({
+  controllers: [CatalogoController, MenuDiaController],
+  providers: [CatalogoService, MenuDiaService],
+  exports: [CatalogoService],
+})
+export class CatalogoModule {}

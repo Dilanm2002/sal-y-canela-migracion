@@ -1,0 +1,347 @@
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  BookOpen, ChefHat, ClipboardList, Home, LayoutDashboard, LogIn, LogOut, Mail, Menu, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
+} from 'lucide-react';
+import { ROL_LABEL, useAuth } from '../context/AuthContext';
+import AuthModal, { useAccesoTo } from './AuthModal';
+import { useCart } from '../context/CartContext';
+import { primeraRutaAdmin } from '../admin/nav';
+import { initials } from '../utils/format';
+import { CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, RUC_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
+import { STAFF_PANTALLAS } from '../utils/scopes';
+import { LIMITES } from '../utils/validation';
+import CartDrawer from './CartDrawer';
+import { AsistenciaButton, CambiarRolButtons } from './StaffTools';
+import { Drawer, Spinner } from './ui';
+
+/** Logo: la taza del favicon (04 Anexo D). */
+export function BrandMark({ size = 20 }) {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <img src="/favicon.svg" width={size + 18} height={size + 18} alt="" />
+    </span>
+  );
+}
+
+/** «Sal y Canela» + «Restaurante» */
+export function BrandText({ sub = true }) {
+  return (
+    <span className="brand-text">
+      <span>Sal <b>y</b> Canela</span>
+      {sub && <small className="brand-sub">Restaurante</small>}
+    </span>
+  );
+}
+
+const NAV = [
+  { to: '/', label: 'Inicio', icon: Home, end: true },
+  { to: '/menu', label: 'Carta', icon: BookOpen },
+  { to: '/contacto', label: 'Contacto', icon: Mail },
+];
+
+const STAFF_ICON = { caja: Receipt, mesero: UtensilsCrossed, cocina: ChefHat };
+
+/** Accesos del personal según scope: Caja / Mesero / Cocina / Admin (primera sección del panel que puede ver). */
+function useAccesosStaff() {
+  const auth = useAuth();
+  if (!auth.isStaff) return [];
+  const accesos = Object.entries(STAFF_PANTALLAS)
+    .filter(([, p]) => p.puede(auth))
+    .map(([k, p]) => ({ to: p.to, label: p.label, icon: STAFF_ICON[k] }));
+  const admin = primeraRutaAdmin(auth.hasScope);
+  if (admin) accesos.push({ to: admin === '/admin' ? '/admin' : admin, label: 'Admin', icon: LayoutDashboard });
+  return accesos;
+}
+
+/**
+ * Menú de cuenta con patrón disclosure: botón con aria-expanded/aria-controls y una lista de
+ * enlaces normal, navegable con Tab. Esc cierra y devuelve el foco al botón.
+ */
+function UserMenu() {
+  const { user, isStaff, logout } = useAuth();
+  const accesos = useAccesosStaff();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const btnRef = useRef(null);
+  const panelId = useId();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => !ref.current?.contains(e.target) && !e.target.closest?.('.modal-backdrop') && setOpen(false);
+    const esc = (e) => {
+      if (e.key !== 'Escape' || document.querySelector('.modal-backdrop')) return;
+      setOpen(false);
+      btnRef.current?.focus();
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  const nombre = user.nombre || user.usuario || 'Mi cuenta';
+  return (
+    <div className="dropdown" ref={ref}>
+      <button
+        ref={btnRef}
+        className="user-btn"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={`Cuenta de ${nombre}`}
+      >
+        <span className={`avatar rol-${user.roles?.[0] ?? user.rolActivo}`} aria-hidden="true">{initials(nombre)}</span>
+        <span className="hide-mobile" style={{ fontWeight: 600 }} aria-hidden="true">{nombre.split(' ')[0]}</span>
+      </button>
+      {open && (
+        <div className="dropdown-menu" id={panelId} onClick={(e) => e.target.closest('a') && setOpen(false)}>
+          <div className="dropdown-head">
+            <strong>{nombre}</strong>
+            <span className="muted small">{user.email ? `${user.email} · ` : ''}{ROL_LABEL[user.rolActivo] ?? user.rolActivo}</span>
+          </div>
+          <hr aria-hidden="true" />
+          <ul className="dropdown-list">
+            {accesos.map((a) => (
+              <li key={a.to}><Link to={a.to}><a.icon size={18} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</Link></li>
+            ))}
+            <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> Mi cuenta y mis pedidos</Link></li>
+          </ul>
+          {isStaff && (
+            <>
+              <hr aria-hidden="true" />
+              <AsistenciaButton className="" />
+              <CambiarRolButtons className="" onDone={() => setOpen(false)} />
+            </>
+          )}
+          <hr aria-hidden="true" />
+          <button type="button" onClick={() => { setOpen(false); logout(); navigate('/'); }}><LogOut size={18} aria-hidden="true" /> Cerrar sesión</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Buscador del header conectado a la carta: escribe ?q= en / o /menu (el atajo «/» lo enfoca). */
+function HeaderSearch() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const enCarta = pathname === '/' || pathname === '/menu';
+  const [q, setQ] = useState(() => (enCarta ? params.get('q') ?? '' : ''));
+  useEffect(() => { if (enCarta) setQ(params.get('q') ?? ''); }, [enCarta, params]);
+  const cambiar = (v) => {
+    setQ(v);
+    if (!enCarta) return;
+    const next = new URLSearchParams(params);
+    if (v.trim()) next.set('q', v); else next.delete('q');
+    setParams(next, { replace: true });
+  };
+  return (
+    <form className="header-search" role="search" onSubmit={(e) => { e.preventDefault(); if (!enCarta) navigate(`/?q=${encodeURIComponent(q.trim())}#menu`); }}>
+      <Search size={17} aria-hidden="true" />
+      <input id="sb-q" type="search" value={q} onChange={(e) => cambiar(e.target.value)} maxLength={LIMITES.busqueda} placeholder="Buscar platillo o bebida…" aria-label="Buscar en el menú" autoComplete="off" />
+    </form>
+  );
+}
+
+export function Header() {
+  const { isAuth, isStaff } = useAuth();
+  const { count, abrir } = useCart();
+  const accesos = useAccesosStaff();
+  const { pathname } = useLocation();
+  const [mobile, setMobile] = useState(false);
+  const accesoTo = useAccesoTo('login');
+  const registroTo = useAccesoTo('registro');
+
+  useEffect(() => { setMobile(false); }, [pathname]);
+
+  return (
+    <header className="site-header">
+      <div className="container header-inner">
+        <Link to="/" className="brand" aria-label="Sal y Canela, ir al inicio">
+          <BrandMark />
+          <BrandText />
+        </Link>
+        <nav className="main-nav" aria-label="Principal">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+        <HeaderSearch />
+        <div className="header-actions">
+          {accesos.length > 0 && (
+            <nav className="staff-links" aria-label="Personal">
+              {accesos.map((a) => (
+                <NavLink key={a.to} to={a.to} end={a.to === '/admin'} className={({ isActive }) => `staff-link ${isActive ? 'active' : ''}`}>
+                  <a.icon size={16} aria-hidden="true" /> {a.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+          <button type="button" className="cart-btn" onClick={abrir} aria-label={`Mi Orden (${count} ${count === 1 ? 'producto' : 'productos'})`} aria-haspopup="dialog">
+            <ShoppingBag size={18} aria-hidden="true" />
+            <span className="hide-xs">Mi Orden</span>
+            <span className="fav-count" aria-hidden="true">{count}</span>
+          </button>
+          {isAuth ? (
+            <UserMenu />
+          ) : (
+            <Link to={accesoTo} className="staff-link" aria-label="Iniciar sesión" aria-haspopup="dialog">
+              <LogIn size={16} aria-hidden="true" /> <span className="hide-xs">Ingresar</span>
+            </Link>
+          )}
+          <button className="icon-btn menu-toggle" onClick={() => setMobile(true)} aria-label="Abrir menú" aria-expanded={mobile} aria-controls="menu-movil" aria-haspopup="dialog">
+            <Menu size={22} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <Drawer open={mobile} onClose={() => setMobile(false)} label="Menú" id="menu-movil" className="mobile-nav">
+        <div className="row-between" style={{ marginBottom: 10 }}>
+          <span className="brand"><BrandMark /> <BrandText /></span>
+          <button className="icon-btn" onClick={() => setMobile(false)} aria-label="Cerrar menú"><X size={22} aria-hidden="true" /></button>
+        </div>
+        <nav aria-label="Menú móvil" className="mobile-nav-links">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className="nav-link"><n.icon size={20} aria-hidden="true" /> {n.label}</NavLink>
+          ))}
+          {isAuth && <NavLink to="/mi-cuenta" className="nav-link"><User size={20} aria-hidden="true" /> Mi cuenta y mis pedidos</NavLink>}
+          {accesos.length > 0 && (
+            <>
+              <hr className="mobile-nav-sep" aria-hidden="true" />
+              <span className="mobile-nav-label">Personal</span>
+              {accesos.map((a) => (
+                <NavLink key={a.to} to={a.to} end={a.to === '/admin'} className="nav-link"><a.icon size={20} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</NavLink>
+              ))}
+            </>
+          )}
+          {isStaff && (
+            <>
+              <hr className="mobile-nav-sep" aria-hidden="true" />
+              <AsistenciaButton className="btn btn-block" />
+              <CambiarRolButtons className="btn btn-block" onDone={() => setMobile(false)} />
+            </>
+          )}
+          {!isAuth && (
+            <>
+              <hr className="mobile-nav-sep" aria-hidden="true" />
+              <Link to={accesoTo} className="nav-link" onClick={() => setMobile(false)} aria-haspopup="dialog"><LogIn size={20} aria-hidden="true" /> Iniciar sesión</Link>
+              <Link to={registroTo} className="nav-link" onClick={() => setMobile(false)} aria-haspopup="dialog"><User size={20} aria-hidden="true" /> Crear cuenta</Link>
+            </>
+          )}
+        </nav>
+      </Drawer>
+    </header>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="container">
+        <div className="footer-grid">
+          <div>
+            <Link to="/" className="brand"><BrandMark /> <BrandText /></Link>
+            <p style={{ marginTop: 14, maxWidth: 320, fontSize: '0.93rem' }}>{LEMA_NEGOCIO}</p>
+          </div>
+          <div>
+            <h4>Menú</h4>
+            <ul>
+              <li><Link to="/">Inicio</Link></li>
+              <li><Link to="/menu">Carta</Link></li>
+              <li><Link to="/#menu-del-dia">Menú del día</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Contacto</h4>
+            <ul>
+              <li>{DIRECCION_NEGOCIO}</li>
+              <li><a href={`tel:${TELEFONO_NEGOCIO.replace(/\s/g, '')}`}>{TELEFONO_NEGOCIO}</a></li>
+              <li><a href={`mailto:${CORREO_NEGOCIO}`}>{CORREO_NEGOCIO}</a></li>
+              <li>{HORARIO_NEGOCIO}</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Legal</h4>
+            <ul>
+              <li><Link to="/privacidad">Política de privacidad</Link></li>
+              <li><Link to="/contacto">Escríbenos</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Sal y Canela · RUC {RUC_NEGOCIO}</span>
+          <span>Quito, Ecuador</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/** Pantallas operativas: sin pie de página para aprovechar el alto en el celular. */
+const SIN_FOOTER = /^\/(caja|mesero|cocina)(\/|$)/;
+
+export default function PublicLayout() {
+  const { pathname, hash, key } = useLocation();
+  const mainRef = useRef(null);
+  const first = useRef(true);
+  // Al navegar: arriba del todo y foco en <main> para que el lector anuncie la vista nueva.
+  // En la carga inicial no se mueve el foco (el navegador ya empieza en el documento).
+  // Con #ancla (p. ej. /#menu-del-dia o /?q=…#menu) React Router no desplaza: se busca el id
+  // tras pintar y se reintenta mientras llega (el Menú del día aparece después de su carga).
+  // `key` cambia en cada navegación, así funciona también si ya se está en «/».
+  useEffect(() => {
+    const inicial = first.current;
+    first.current = false;
+    if (!inicial) mainRef.current?.focus({ preventScroll: true });
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return undefined;
+    }
+    const id = decodeURIComponent(hash.slice(1));
+    let intentos = 0;
+    let t;
+    const ir = () => document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    const buscar = () => {
+      if (document.getElementById(id)) {
+        ir();
+        t = setTimeout(ir, 600); // una vez más, por si el contenido de arriba terminó de cargar
+        return;
+      }
+      if (++intentos < 50) t = setTimeout(buscar, 100);
+    };
+    // Si la persona empieza a desplazarse, no se le vuelve a mover la vista
+    const cancelar = () => clearTimeout(t);
+    const opts = { passive: true };
+    window.addEventListener('wheel', cancelar, opts);
+    window.addEventListener('touchstart', cancelar, opts);
+    window.addEventListener('keydown', cancelar);
+    buscar();
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('wheel', cancelar, opts);
+      window.removeEventListener('touchstart', cancelar, opts);
+      window.removeEventListener('keydown', cancelar);
+    };
+  }, [pathname, hash, key]);
+  return (
+    <div className="site-shell">
+      <a href="#main" className="skip-link">Saltar al contenido</a>
+      <Header />
+      <main ref={mainRef} id="main" tabIndex={-1} className="site-main">
+        {/* Suspense aquí: al cargar una página diferida, cabecera y pie siguen visibles */}
+        <Suspense fallback={<div className="container" style={{ padding: '60px 0', textAlign: 'center' }}><Spinner label="Cargando…" /></div>}>
+          <Outlet />
+        </Suspense>
+      </main>
+      {!SIN_FOOTER.test(pathname) && <Footer />}
+      <CartDrawer />
+      <AuthModal />
+    </div>
+  );
+}

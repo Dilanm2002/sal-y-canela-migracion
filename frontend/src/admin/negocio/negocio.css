@@ -1,0 +1,114 @@
+/* ══════════════════════════════════════════════════════════════════════
+   Módulos de negocio del panel (Dashboard, Productos, Stock, Menú del Día,
+   Recetas). Estructura de DescubreEC con la identidad de Sal y Canela.
+   Solo tokens (var(--…)) y las variables del panel (--adm-*).
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── Productos: franja del color de la categoría ── */
+.adm-group-title.cat-franja {
+  --cat-c: var(--brown-dark);
+  border: 0; padding: 9px 14px; border-radius: var(--r-sm);
+  /* Se oscurece el color de la categoría para que el texto blanco tenga ≥ 4.5:1 */
+  background: color-mix(in srgb, var(--cat-c) 66%, #1A0A03);
+  color: #fff; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--cat-c) 30%, transparent);
+}
+.adm-group-title.cat-franja svg { flex-shrink: 0; opacity: 0.9; }
+.adm-group-title.cat-franja .adm-group-count { background: rgba(255, 255, 255, 0.24); color: #fff; letter-spacing: 0; }
+
+/* Tarjeta: sin foto → ícono del plato sobre crema */
+.adm-card-img .sc-img-ph {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--cream-dk), var(--surface-3));
+  color: var(--brown-mid);
+}
+.adm-card-badges.der { left: auto; right: 8px; }
+.adm-card.agotado .adm-card-img img, .adm-card.agotado .sc-img-ph { opacity: 0.55; }
+.adm-card .sc-card-tag { align-self: flex-start; font-size: 0.72rem; font-weight: 700; color: var(--primary-strong); background: var(--primary-50); border-radius: var(--r-pill); padding: 2px 9px; }
+.adm-card .sc-stock { font-weight: 600; font-variant-numeric: tabular-nums; }
+.adm-card .sc-stock.bajo { color: var(--warning); }
+.adm-card .sc-stock.cero { color: var(--danger); }
+.adm-card-overlay .adm-ov-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ── Formulario de plato ── */
+.sc-img-preview { width: 100%; max-width: 220px; aspect-ratio: 16 / 10; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); display: grid; place-items: center; color: var(--muted); }
+.sc-img-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sc-grupo { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 2fr) auto; gap: 8px; align-items: start; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg); }
+.sc-grupo + .sc-grupo { margin-top: 8px; }
+.sc-grupo .field { margin: 0; }
+.sc-grupo .icon-btn { margin-top: 26px; }
+@media (max-width: 600px) {
+  .sc-grupo { grid-template-columns: 1fr auto; }
+  .sc-grupo .field:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .sc-grupo .icon-btn { grid-column: 2; grid-row: 1; }
+}
+.sc-swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sc-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--border-strong); cursor: pointer; padding: 0; }
+.sc-swatch[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--primary); }
+.sc-color-input { width: 48px; height: 36px; padding: 2px; border: 1.5px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; }
+.sc-cat-preview { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--r-sm); color: #fff; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: color-mix(in srgb, var(--cat-c) 66%, #1A0A03); }
+
+/* ── Stock ── */
+.adm-content .table tbody tr.sc-fila-baja { background: color-mix(in srgb, var(--danger-bg) 75%, #fff); }
+.adm-content .table tbody tr.sc-fila-baja:hover { background: var(--danger-bg); }
+.adm-content .table tbody tr.sc-fila-cambiada td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+.sc-stock-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+.sc-stock-ctrl .input { width: 74px; min-height: 38px; text-align: center; padding: 6px; font-variant-numeric: tabular-nums; }
+.sc-stock-ctrl .icon-btn { width: 36px; height: 36px; border: 1.5px solid var(--border-strong); background: var(--surface); }
+.sc-cat-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; background: var(--cat-c, var(--brown-dark)); }
+.sc-sticky-save { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 12px 16px; border-radius: 14px; background: var(--adm-dark); color: #FDF6EE; box-shadow: 0 -4px 20px rgba(34, 15, 5, 0.25); }
+
+/* ── Dashboard: Menú de hoy ── */
+.sc-menu-hoy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 18px 18px; }
+.sc-menu-item { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); min-width: 0; }
+.sc-menu-item .sc-mi-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: linear-gradient(145deg, rgba(169, 72, 26, 0.16), rgba(169, 72, 26, 0.05)); color: var(--adm-brand); }
+.sc-menu-item .sc-mi-lbl { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sc-menu-item .sc-mi-val { display: block; font-weight: 600; color: var(--adm-dark); overflow-wrap: anywhere; }
+.sc-menu-item .sc-mi-val.vacio { color: var(--muted); font-weight: 500; font-style: italic; }
+@media (max-width: 480px) { .sc-menu-hoy { grid-template-columns: 1fr; } }
+
+/* ── Menú del Día: editor y registro mensual ── */
+.sc-md-editor { padding: 20px; position: sticky; top: 0; }
+.sc-md-editor h3 { margin: 0 0 4px; font-size: 1.02rem; color: var(--adm-dark); }
+.sc-md-editor.flash { animation: sc-flash 1.2s ease; }
+@keyframes sc-flash { 0%, 100% { box-shadow: 0 1px 3px rgba(59, 26, 8, 0.04), 0 4px 16px rgba(59, 26, 8, 0.06); } 30% { box-shadow: 0 0 0 4px var(--cinnamon-lt), 0 8px 26px rgba(169, 72, 26, 0.3); } }
+@media (prefers-reduced-motion: reduce) { .sc-md-editor.flash { animation: none; } }
+.sc-md-campo { display: flex; gap: 10px; align-items: flex-start; }
+.sc-md-campo > svg { margin-top: 34px; flex-shrink: 0; color: var(--adm-brand); }
+.sc-md-campo .field { flex: 1; min-width: 0; }
+@media (max-width: 1100px) { .sc-md-editor { position: static; } }
+.sc-semana + .sc-semana { margin-top: 18px; }
+.sc-semana-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.82rem; font-weight: 700; color: var(--adm-dark); letter-spacing: 0.02em; }
+.sc-semana-title svg { color: var(--adm-brand); }
+.adm-content .table tbody tr.sc-hoy { background: color-mix(in srgb, var(--primary-50) 70%, #fff); }
+.sc-sin-definir { color: var(--muted); font-style: italic; }
+.sc-registrado { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+/* ── Recetas ── */
+.sc-rec-list { display: grid; gap: 8px; padding: 10px; max-height: 70vh; overflow-y: auto; }
+.sc-rec-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
+.sc-rec-item:hover { background: var(--primary-50); border-color: rgba(169, 72, 26, 0.3); }
+.sc-rec-item[aria-pressed='true'] { background: linear-gradient(135deg, var(--adm-brand), var(--adm-brand-2)); color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(169, 72, 26, 0.32); }
+.sc-rec-item[aria-pressed='true'] .muted { color: rgba(255, 255, 255, 0.85); }
+.sc-rec-item .sc-rec-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: rgba(169, 72, 26, 0.1); color: var(--adm-brand); }
+.sc-rec-item[aria-pressed='true'] .sc-rec-icon { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.sc-rec-item strong { display: block; line-height: 1.3; overflow-wrap: anywhere; }
+.sc-rec-detalle { padding: 22px; }
+.sc-rec-detalle h3.sc-rec-titulo { margin: 0; font-family: var(--font-brand); font-size: 2rem; font-weight: 700; color: var(--adm-dark); line-height: 1.1; }
+.sc-rec-seccion + .sc-rec-seccion { margin-top: 20px; }
+.sc-rec-seccion h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary-strong); }
+.sc-rec-seccion h4::after { content: ''; flex: 1; height: 1px; background: var(--adm-line); }
+.sc-rec-sec-form { padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--bg); }
+.sc-rec-sec-form + .sc-rec-sec-form { margin-top: 12px; }
+.sc-rec-ing { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 6px; align-items: center; }
+.sc-rec-ing + .sc-rec-ing { margin-top: 6px; }
+.sc-rec-ing .input { min-height: 40px; }
+@media (max-width: 560px) {
+  .sc-rec-ing { grid-template-columns: 1fr 1fr 40px; }
+  .sc-rec-ing .input:first-child { grid-column: 1 / -1; }
+}
+@media print {
+  .sc-no-print { display: none !important; }
+}
+.sc-rec-sec-form .row > .field { flex: 1; min-width: 0; margin: 0; }
+.sc-rec-sec-form .error-text { display: flex; margin-top: 4px; }

@@ -1,0 +1,137 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
+import { Asistencia } from '../api/client';
+import { ROL_LABEL, useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { horaEc, todayEc } from '../utils/format';
+import { INICIO_POR_ROL, SCOPES } from '../utils/scopes';
+import { Spinner, useConfirm } from './ui';
+
+/**
+ * Estado de asistencia COMPARTIDO por todas las instancias del botón (sidebar + topbar del panel,
+ * header + drawer del sitio, cabecera de Caja). Antes cada una tenía su propio `hoy` y su bloqueo
+ * de 10 s, así que el botón desfasado permitía marcar la salida justo después de la entrada.
+ * { usuario, hoy: undefined (cargando) | null (sin registro) | { entrada, salida }, busy, bloqueado }
+ */
+const asistenciaStore = (() => {
+  let estado = { usuario: null, hoy: undefined, busy: false, bloqueado: false };
+  let carga = null;
+  let timer = null;
+  const subs = new Set();
+  const set = (parcial) => { estado = { ...estado, ...parcial }; subs.forEach((f) => f()); };
+  return {
+    get: () => estado,
+    subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    set,
+    /** Carga /attendance/today una sola vez por usuario (y otra vez si cambia de usuario). */
+    cargar: (usuario) => {
+      if (estado.usuario === usuario && (estado.hoy !== undefined || carga)) return;
+      clearTimeout(timer);
+      set({ usuario, hoy: undefined, busy: false, bloqueado: false });
+      const actual = Asistencia.hoy()
+        .then((r) => { if (estado.usuario === usuario) set({ hoy: r ?? null }); })
+        .catch(() => { if (estado.usuario === usuario) set({ hoy: null }); })
+        .finally(() => { if (carga === actual) carga = null; });
+      carga = actual;
+    },
+    bloquear: (ms) => {
+      clearTimeout(timer);
+      set({ bloqueado: true });
+      timer = setTimeout(() => set({ bloqueado: false }), ms);
+    },
+  };
+})();
+
+/**
+ * «Marcar asistencia» (02 §20.9, index.html L4536-4660). Solo con asistencia:propia.
+ * Muestra «Marcar entrada», «Marcar salida» o «Asistencia de hoy completa» según /attendance/today.
+ * `className`: clases del botón (en el header oscuro '', en el panel 'btn btn-sm').
+ */
+export function AsistenciaButton({ className = 'btn btn-sm', compacto = false }) {
+  const { user, hasScope } = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { hoy, busy, bloqueado, usuario } = useSyncExternalStore(asistenciaStore.subscribe, asistenciaStore.get);
+  const permitido = hasScope(SCOPES.ASISTENCIA_PROPIA);
+  const uid = user?.id ? `${user.id}:${todayEc()}` : null; // por usuario y día (recarga al cambiar de día)
+
+  useEffect(() => {
+    if (permitido && uid) asistenciaStore.cargar(uid);
+  }, [permitido, uid]);
+
+  if (!permitido) return null;
+  const propio = usuario === uid ? hoy : undefined;
+  const completa = !!(propio?.entrada && propio?.salida);
+  const tipo = propio?.entrada ? 'salida' : 'entrada';
+
+  const marcar = async () => {
+    const ok = await confirm({
+      title: `¿Deseas registrar tu hora de ${tipo}?`,
+      message: <>Se registrará la hora actual: <strong>{horaEc()}</strong>.</>,
+      confirmText: 'Sí, registrar',
+    });
+    // Otra instancia pudo marcar mientras el diálogo estaba abierto
+    const e0 = asistenciaStore.get();
+    if (!ok || e0.busy || e0.bloqueado) return;
+    asistenciaStore.set({ busy: true });
+    try {
+      const r = await Asistencia.marcar();
+      const previo = asistenciaStore.get().hoy;
+      asistenciaStore.set({ hoy: { entrada: r?.entrada ?? previo?.entrada, salida: r?.salida ?? null } });
+      toast(r?.tipo === 'salida' ? 'Salida registrada' : r?.tipo === 'completa' ? 'Tu asistencia de hoy ya estaba completa' : 'Entrada registrada', 'success');
+      // Evita marcar la salida por error justo después de la entrada (en TODOS los botones)
+      if (r?.tipo === 'entrada') asistenciaStore.bloquear(10_000);
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      asistenciaStore.set({ busy: false });
+    }
+  };
+
+  const Icon = completa ? CheckCircle2 : tipo === 'salida' ? Salida : Clock;
+  const texto = completa ? 'Asistencia de hoy completa' : tipo === 'salida' ? 'Marcar salida' : 'Marcar entrada';
+  return (
+    <button type="button" className={className} onClick={marcar} disabled={propio === undefined || completa || busy || bloqueado} aria-label={compacto ? texto : undefined} data-tip={compacto ? texto : undefined}>
+      {busy ? <Spinner /> : <Icon size={16} aria-hidden="true" />}
+      {!compacto && <span>{texto}</span>}
+    </button>
+  );
+}
+
+/**
+ * «Cambiar a Mesero/Caja…» (02 §20.9). Solo si el usuario tiene más de un rol.
+ * Llama a switch-role y lleva a la pantalla de inicio del rol nuevo.
+ */
+export function CambiarRolButtons({ className = 'btn btn-sm', onDone }) {
+  const { user, switchRole } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(null);
+  const otros = (user?.roles ?? []).filter((r) => r !== user?.rolActivo);
+  if (!user || (user.roles?.length ?? 0) < 2) return null;
+
+  const cambiar = async (rol) => {
+    setBusy(rol);
+    try {
+      const u = await switchRole(rol);
+      toast(`Ahora estás en modo ${ROL_LABEL[u.rolActivo] ?? u.rolActivo}`, 'success');
+      onDone?.();
+      navigate(INICIO_POR_ROL[u.rolActivo] ?? '/');
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return otros.map((rol) => {
+    const Icon = rol === 'mesero' ? UtensilsCrossed : rol === 'cajero' ? Receipt : Repeat;
+    return (
+      <button key={rol} type="button" className={className} onClick={() => cambiar(rol)} disabled={!!busy}>
+        {busy === rol ? <Spinner /> : <Icon size={16} aria-hidden="true" />}
+        <span>Cambiar a {ROL_LABEL[rol] ?? rol}</span>
+      </button>
+    );
+  });
+}

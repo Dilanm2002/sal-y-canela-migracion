@@ -1,25 +1,19 @@
-# Blueprint de Render — crea el backend (Fastify, Docker) y el frontend
-# (sitio estático) de un solo golpe. En el dashboard de Render:
-# "New +" → "Blueprint" → conectar este repo → Render lee este archivo solo.
+# Blueprint de Render — backend NestJS (Docker, carpeta backend/) y frontend React
+# (sitio estático, carpeta frontend/). Misma arquitectura que DescubreEC.
 #
-# La base de datos NO se crea acá: la cuenta de Render ya tenía otra base
-# gratis activa de otro proyecto (el plan gratis solo permite una por
-# cuenta), así que esta usa Postgres externo gratis (Neon) — ver DATABASE_URL
-# abajo, `sync: false` = se completa a mano en el dashboard.
-#
-# Lo que NO queda automático (hay que completarlo a mano en el dashboard,
-# pestaña "Environment" del servicio salycanela-api, son secretos reales):
-#   DATABASE_URL (Neon), RESEND_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
-#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (si se usa login con Google)
-# Sin los últimos 4, el servidor arranca igual — solo fallan (con error
-# claro, ya probado) los endpoints de correo/push/Google hasta completarlos.
+# La base de datos NO se crea acá: usa Postgres externo (Neon staging) — DATABASE_URL
+# se completa a mano en el dashboard (`sync: false`), igual que los demás secretos:
+#   DATABASE_URL, RESEND_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
+#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (login con Google)
+# Sin los últimos 5 la API arranca igual; solo fallan (con error claro) correo/push/Google.
+# Las migraciones SQL están desactivadas (DB_MIGRATIONS_RUN=false): el esquema no se toca.
 
 services:
   - type: web
     name: salycanela-api
     runtime: docker
-    dockerfilePath: ./server/Dockerfile
-    dockerContext: ./server
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     plan: free
     healthCheckPath: /health
     envVars:
@@ -29,6 +23,16 @@ services:
         generateValue: true
       - key: NODE_ENV
         value: production
+      - key: DB_SSL
+        value: "true"
+      - key: DB_MIGRATIONS_RUN
+        value: "false"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PUBLIC_URL
+        value: https://salycanela-api.onrender.com
+      - key: FRONTEND_URL
+        value: https://salycanela-web.onrender.com
       - key: VAPID_SUBJECT
         value: mailto:soporte@salycanela.lat
       - key: RESEND_API_KEY
@@ -45,8 +49,8 @@ services:
   - type: web
     name: salycanela-web
     runtime: static
-    buildCommand: cd web && npm install && npm run build
-    staticPublishPath: ./web/dist
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
     envVars:
       - key: VITE_API_URL
         value: https://salycanela-api.onrender.com/api/v1
