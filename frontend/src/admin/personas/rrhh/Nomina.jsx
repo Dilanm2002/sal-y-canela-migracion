@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { Banknote, HandCoins, MinusCircle, PiggyBank, Wallet } from 'lucide-react';
+import { Banknote, CalendarRange, CheckCircle2, HandCoins, Info, MinusCircle, PiggyBank, Wallet } from 'lucide-react';
 import { Rrhh, descartarClaveIdem, newIdempotencyKey } from '../../../api/client';
 import { Alert, EmptyState, ErrorState, Field, Modal, RequiredLegend, Spinner, useAsync, useConfirm } from '../../../components/ui';
 import { useToast } from '../../../context/ToastContext';
-import { dinero, fmtDate, num, round2 } from '../../../utils/format';
+import { addDays, dinero, fmtDate, initials, num, round2, todayEc } from '../../../utils/format';
 import { mascaraNumero, numero } from '../../../utils/validation';
-import { Kpi, RangoFechas, SkeletonBloque, Tabla, nombreCompleto } from '../comunes';
+import { Kpi, RangoFechas, SkeletonBloque, lunesDeSemana, nombreCompleto } from '../comunes';
 import MovimientoModal from './MovimientoModal';
 
 const PAGO_MAX = 99999.99;
@@ -43,46 +43,63 @@ export default function TabNomina({ empleados, rango, setRango, onPagado }) {
   const { data, loading, error, reload } = useAsync(
     () =>
       valido
-        ? Promise.all(empleados.map((e) => Rrhh.preview(e.usu_id, rango.desde, rango.hasta).then((p) => calcularNomina(e, p))))
+        // Cada empleado por separado: si uno falla (p. ej. se dio de baja mientras se cargaba) no se cae toda la nómina
+        ? Promise.all(empleados.map((e) => Rrhh.preview(e.usu_id, rango.desde, rango.hasta).then((p) => calcularNomina(e, p)).catch(() => ({ emp: e, fallo: true }))))
         : Promise.resolve([]),
     [rango.desde, rango.hasta, empleados],
   );
   const [pagar, setPagar] = useState(null);
   const [mov, setMov] = useState(null); // { tipo, usuId }
 
-  const filas = useMemo(() => data ?? [], [data]);
+  const filas = useMemo(() => (data ?? []).filter((f) => !f.fallo), [data]);
+  const fallidos = useMemo(() => (data ?? []).filter((f) => f.fallo).map((f) => nombreCompleto(f.emp)), [data]);
   const totales = useMemo(
     () => filas.reduce((t, f) => ({ dias: t.dias + f.dias, total: t.total + (f.hayQuePagar ? f.total : 0), porPagar: t.porPagar + (f.hayQuePagar ? 1 : 0) }), { dias: 0, total: 0, porPagar: 0 }),
     [filas],
   );
 
+  const semana = lunesDeSemana();
+  const atajos = [
+    { label: 'Esta semana', desde: semana, hasta: todayEc() },
+    { label: 'Semana pasada', desde: addDays(semana, -7), hasta: addDays(semana, -1) },
+  ];
+
   return (
     <>
-      <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
-        <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
-        <div className="row pa-toolbar-end" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="btn btn-sm" onClick={() => setMov({ tipo: 'descuento', usuId: '' })}>
-            <MinusCircle size={16} aria-hidden="true" /> Descuento
+      <div className="nom-barra">
+        <div className="nom-periodo">
+          <span className="nom-periodo__lbl"><CalendarRange size={16} aria-hidden="true" /> Período a pagar</span>
+          <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
+          <div className="nom-atajos" role="group" aria-label="Períodos rápidos">
+            {atajos.map((a) => (
+              <button key={a.label} type="button" aria-pressed={rango.desde === a.desde && rango.hasta === a.hasta} onClick={() => setRango({ desde: a.desde, hasta: a.hasta })}>{a.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="nom-acciones" role="group" aria-label="Registrar movimiento">
+          <button type="button" className="nom-mov" onClick={() => setMov({ tipo: 'descuento', usuId: '' })}>
+            <MinusCircle size={18} aria-hidden="true" /> Descuento
           </button>
-          <button type="button" className="btn btn-sm" onClick={() => setMov({ tipo: 'adelanto', usuId: '' })}>
-            <HandCoins size={16} aria-hidden="true" /> Adelanto
+          <button type="button" className="nom-mov" onClick={() => setMov({ tipo: 'adelanto', usuId: '' })}>
+            <HandCoins size={18} aria-hidden="true" /> Adelanto
           </button>
-          <button type="button" className="btn btn-sm" onClick={() => setMov({ tipo: 'saldo', usuId: '' })}>
-            <PiggyBank size={16} aria-hidden="true" /> Saldo a favor
+          <button type="button" className="nom-mov" onClick={() => setMov({ tipo: 'saldo', usuId: '' })}>
+            <PiggyBank size={18} aria-hidden="true" /> Saldo a favor
           </button>
         </div>
       </div>
 
-      <Alert tone="info">
-        Cuenta como día trabajado con solo marcar la entrada. Los días, descuentos y adelantos ya pagados no se vuelven a sumar aunque el período los incluya.
-      </Alert>
+      <p className="nom-nota"><Info size={15} aria-hidden="true" /> Cuenta como día trabajado con solo marcar la entrada. Lo ya pagado (días, descuentos, adelantos) no se vuelve a sumar.</p>
 
-      {data && (
-        <div className="pa-kpis" style={{ marginTop: 16 }}>
+      {data && filas.length > 0 && (
+        <div className="pa-kpis">
           <Kpi icon={Wallet} tone="cta" value={dinero(totales.total)} label="Total a pagar" />
           <Kpi icon={Banknote} tone="brand" value={totales.porPagar} label="Empleados por pagar" />
           <Kpi icon={HandCoins} tone="info" value={totales.dias} label="Días trabajados sin pagar" />
         </div>
+      )}
+      {fallidos.length > 0 && (
+        <Alert tone="warning">No se pudo calcular la nómina de {fallidos.join(', ')}. <button type="button" className="link-btn" onClick={reload}>Reintentar</button></Alert>
       )}
 
       {!valido ? null : error && !data ? (
@@ -92,44 +109,35 @@ export default function TabNomina({ empleados, rango, setRango, onPagado }) {
       ) : !filas.length ? (
         <EmptyState icon={Banknote} title="No hay empleados activos">Registra empleados en el módulo Empleados para calcular su nómina.</EmptyState>
       ) : (
-        <Tabla caption={`Nómina del ${fmtDate(rango.desde)} al ${fmtDate(rango.hasta)}`}>
-          <thead>
-            <tr>
-              <th scope="col">Empleado</th>
-              <th scope="col" className="num">Días</th>
-              <th scope="col" className="num">Pago/día</th>
-              <th scope="col" className="num">Subtotal</th>
-              <th scope="col" className="num">Descuentos</th>
-              <th scope="col" className="num">Adelanto</th>
-              <th scope="col" className="num">Saldo a favor</th>
-              <th scope="col" className="num">Total a pagar</th>
-              <th scope="col"><span className="sr-only">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f) => (
-              <tr key={f.emp.usu_id}>
-                <td><strong>{nombreCompleto(f.emp)}</strong></td>
-                <td className="num">{f.dias}</td>
-                <td className="num">{f.pagoDia != null ? dinero(f.pagoDia) : <span className="muted">Sin definir</span>}</td>
-                <td className="num">{dinero(f.subtotal)}</td>
-                <td className="num pa-money-neg">{f.descuentos > 0 ? `-${dinero(f.descuentos)}` : <span className="muted">—</span>}</td>
-                <td className="num pa-money-neg">{f.adelanto > 0 ? `-${dinero(f.adelanto)}` : <span className="muted">—</span>}</td>
-                <td className="num pa-money-pos">{f.saldoAnterior > 0 ? `+${dinero(f.saldoAnterior)}` : <span className="muted">—</span>}</td>
-                <td className="num"><strong className="nomina-dif-ok">{dinero(f.total)}</strong></td>
-                <td>
-                  {f.hayQuePagar ? (
-                    <button type="button" className="btn btn-sm btn-primary nowrap" onClick={() => setPagar(f)}>
-                      <Banknote size={16} aria-hidden="true" /> Registrar pago
-                    </button>
-                  ) : (
-                    <span className="muted small">Nada por pagar</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Tabla>
+        <ul className="nom-grid" aria-label={`Nómina del ${fmtDate(rango.desde)} al ${fmtDate(rango.hasta)}`}>
+          {filas.map((f) => (
+            <li key={f.emp.usu_id} className={`nom-card${f.hayQuePagar ? '' : ' al-dia'}`}>
+              <div className="nom-card__head">
+                <span className="nom-card__avatar" aria-hidden="true">{initials(nombreCompleto(f.emp))}</span>
+                <div className="nom-card__quien">
+                  <h3>{nombreCompleto(f.emp)}</h3>
+                  <span>{f.emp.emp_cargo || (f.emp.roles ?? []).map((r) => r[0].toUpperCase() + r.slice(1)).join(' + ') || 'Empleado'}</span>
+                </div>
+                {!f.hayQuePagar && <span className="nom-card__aldia"><CheckCircle2 size={14} aria-hidden="true" /> Al día</span>}
+              </div>
+              <dl className="nom-card__det">
+                <div><dt>Días trabajados</dt><dd>{f.dias}{f.pagoDia != null ? <span className="muted"> × {dinero(f.pagoDia)}</span> : <span className="nom-sin-pago"> · sin pago/día</span>}</dd></div>
+                <div><dt>Subtotal</dt><dd>{dinero(f.subtotal)}</dd></div>
+                {f.descuentos > 0 && <div><dt>Descuentos</dt><dd className="neg">−{dinero(f.descuentos)}</dd></div>}
+                {f.adelanto > 0 && <div><dt>Adelanto</dt><dd className="neg">−{dinero(f.adelanto)}</dd></div>}
+                {f.saldoAnterior > 0 && <div><dt>Saldo a favor</dt><dd className="pos">+{dinero(f.saldoAnterior)}</dd></div>}
+              </dl>
+              <div className="nom-card__total"><span>Total a pagar</span><strong>{dinero(f.total)}</strong></div>
+              {f.hayQuePagar ? (
+                <button type="button" className="nom-card__pagar" onClick={() => setPagar(f)}>
+                  <Banknote size={17} aria-hidden="true" /> Registrar pago
+                </button>
+              ) : (
+                <p className="nom-card__nada">Nada por pagar en este período</p>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
 
       {pagar && (

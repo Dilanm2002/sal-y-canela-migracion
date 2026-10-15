@@ -201,3 +201,48 @@
   .an-periodo .date-nav { width: 100%; justify-content: space-between; }
 }
 .gasto-total td { background: var(--cream-dk); border-top: 2px solid var(--cinnamon); font-weight: 800; }
+
+/* ── Gastos como «Control de Gastos» del sitio estático ─────────────────────────────────────── */
+.gasto-barra { display: flex; align-items: stretch; min-height: 58px; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.06); }
+.gasto-barra:focus-within { border-color: var(--primary); }
+.gasto-barra > * { border: 0; border-left: 1.5px solid var(--border); background: transparent; font: inherit; font-size: 0.98rem; color: var(--text); }
+.gasto-barra > :first-child { border-left: 0; }
+.gasto-barra input, .gasto-barra select { outline: none; }
+.gasto-barra :focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
+.gasto-barra__desc { flex: 1 1 auto; min-width: 0; padding: 0 22px; }
+.gasto-barra__desc::placeholder { color: #9C7A5C; }
+.gasto-barra__cat { flex: 0 0 210px; padding: 0 14px; background: var(--cream); cursor: pointer; }
+.gasto-barra__monto { flex: 0 0 160px; display: flex; align-items: center; gap: 8px; padding: 0 18px; background: var(--cream); }
+.gasto-barra__monto span { color: var(--primary); font-weight: 700; }
+.gasto-barra__monto input { width: 100%; border: 0; background: transparent; font: inherit; text-align: center; }
+.gasto-barra__met { flex: 0 0 210px; padding: 0 14px; background: var(--cream); cursor: pointer; }
+.gasto-barra__btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 26px; border-left: 0 !important; background: var(--primary) !important; color: #fff !important; font-weight: 700 !important; cursor: pointer; }
+.gasto-barra__btn:hover:not(:disabled) { background: var(--primary-hover) !important; }
+.gasto-barra__error, .gasto-barra__nota { margin: 8px 4px 0; }
+.gasto-nueva-cat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.gasto-nueva-cat .input { flex: 1 1 260px; max-width: 360px; }
+.gasto-dia { margin: 22px 0 22px; }
+.gasto-tabla-wrap { overflow-x: auto; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.06); }
+.gasto-tabla { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.gasto-tabla thead th { background: var(--brown-dark); color: #F4E8D6; text-align: left; padding: 16px 22px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.gasto-tabla th.num, .gasto-tabla td.num { text-align: right; }
+.gasto-tabla tbody tr:nth-child(odd) { background: #FBF7F2; }
+.gasto-tabla tbody td { padding: 16px 22px; border-bottom: 1px solid #F1E6D8; vertical-align: middle; }
+.gasto-tabla__desc { font-weight: 500; color: var(--text); }
+.gasto-tabla__suave { color: var(--text-muted); font-size: 0.9rem; }
+.gasto-tabla__monto { font-weight: 700; color: #B42318; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gasto-eliminar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1.5px solid #f0b8b8; border-radius: 8px; background: #fff; color: #B42318; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.gasto-eliminar:hover:not(:disabled) { background: #fef2f2; border-color: #dc2626; }
+.gasto-vacio { padding: 0 !important; background: #fff; }
+@media (max-width: 1000px) {
+  .gasto-barra { flex-wrap: wrap; }
+  .gasto-barra__desc { flex: 1 1 100%; min-height: 54px; border-bottom: 1.5px solid var(--border); }
+  .gasto-barra__cat, .gasto-barra__met { flex: 1 1 40%; min-height: 50px; border-left: 0; }
+  .gasto-barra__monto { flex: 1 1 30%; min-height: 50px; }
+  .gasto-barra__met { border-left: 1.5px solid var(--border); }
+  .gasto-barra__btn { flex: 1 1 100%; min-height: 50px; justify-content: center; }
+}
+@media (max-width: 640px) {
+  .gasto-barra__cat, .gasto-barra__monto, .gasto-barra__met { flex: 1 1 100%; border-left: 0; border-bottom: 1.5px solid var(--border); }
+  .gasto-tabla thead th, .gasto-tabla tbody td { padding: 12px 14px; }
+}

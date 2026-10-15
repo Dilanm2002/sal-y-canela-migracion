@@ -52,13 +52,6 @@ export default function RrhhAdmin() {
 
   return (
     <>
-      <div className="adm-module-head">
-        <div>
-          <h2>Recursos Humanos</h2>
-          <p>Asistencia, adelantos, saldos a favor, descuentos y pago de nómina de los empleados.</p>
-        </div>
-      </div>
-
       <div className="tabs pa-tabs" role="group" aria-label="Secciones de Recursos Humanos">
         {TABS.map(({ value, label, icon: Icon }) => (
           <button key={value} type="button" className="tab" aria-pressed={tab === value} onClick={() => cambiarTab(value)}>

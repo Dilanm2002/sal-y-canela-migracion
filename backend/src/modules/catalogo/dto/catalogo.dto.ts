@@ -145,3 +145,11 @@ export class AjustarStockDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean({ message: 'disponible debe ser true o false' })
   disponible?: boolean;
 }
+
+/** POST /platos/imagen: la foto ya comprimida en el navegador, como data URL (JPEG, PNG o WebP). */
+export class SubirImagenDto {
+  @ApiProperty({ description: 'data:image/jpeg;base64,… (máx. 2 MB de imagen)' })
+  @IsString({ message: 'imagen es obligatoria' })
+  @MaxLength(2_900_000, { message: 'imagen: la foto no puede superar 2 MB' })
+  imagen: string;
+}

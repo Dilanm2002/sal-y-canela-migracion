@@ -129,10 +129,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   return createPortal(
     // .adm-modal conserva el estilo del panel aunque el modal ya no viva dentro de .adm-content
     <div
-      className={`modal-backdrop ${document.querySelector('.adm-layout') ? 'adm-modal' : ''}`}
+      className={`modal-backdrop modal-sc-backdrop ${document.querySelector('.adm-layout') ? 'adm-modal' : ''}`}
       onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose?.()}
     >
-      <div ref={ref} className={`modal ${size}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined}>
+      <div ref={ref} className={`modal modal-sc ${size}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined}>
         <div className="modal-head">
           <div>
             <h2 id={titleId}>{title}</h2>
@@ -153,7 +153,33 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 // ── Confirmación (prevención de errores) ────────────────────────────────
 const ConfirmCtx = createContext(null);
 
-/** const ok = await confirm({ title, message, confirmText, danger }) */
+/**
+ * Confirmación centrada con ícono grande, como los «¿Eliminar gasto?» del sitio estático
+ * (tarjeta blanca, 🗑️, título, texto y «Cancelar» / «Sí, eliminar»).
+ */
+function ConfirmCentrado({ opts, onClose }) {
+  const ref = useRef(null);
+  const titleId = useId();
+  useFocusTrap(ref, true, () => onClose(false));
+  return createPortal(
+    <div className="modal-backdrop confirm-c-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose(false)}>
+      <div ref={ref} className="confirm-c" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="confirm-c__icono" aria-hidden="true">{opts.icono}</div>
+        <h2 id={titleId} className="confirm-c__titulo">{opts.title}</h2>
+        <div className="confirm-c__texto">{opts.message}</div>
+        <div className="confirm-c__acciones">
+          <button type="button" className="confirm-c__cancelar" onClick={() => onClose(false)}>{opts.cancelText ?? 'Cancelar'}</button>
+          <button type="button" className={`confirm-c__ok ${opts.danger ? 'peligro' : ''}`} onClick={() => onClose(true)} data-autofocus>
+            {opts.confirmText ?? 'Confirmar'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** const ok = await confirm({ title, message, confirmText, danger, icono? }) — con `icono`, la variante centrada. */
 export function ConfirmProvider({ children }) {
   const [opts, setOpts] = useState(null);
   const resolver = useRef(null);
@@ -162,8 +188,9 @@ export function ConfirmProvider({ children }) {
   return (
     <ConfirmCtx.Provider value={confirm}>
       {children}
+      {opts?.icono && <ConfirmCentrado opts={opts} onClose={close} />}
       <Modal
-        open={!!opts}
+        open={!!opts && !opts.icono}
         onClose={() => close(false)}
         title={opts?.title}
         footer={

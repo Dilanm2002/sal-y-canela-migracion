@@ -133,28 +133,13 @@ export function RegisterForm({ onSuccess }) {
   return (
     <form onSubmit={submit} className="stack registro-form" noValidate>
       {error && <Alert tone="danger">{error}</Alert>}
-      <div className="form-grid">
-        <Field label="Usuario" required error={errors.usuario}>
-          {(p) => (
-            <div className="input-icon"><AtSign size={18} aria-hidden="true" />
-              <input {...p} className="input" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={LIMITES.usuario} value={form.usuario} onChange={cambiar('usuario', mascaraUsuario)} onBlur={alSalir('usuario')} placeholder="maria.lopez" title="3 a 30 caracteres: letras, números, punto, guion o guion bajo" />
-            </div>
-          )}
-        </Field>
-        <Field label="Contraseña" required error={errors.password}>
-          {(p) => (
-            <>
-              <PasswordInput {...p} autoComplete="new-password" value={form.password} onChange={cambiar('password')} onBlur={alSalir('password')} placeholder={`Mín. ${PASSWORD_MIN} caracteres`} aria-describedby={[p['aria-describedby'], 'pw-reqs'].filter(Boolean).join(' ')} />
-              {/* Requisitos debajo de la contraseña (como DescubreEC), se marcan en verde al cumplirse */}
-              <ul className="pw-rules registro-reqs" id="pw-reqs" aria-label="Requisitos de la contraseña">
-                {requisitosPassword(form.password).map(([ok, t]) => (
-                  <li key={t} className={ok ? 'ok' : ''}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {t}<span className="sr-only">{ok ? ' (cumplido)' : ' (pendiente)'}</span></li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Field>
-      </div>
+      <Field label="Usuario" required error={errors.usuario}>
+        {(p) => (
+          <div className="input-icon"><AtSign size={18} aria-hidden="true" />
+            <input {...p} className="input" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={LIMITES.usuario} value={form.usuario} onChange={cambiar('usuario', mascaraUsuario)} onBlur={alSalir('usuario')} placeholder="maria.lopez" title="3 a 30 caracteres: letras, números, punto, guion o guion bajo" />
+          </div>
+        )}
+      </Field>
       <div className="form-grid">
         <Field label="Nombres" required error={errors.nombre}>
           {(p) => (
@@ -183,6 +168,20 @@ export function RegisterForm({ onSuccess }) {
           )}
         </Field>
       </div>
+      {/* Contraseña a todo el ancho, debajo de correo y teléfono, con los requisitos en una fila */}
+      <Field label="Contraseña" required error={errors.password}>
+        {(p) => (
+          <>
+            <PasswordInput {...p} autoComplete="new-password" value={form.password} onChange={cambiar('password')} onBlur={alSalir('password')} placeholder={`Mín. ${PASSWORD_MIN} caracteres`} aria-describedby={[p['aria-describedby'], 'pw-reqs'].filter(Boolean).join(' ')} />
+            {/* Requisitos (como DescubreEC): se marcan en verde al cumplirse */}
+            <ul className="pw-rules registro-reqs" id="pw-reqs" aria-label="Requisitos de la contraseña">
+              {requisitosPassword(form.password).map(([ok, t]) => (
+                <li key={t} className={ok ? 'ok' : ''}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {t}<span className="sr-only">{ok ? ' (cumplido)' : ' (pendiente)'}</span></li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Field>
       <div>
         <label className="check">
           <input type="checkbox" checked={form.terms} onChange={(e) => { setForm({ ...form, terms: e.target.checked }); if (e.target.checked) setErrors((x) => ({ ...x, terms: null })); }} aria-invalid={!!errors.terms} />

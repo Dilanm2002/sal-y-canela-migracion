@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CatalogoController } from './catalogo.controller';
 import { CatalogoService } from './catalogo.service';
+import { ImagenesService } from './imagenes.service';
 import { MenuDiaController } from './menu-dia.controller';
 import { MenuDiaService } from './menu-dia.service';
 
@@ -10,7 +11,7 @@ import { MenuDiaService } from './menu-dia.service';
  */
 @Module({
   controllers: [CatalogoController, MenuDiaController],
-  providers: [CatalogoService, MenuDiaService],
+  providers: [CatalogoService, MenuDiaService, ImagenesService],
   exports: [CatalogoService],
 })
 export class CatalogoModule {}

@@ -17,8 +17,8 @@ import {
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { CurrentUser, Public, Scopes } from '../../common/auth/auth.decorators';
-import { JwtAuthGuard, OptionalJwtGuard } from '../../common/auth/jwt-auth.guard';
+import { CurrentUser, Scopes } from '../../common/auth/auth.decorators';
+import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AuthUser, SCOPES } from '../../common/auth/scopes';
 import { IdempotencyKeyGuard } from '../../common/guards/idempotency-key.guard';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
@@ -53,14 +53,13 @@ export class PedidosController {
     private readonly idem: IdempotencyService,
   ) {}
 
-  // ── Crear (invitado permitido) ─────────────────────────────────────────────
+  // ── Crear (solo con cuenta: el cliente debe registrarse para pedir) ────────
 
   @Post()
-  @Public()
-  @UseGuards(OptionalJwtGuard)
+  @Scopes(SCOPES.PEDIDOS_CREAR)
   @Throttle({ default: { limit: 30, ttl: 300_000 } })
   @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Opcional: UUID v4 para reintentos seguros' })
-  @ApiOperation({ summary: 'Crear un pedido (cliente, personal o invitado con nombre); valida y descuenta stock' })
+  @ApiOperation({ summary: 'Crear un pedido (cliente registrado o personal); valida y descuenta stock' })
   crear(
     @Body() dto: CrearPedidoDto,
     @Req() req: Request,

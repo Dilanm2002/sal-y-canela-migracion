@@ -198,7 +198,7 @@
 .registro-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
 .registro-form .field { gap: 4px; }
 /* Requisitos de la contraseña en una fila (se marcan en verde al cumplirse) */
-.registro-form .registro-reqs { display: grid; gap: 2px; margin-top: 4px; font-size: 0.78rem; }
+.registro-form .registro-reqs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 0.78rem; }
 /* El usuario queda arriba en su columna (no se estira a la altura de la contraseña + requisitos) */
 .registro-form .form-grid { align-items: start; }
 /* En el celular los íconos de los campos se ocultan: el texto ocupa todo el ancho de las dos columnas */
@@ -212,6 +212,11 @@
   .acceso-form--registro .acceso-marca-sub { display: none; }
   .acceso-form--registro .acceso-marca { margin-bottom: 4px; }
   .acceso-page .acceso-form-wrap { padding-top: 14px; }
+  .acceso-form--registro { padding-top: 16px; padding-bottom: 14px; }
+  .acceso-form--registro h1 { font-size: 1.2rem; margin-bottom: 2px; }
+  .acceso-form--registro .acceso-tabs { margin-bottom: 10px; }
+  .registro-form.stack > * + * { margin-top: 8px; }
+  .registro-form .form-grid { gap: 8px 12px; }
 }
 @media (max-width: 900px) {
   .acceso-page { grid-template-columns: 1fr; }
@@ -448,6 +453,7 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .cart-drawer .cart-foot .cart-total { padding-top: 14px; margin-top: 18px; border-top: 2px solid var(--border); }
 .cart-vaciar { --btn-bg: var(--surface); --btn-ink: var(--text-2); --btn-border: var(--border-strong); font-weight: 500; min-height: 40px; }
 .cart-vaciar:hover:not(:disabled) { --btn-bg: var(--cream); }
+.cart-aviso { margin: 0; text-align: center; font-size: 0.84rem; color: var(--text-2); }
 .cart-actualizado { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
 
 /* Modal «Confirmar Pedido» */

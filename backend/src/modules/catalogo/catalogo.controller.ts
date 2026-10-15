@@ -5,7 +5,9 @@ import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AuthUser, SCOPES } from '../../common/auth/scopes';
 import { CachePublico } from '../../common/http/cache-publico';
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
+import { Throttle } from '@nestjs/throttler';
 import { CatalogoService } from './catalogo.service';
+import { ImagenesService } from './imagenes.service';
 import {
   ActualizarPlatoDto,
   AjustarStockDto,
@@ -13,6 +15,7 @@ import {
   CrearPlatoDto,
   EstadoMesaDto,
   PlatosQueryDto,
+  SubirImagenDto,
 } from './dto/catalogo.dto';
 
 /**
@@ -25,7 +28,10 @@ import {
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class CatalogoController {
-  constructor(private readonly catalogo: CatalogoService) {}
+  constructor(
+    private readonly catalogo: CatalogoService,
+    private readonly imagenes: ImagenesService,
+  ) {}
 
   // ── Categorías ──────────────────────────────────────────────────────────
 
@@ -92,6 +98,14 @@ export class CatalogoController {
   @ApiOperation({ summary: 'Ingredientes de un plato' })
   ingredientesDePlato(@Param('id', ParseIdPipe) id: string) {
     return this.catalogo.ingredientesDePlato(id);
+  }
+
+  @Post('platos/imagen')
+  @Scopes(SCOPES.CATALOGO_ESCRIBIR)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Subir la foto de un plato (Supabase Storage); devuelve su URL pública' })
+  subirImagen(@Body() dto: SubirImagenDto) {
+    return this.imagenes.subirFotoPlato(dto.imagen);
   }
 
   @Post('platos')

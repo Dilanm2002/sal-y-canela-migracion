@@ -141,3 +141,56 @@
 .mesero-pick button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; min-height: 52px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--surface); text-align: left; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; }
 .mesero-pick button:hover { border-color: var(--primary); background: var(--primary-50); }
 .mesero-pick button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* ── Mesero: tarjetas de mesa y panel de edición como el sitio estático ───────────────────── */
+.mes-cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.mes-card { width: 200px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.06); transition: border-color 0.15s, box-shadow 0.15s; }
+.mes-card.sel { border: 2px solid var(--primary); box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(169, 72, 26, 0.6); }
+.mes-card.prioridad { border-color: #dc2626; }
+.mes-card__abrir { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
+.mes-card__mesa { font-weight: 700; font-size: 1.08rem; color: var(--brown-dark); }
+.mes-card__items { font-size: 0.82rem; color: var(--text-muted); }
+.mes-card__total { font-weight: 700; color: var(--primary); }
+.mes-card__sel { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 9px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.74rem; font-weight: 700; }
+.mes-card__acciones { display: flex; align-items: center; gap: 8px; }
+.mes-card__fuego { width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--border); border-radius: 50%; background: #fff; color: #9C7A5C; cursor: pointer; }
+.mes-card__fuego.on { background: #fee2e2; border-color: #dc2626; color: #dc2626; }
+.mes-card__desp { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: 999px; background: #fff; color: var(--brown-dark); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.mes-card__desp.on { background: #EAF6F0; border-color: #2E7A5B; color: #1F5C43; }
+.mes-card button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.mes-edit { margin-bottom: 18px; border: 1.5px solid var(--primary); border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 6px 24px rgba(59, 26, 8, 0.12); }
+.mes-edit__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; background: var(--brown-dark); color: #fff; }
+.mes-edit__mesa { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-body); font-size: 1.25rem; font-weight: 700; color: #fff; }
+.mes-edit__lapiz { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--cinnamon-lt); cursor: pointer; }
+.mes-edit__lapiz:hover { background: rgba(255, 255, 255, 0.12); }
+.mes-edit__lapiz:focus-visible { outline: 3px solid #F5C46B; }
+.mes-edit__cliente { margin: 2px 0 0; font-size: 0.9rem; color: #E8D3BC; }
+.mes-edit__total { font-size: 1.5rem; color: var(--cinnamon-lt); font-variant-numeric: tabular-nums; }
+.mes-edit__body { padding: 12px 22px 4px; }
+.mes-edit__modo { width: 100%; min-height: 44px; margin-bottom: 6px; padding: 8px 16px; border: 1.5px dashed var(--border-strong); border-radius: 999px; background: var(--cream-dk); color: var(--text-2); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+.mes-edit__modo.llevar { background: #fef5eb; border-color: var(--primary); color: var(--primary); }
+.mes-edit__lineas { list-style: none; margin: 0; padding: 0; }
+.mes-edit__linea { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.mes-edit__linea:last-child { border-bottom: 0; }
+.mes-edit__qty { flex-shrink: 0; min-width: 38px; padding: 2px 8px; border-radius: 6px; background: var(--primary); color: #fff; font-weight: 700; font-size: 0.85rem; text-align: center; }
+.mes-edit__nombre { flex: 1; min-width: 0; color: var(--text); font-size: 1rem; }
+.mes-edit__nuevo { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #EAF6F0; color: #1F5C43; font-size: 0.72rem; font-weight: 700; }
+.mes-edit__precio { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.mes-edit__ctrl { display: flex; gap: 6px; }
+.mes-edit__ctrl button { width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--border); border-radius: 50%; background: var(--cream-dk); color: var(--brown-dark); cursor: pointer; }
+.mes-edit__ctrl button:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); color: #fff; }
+.mes-edit__ctrl button:disabled { opacity: 0.4; cursor: not-allowed; }
+.mes-edit__ctrl .mes-edit__opc { background: #fff; }
+.mes-edit__foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 22px; border-top: 1px solid var(--border); background: var(--cream); }
+.mes-edit__ayuda { font-size: 0.9rem; font-weight: 600; color: var(--primary); }
+.mes-edit__acciones { display: flex; align-items: center; gap: 12px; }
+.mes-edit__cancelar { background: none; border: 0; padding: 6px 2px; color: var(--text-2); font: inherit; text-decoration: underline; cursor: pointer; }
+.mes-edit__guardar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.mes-edit__guardar:hover:not(:disabled) { background: var(--primary-hover); }
+@media (max-width: 520px) {
+  .mes-card { width: calc(50% - 6px); }
+  .mes-edit__head, .mes-edit__body, .mes-edit__foot { padding-left: 14px; padding-right: 14px; }
+  .mes-edit__linea { flex-wrap: wrap; }
+  .mes-edit__ctrl { margin-left: auto; }
+}

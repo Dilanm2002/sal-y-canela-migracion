@@ -48,6 +48,8 @@ export async function createApp(): Promise<NestExpressApplication> {
 
   // La Nota de Venta en HTML supera los 100 kB: límite propio ANTES del parser global
   app.use('/api/v1/pedidos/:id/email-receipt', json({ limit: '256kb' }));
+  // La foto de un plato llega como data URL (ya comprimida en el navegador; máx. 2 MB de imagen)
+  app.use('/api/v1/platos/imagen', json({ limit: '3mb' }));
 
   // Cuerpos pequeños: ningún otro payload legítimo supera 100 kB
   app.useBodyParser('json', { limit: '100kb' });

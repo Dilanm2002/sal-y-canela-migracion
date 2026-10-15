@@ -427,3 +427,60 @@
 .drawer-left { left: 0; animation: slideright 200ms ease; }
 @keyframes slideright { from { transform: translateX(-30px); opacity: 0; } }
 .req-legend { margin: 0 0 12px; }
+
+/* ── Modales con el estilo del sitio estático (.prod-form-* / .emp-form-*) ──────────────────────
+   Todos los modales del componente <Modal> (admin, caja, confirmaciones): fondo casi negro con
+   desenfoque, cabecera café con título crema, etiquetas en mayúsculas, campos crema con borde suave,
+   «Cancelar» blanco con borde y la acción principal en canela. */
+.modal-sc-backdrop { background: rgba(20, 8, 2, 0.88); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal.modal-sc { border-radius: var(--radius, 14px); box-shadow: 0 24px 64px rgba(20, 8, 2, 0.5); overflow: hidden; }
+.modal-sc .modal-head { align-items: center; padding: 1.25rem 1.5rem; background: var(--brown-dark); border-bottom: 0; }
+.modal-sc .modal-head h2 { font-family: var(--font-body); font-size: 1.05rem; font-weight: 700; color: var(--cream); }
+.modal-sc .modal-head p, .modal-sc .modal-head .muted { color: #E8D3BC; }
+.modal-sc .modal-head .icon-btn { color: var(--cream); background: transparent; }
+.modal-sc .modal-head .icon-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.modal-sc .modal-head .icon-btn:focus-visible { outline-color: #F5C46B; }
+.modal-sc .modal-body { padding: 1.5rem; }
+.modal-sc .field > label, .modal-sc .field > .label, .modal-sc .label {
+  font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+}
+.modal-sc .input, .modal-sc .select, .modal-sc .textarea {
+  border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--cream); color: var(--text); font-size: 0.9rem;
+}
+.modal-sc .input:focus, .modal-sc .select:focus, .modal-sc .textarea:focus { border-color: var(--cinnamon); background: #fff; }
+.modal-sc .form-section > h3 { color: var(--brown-dark); }
+.modal-sc .modal-foot { padding: 1rem 1.5rem; background: #fff; border-top: 1px solid var(--border); border-radius: 0; }
+.modal-sc .modal-foot .btn { min-height: 42px; border-radius: var(--r-sm); font-size: 0.9rem; }
+.modal-sc .modal-foot .btn:not(.btn-primary):not(.btn-danger):not(.btn-cta) { --btn-bg: #fff; --btn-border: var(--border); --btn-ink: var(--text-muted); font-weight: 600; }
+.modal-sc .modal-foot .btn.btn-primary, .modal-sc .modal-foot .btn.btn-cta {
+  --btn-bg: var(--cinnamon); --btn-border: var(--cinnamon); --btn-ink: #fff;
+  background: var(--cinnamon); border-color: var(--cinnamon); color: #fff; box-shadow: none; font-weight: 700;
+}
+.modal-sc .modal-foot .btn.btn-primary:hover, .modal-sc .modal-foot .btn.btn-cta:hover { --btn-bg: var(--brown-mid); background: var(--brown-mid); border-color: var(--brown-mid); transform: none; }
+@media (max-width: 520px) {
+  .modal-sc .modal-body { padding: 1rem; }
+  .modal-sc .modal-foot { padding: 0.75rem 1rem; }
+  .modal-sc .modal-foot .btn { flex: 1; }
+}
+
+/* Confirmación centrada (variante con `icono`), como los diálogos de eliminar del sitio estático */
+.confirm-c-backdrop { background: rgba(20, 8, 2, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); align-items: center; }
+.confirm-c { width: min(440px, 100%); background: #fff; border-radius: 18px; box-shadow: 0 24px 64px rgba(20, 8, 2, 0.35); padding: 32px 32px 28px; text-align: center; animation: pop 200ms ease; }
+.confirm-c__icono { font-size: 2.8rem; line-height: 1; margin-bottom: 12px; }
+.confirm-c__titulo { margin: 0 0 8px; font-family: var(--font-body); font-size: 1.25rem; font-weight: 700; color: var(--brown-dark); }
+.confirm-c__texto { color: var(--text-muted); font-size: 0.98rem; line-height: 1.55; }
+.confirm-c__texto strong { color: var(--primary); }
+.confirm-c__acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.confirm-c__cancelar, .confirm-c__ok { min-height: 50px; border-radius: 10px; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.confirm-c__cancelar { background: #fff; border: 1.5px solid var(--border); color: var(--text-muted); }
+.confirm-c__cancelar:hover { border-color: var(--border-strong); }
+.confirm-c__ok { background: var(--primary); border: 0; color: #fff; }
+.confirm-c__ok.peligro { background: #C0392B; }
+.confirm-c__ok:hover { filter: brightness(0.92); }
+
+/* Selector de día (historial de pedidos, gastos) «‹ Hoy ›» (pastilla como el estático) */
+.ped-dia { display: inline-flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 6px; border: 1.5px solid var(--border); border-radius: 999px; background: #fff; }
+.ped-dia span { min-width: 64px; text-align: center; font-weight: 600; font-size: 1rem; color: var(--brown-dark); }
+.ped-dia button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }
+.ped-dia button:hover:not(:disabled) { background: var(--cream-dk); color: var(--brown-dark); }
+.ped-dia button:disabled { opacity: 0.35; cursor: not-allowed; }

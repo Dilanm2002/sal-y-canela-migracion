@@ -170,18 +170,18 @@ describeDb('Pedidos y catálogo (E2E)', () => {
 
   // ── Crear pedidos ──────────────────────────────────────────────────────────
 
-  it('invitado: sin nombre → 400; con nombre y mesa → 201, descuenta stock y emite orders:changed', async () => {
-    const sinNombre = await http(app).post('/pedidos').send({ mesa: mesaLibre, items: [{ plat_id: platId, cantidad: 1 }] });
-    expect({ s: sinNombre.status, b: sinNombre.body }).toMatchObject({ s: 400 });
-    expect(sinNombre.body.detail).toBe('Como invitado, indica un nombre para identificar tu pedido.');
-    const vacio = await http(app).post('/pedidos').send({ nombre: 'QA', items: [] });
+  it('sin cuenta → 401 (hay que registrarse); el mesero pide para un cliente: 201, descuenta stock y emite orders:changed', async () => {
+    const invitado = await http(app).post('/pedidos').send({ nombre: 'QA Invitado', mesa: mesaLibre, items: [{ plat_id: platId, cantidad: 1 }] });
+    expect({ s: invitado.status, b: invitado.body }).toMatchObject({ s: 401 });
+    const vacio = await http(app).post('/pedidos').set(bearer(mesero.token)).send({ clienteNombre: 'QA', mesa: mesaLibre, items: [] });
     expect({ s: vacio.status, b: vacio.body }).toMatchObject({ s: 400 });
 
     const ws = await escucharWs(app, cajero.token);
     try {
       const r = await http(app)
         .post('/pedidos')
-        .send({ nombre: 'QA Invitado', mesa: mesaLibre, items: [{ plat_id: platId, cantidad: 1, opciones: [{ grupo_nombre: grupo.grupo_nombre, opcion_nombre: 'Pollo' }] }] });
+        .set(bearer(mesero.token))
+        .send({ clienteNombre: 'QA Invitado', mesa: mesaLibre, items: [{ plat_id: platId, cantidad: 1, opciones: [{ grupo_nombre: grupo.grupo_nombre, opcion_nombre: 'Pollo' }] }] });
       expect({ s: r.status, b: r.body }).toMatchObject({ s: 201 });
       pedInvitado = r.body.pedId;
       pedidos.push(pedInvitado);
@@ -241,7 +241,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     const r = await http(app).get('/pedidos/activos').set(bearer(mesero.token));
     expect({ s: r.status, b: r.body }).toMatchObject({ s: 200 });
     const inv = (r.body as { ped_id: string; nombre_mostrar: string; mes_numero: number; rol: string; items: unknown[] }[]).find((p) => p.ped_id === pedInvitado)!;
-    expect(inv).toMatchObject({ nombre_mostrar: 'QA Invitado', mes_numero: mesaLibre, rol: 'invitado' });
+    expect(inv).toMatchObject({ mes_numero: mesaLibre, rol: 'mesero', cliente_nombre: 'QA Invitado' });
     expect(inv.items).toHaveLength(1);
     expect((r.body as { ped_id: string }[]).some((p) => p.ped_id === pedCliente)).toBe(true);
     expect((await http(app).get('/pedidos/activos').set(bearer(cliente.token))).status).toBe(403);

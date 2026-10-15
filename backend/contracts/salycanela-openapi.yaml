@@ -1102,7 +1102,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
       security:
         - bearerAuth: []
-      summary: Crear un pedido (cliente, personal o invitado con nombre); valida y descuenta stock
+      summary: Crear un pedido (cliente registrado o personal); valida y descuenta stock
       tags:
         - Pedidos
   /pedidos/{id}/anular:
@@ -1583,6 +1583,29 @@ paths:
       security:
         - bearerAuth: []
       summary: Ajustar el stock de un plato
+      tags:
+        - Catálogo
+  /platos/imagen:
+    post:
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubirImagenDto'
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Subir la foto de un plato (Supabase Storage); devuelve su URL pública
       tags:
         - Catálogo
   /push/subscribe:
@@ -2128,6 +2151,14 @@ components:
             - reservada
       required:
         - estado
+    SubirImagenDto:
+      type: object
+      properties:
+        imagen:
+          type: string
+          description: data:image/jpeg;base64,… (máx. 2 MB de imagen)
+      required:
+        - imagen
     GrupoOpcionesDto:
       type: object
       properties:

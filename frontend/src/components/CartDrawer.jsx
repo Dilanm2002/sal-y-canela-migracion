@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, RectangleHorizontal, ShoppingBag, Trash2, Utensils, X } from 'lucide-react';
 import { Catalogo, Pedidos, descartarClaveIdem, esIdemConflicto, esIdemEnCurso, newIdempotencyKey } from '../api/client';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { itemsParaPedido, useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -128,7 +129,20 @@ export default function CartDrawer() {
     }
   };
 
-  const pedirConfirmacion = () => { setErrors({}); setError(null); setConfirmando(true); };
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  // Para pedir hay que tener cuenta: sin sesión se va a iniciar sesión / registrarse y la orden se conserva
+  const pedirConfirmacion = () => {
+    if (!isAuth) {
+      cerrar();
+      toast('Inicia sesión o crea tu cuenta para enviar tu pedido. Tu orden se guarda.', 'info');
+      navigate('/login', { state: { volver: pathname + search } });
+      return;
+    }
+    setErrors({});
+    setError(null);
+    setConfirmando(true);
+  };
   const vaciarOrden = async () => {
     if (await confirm({ title: 'Vaciar la orden', message: 'Se quitarán todos los platos de tu orden.', confirmText: 'Vaciar', danger: true })) vaciar();
   };
@@ -188,6 +202,7 @@ export default function CartDrawer() {
             <button type="button" className="btn btn-cta btn-lg btn-block" onClick={pedirConfirmacion} disabled={!items.length}>
               <Utensils size={18} aria-hidden="true" /> Enviar a Caja
             </button>
+            {!isAuth && items.length > 0 && <p className="cart-aviso">Para hacer tu pedido debes <strong>iniciar sesión o registrarte</strong>.</p>}
             <button type="button" className="btn btn-block cart-vaciar" onClick={vaciarOrden} disabled={!items.length}>Vaciar orden</button>
             {actualizadoTxt && <p className="cart-actualizado">Actualizado: {actualizadoTxt}</p>}
           </div>

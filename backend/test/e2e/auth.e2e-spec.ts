@@ -26,7 +26,7 @@ describeDb('Auth (E2E)', () => {
     expect(r.body).toMatchObject({ token: expect.any(String), usuario: { usuario, roles: ['usuario'], rolActivo: 'usuario' } });
     expect(r.body.usuario.scope).toEqual(['catalogo:leer', 'pedidos:crear']);
 
-    const dup = await http(app).post('/auth/register').send({ usuario, nombre: 'QA', password: 'clave-qa-1' });
+    const dup = await http(app).post('/auth/register').send({ usuario, nombre: 'QA', email: `otro.${usuario}@prueba.salycanela.lat`, telefono: '0991234568', password: 'clave-qa-1' });
     expect(dup.status).toBe(409);
     expect(dup.headers['content-type']).toMatch(/application\/problem\+json/);
     expect(dup.body.detail).toBe('El nombre de usuario ya existe.');

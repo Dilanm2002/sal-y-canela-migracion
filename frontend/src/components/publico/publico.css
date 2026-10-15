@@ -48,22 +48,32 @@ button.a-card-link { background: none; border: 0; padding: 0; margin: 0; cursor:
 .plato-modal__ing-texto { margin: 0; color: var(--text-2); font-size: 0.93rem; }
 .ing-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ing-chip {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px 6px 10px;
-  border: 1.5px solid var(--border); border-radius: var(--r-pill); background: var(--surface);
-  font-size: 0.9rem; font-weight: 600; color: var(--text-2); cursor: pointer;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 14px;
+  border: 1.5px solid var(--border); border-radius: var(--r-pill); background: var(--cream-dk);
+  font-size: 0.9rem; font-weight: 500; color: var(--brown-dark); cursor: pointer; user-select: none;
   transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
 }
-.ing-chip input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+/* Chips de ingredientes como .ing-chip del sitio estático: la casilla queda oculta (sigue siendo
+   enfocable y la anuncia el lector de pantalla) y el chip muestra ✓ incluido / ✕ excluido */
+.ing-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ing-chip > span::before { content: '✓'; margin-right: 6px; font-size: 0.8rem; font-weight: 700; color: var(--cinnamon); }
 .ing-chip:hover { border-color: var(--border-strong); }
-.ing-chip:has(input:checked) { background: var(--primary-50); border-color: var(--primary); color: var(--primary-strong); }
-.ing-chip.excluido { text-decoration: line-through; color: var(--muted); background: var(--surface-2); }
+.ing-chip.excluido { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; text-decoration: none; }
+.ing-chip.excluido > span::before { content: '✕'; color: #b91c1c; }
+/* Opciones de un grupo (elige una): solo la elegida lleva ✓ y se resalta en canela */
+.ing-chip:has(input[type='radio']) > span::before { content: none; }
+.ing-chip:has(input[type='radio']:checked) { background: #fef5eb; border-color: var(--primary); color: var(--primary); font-weight: 700; }
+.ing-chip:has(input[type='radio']:checked) > span::before { content: '✓'; color: var(--primary); }
+.ing-chip:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
 .ing-chip:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
-.plato-modal__foot { justify-content: space-between; align-items: center; background: var(--surface); }
+/* Pie como el estático: blanco, con una línea arriba; precio a la izquierda y botones a la derecha */
+.modal-foot.plato-modal__foot { justify-content: space-between; align-items: center; background: var(--surface); border-top: 1px solid var(--border); border-radius: 0; margin: 0 22px; padding: 16px 0 20px; }
+.plato-modal__foot .price { margin: 0; }
 .plato-modal__foot .price { color: var(--cinnamon); font-size: 1.5rem; }
 .plato-modal__foot .price small { font-size: 0.75rem; }
 .plato-modal__foot .row { gap: 8px; flex-wrap: nowrap; }
 @media (max-width: 640px) {
-  .plato-modal__foot { flex-direction: column; align-items: stretch; }
+  .modal-foot.plato-modal__foot { flex-direction: column; align-items: stretch; }
   .plato-modal__foot .price { text-align: center; }
 }
 

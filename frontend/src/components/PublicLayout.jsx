@@ -166,13 +166,16 @@ export function Header() {
           <BrandMark />
           <BrandText />
         </Link>
-        <nav className="main-nav" aria-label="Principal">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
+        {/* Inicio · Carta · Contacto son para clientes y visitantes; el personal solo ve el logo */}
+        {!isStaff && (
+          <nav className="main-nav" aria-label="Principal">
+            {NAV.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
         <HeaderSearch />
         <div className="header-actions">
           {accesos.length > 0 && (
@@ -207,7 +210,7 @@ export function Header() {
           <button className="icon-btn" onClick={() => setMobile(false)} aria-label="Cerrar menú"><X size={22} aria-hidden="true" /></button>
         </div>
         <nav aria-label="Menú móvil" className="mobile-nav-links">
-          {NAV.map((n) => (
+          {!isStaff && NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className="nav-link"><n.icon size={20} aria-hidden="true" /> {n.label}</NavLink>
           ))}
           {isAuth && <NavLink to="/mi-cuenta" className="nav-link"><User size={20} aria-hidden="true" /> Mi cuenta y mis pedidos</NavLink>}

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ClipboardList, Flame, Pencil, RefreshCw, Search, Settings2, ShoppingBag, Trash2, User, UtensilsCrossed, X } from 'lucide-react';
+import { Check, ChevronDown, ClipboardList, Flame, Minus, Pencil, Plus, RefreshCw, Search, Settings2, ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { Catalogo, Pedidos } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { DetalleLinea } from '../components/CartDrawer';
-import { EmptyState, ErrorState, Qty, Spinner, Switch, useAsync, useDebounce, usePageTitle } from '../components/ui';
+import { EmptyState, ErrorState, Spinner, useAsync, useDebounce, usePageTitle } from '../components/ui';
 import ModalCambiarMesa from '../components/staff/ModalCambiarMesa';
 import ModalOpcionesPlato from '../components/staff/ModalOpcionesPlato';
 import {
@@ -229,69 +229,70 @@ export default function Mesero() {
             </p>
           </section>
 
-          {/* Pedido abierto */}
+          {/* Pedido abierto (como el panel de edición del estático: cabecera café, franja mesa/llevar, líneas −/+) */}
           {target && pedidoSel && (
-            <section className="card mesero-detalle" aria-labelledby="detalle-titulo">
-              <div className="row-between">
-                <h2 id="detalle-titulo" className="staff-pedido-mesa">
-                  {pedidoSel.es_para_llevar ? <ShoppingBag size={18} aria-hidden="true" /> : <UtensilsCrossed size={18} aria-hidden="true" />}
-                  {textoMesa(pedidoSel)}
-                  {!pedidoSel.es_para_llevar && (
-                    <button type="button" className="icon-btn sm" onClick={() => setCambiarMesa(pedidoSel)} aria-label="Cambiar número de mesa" data-tip="Cambiar mesa">
-                      <Pencil size={16} aria-hidden="true" />
-                    </button>
-                  )}
-                </h2>
-                <strong className="price" style={{ color: 'var(--primary)', fontSize: '1.2rem' }}>{dinero(totalDraft)}</strong>
-              </div>
-              <p className="muted small" style={{ margin: '2px 0 10px' }}><User size={13} aria-hidden="true" /> {nombrePedido(pedidoSel)}</p>
-              {!pedidoSel.es_para_llevar && (
-                <Switch checked={llevarProximos} onChange={setLlevarProximos} label="Los próximos platos son para llevar" />
-              )}
-              <div style={{ marginTop: 8 }}>
-                {target.lineas.length === 0 && <p className="muted small">El pedido quedó sin platos. Agrega alguno o cancela.</p>}
-                {target.lineas.map((l, idx) => {
-                  const plato = porId[l.plat_id];
-                  return (
-                    <div key={`${l.detped_id ?? 'n'}-${idx}`} className="mesero-detalle-linea">
-                      <div>
-                        <span className="staff-linea-nombre">{l.plat_nombre}</span>
-                        {l._nueva && <span className="badge badge-success" style={{ marginLeft: 6 }}>Nuevo</span>}
-                        <DetalleLinea exclusiones={l.exclusiones} opciones={l.opciones} paraLlevar={l.para_llevar} pedidoParaLlevar={!!pedidoSel.es_para_llevar} />
-                      </div>
-                      <span className="staff-linea-precio">{dinero(subtotalLinea(l))}</span>
-                      <div className="mesero-detalle-ctrl">
-                        <Qty
-                          value={num(l.cantidad)}
-                          min={0}
-                          max={99}
-                          label={l.plat_nombre}
-                          onChange={(n) => setLineas((ls) => (n <= 0 ? ls.filter((_, k) => k !== idx) : ls.map((x, k) => (k === idx ? { ...x, cantidad: n } : x))))}
-                        />
-                        <div className="row" style={{ gap: 4 }}>
-                          {platoTieneOpciones(plato) && (
-                            <button type="button" className="icon-btn sm" onClick={() => setOpcionesDe({ plato, idx })} aria-label={`Editar opciones de ${l.plat_nombre}`} data-tip="Opciones">
-                              <Settings2 size={16} aria-hidden="true" />
-                            </button>
-                          )}
-                          <button type="button" className="icon-btn sm" onClick={() => setLineas((ls) => ls.filter((_, k) => k !== idx))} aria-label={`Quitar ${l.plat_nombre}`} data-tip="Quitar">
-                            <Trash2 size={16} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="hint">Toca platos de la carta para agregarlos a esta mesa.</p>
-              <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
-                <button type="button" className="btn" onClick={cancelar}><X size={16} aria-hidden="true" /> {hayCambios ? 'Descartar' : 'Cerrar'}</button>
-                {hayCambios && (
-                  <button type="button" className="btn btn-primary" onClick={guardar} disabled={guardando}>
-                    {guardando ? <Spinner /> : <Check size={16} aria-hidden="true" />} Guardar cambios
+            <section className="mes-edit" aria-labelledby="detalle-titulo">
+              <header className="mes-edit__head">
+                <div>
+                  <h2 id="detalle-titulo" className="mes-edit__mesa">
+                    {textoMesa(pedidoSel)}
+                    {!pedidoSel.es_para_llevar && (
+                      <button type="button" className="mes-edit__lapiz" onClick={() => setCambiarMesa(pedidoSel)} aria-label="Cambiar número de mesa">
+                        <Pencil size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                  </h2>
+                  <p className="mes-edit__cliente"><span aria-hidden="true">👤</span> {nombrePedido(pedidoSel)}</p>
+                </div>
+                <strong className="mes-edit__total">{dinero(totalDraft)}</strong>
+              </header>
+              <div className="mes-edit__body">
+                {!pedidoSel.es_para_llevar && (
+                  <button type="button" className={`mes-edit__modo${llevarProximos ? ' llevar' : ''}`} aria-pressed={llevarProximos} onClick={() => setLlevarProximos((v) => !v)}>
+                    {llevarProximos
+                      ? <><span aria-hidden="true">🥡</span> Agregando para llevar — toca para volver a la mesa</>
+                      : <><span aria-hidden="true">🍽️</span> Agregando para la mesa — toca para marcar &quot;para llevar&quot;</>}
                   </button>
                 )}
+                {target.lineas.length === 0 && <p className="muted small">El pedido quedó sin platos. Agrega alguno o cancela.</p>}
+                <ul className="mes-edit__lineas">
+                  {target.lineas.map((l, idx) => {
+                    const plato = porId[l.plat_id];
+                    const cambiar = (n) => setLineas((ls) => (n <= 0 ? ls.filter((_, k) => k !== idx) : ls.map((x, k) => (k === idx ? { ...x, cantidad: n } : x))));
+                    return (
+                      <li key={`${l.detped_id ?? 'n'}-${idx}`} className="mes-edit__linea">
+                        <span className="mes-edit__qty">{num(l.cantidad)}×</span>
+                        <div className="mes-edit__nombre">
+                          {l.plat_nombre}
+                          {l._nueva && <span className="mes-edit__nuevo">Nuevo</span>}
+                          <DetalleLinea exclusiones={l.exclusiones} opciones={l.opciones} paraLlevar={l.para_llevar} pedidoParaLlevar={!!pedidoSel.es_para_llevar} />
+                        </div>
+                        <span className="mes-edit__precio">{dinero(subtotalLinea(l))}</span>
+                        <div className="mes-edit__ctrl" role="group" aria-label={`Cantidad de ${l.plat_nombre}`}>
+                          {platoTieneOpciones(plato) && (
+                            <button type="button" className="mes-edit__opc" onClick={() => setOpcionesDe({ plato, idx })} aria-label={`Editar opciones de ${l.plat_nombre}`}>
+                              <Settings2 size={15} aria-hidden="true" />
+                            </button>
+                          )}
+                          <button type="button" onClick={() => cambiar(num(l.cantidad) - 1)} aria-label={num(l.cantidad) <= 1 ? `Quitar ${l.plat_nombre}` : `Una ${l.plat_nombre} menos`}><Minus size={15} aria-hidden="true" /></button>
+                          <button type="button" onClick={() => cambiar(num(l.cantidad) + 1)} disabled={num(l.cantidad) >= 99} aria-label={`Una ${l.plat_nombre} más`}><Plus size={15} aria-hidden="true" /></button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
+              <footer className="mes-edit__foot">
+                <span className="mes-edit__ayuda"><span aria-hidden="true">⬇</span> Selecciona productos de la carta para agregar a esta mesa</span>
+                <div className="mes-edit__acciones">
+                  <button type="button" className="mes-edit__cancelar" onClick={cancelar}>{hayCambios ? 'Cancelar' : 'Cerrar'}</button>
+                  {hayCambios && (
+                    <button type="button" className="mes-edit__guardar" onClick={guardar} disabled={guardando}>
+                      {guardando ? <Spinner /> : <Check size={16} aria-hidden="true" />} Guardar cambios
+                    </button>
+                  )}
+                </div>
+              </footer>
             </section>
           )}
 
@@ -307,40 +308,37 @@ export default function Mesero() {
             ) : !pedidos.length ? (
               <EmptyState icon={UtensilsCrossed} title="No hay mesas activas">Los pedidos aparecerán aquí en cuanto se envíen.</EmptyState>
             ) : (
-              <div className="mesero-mesas">
+              <div className="mesero-mesas mes-cards">
                 {pedidos.map((p) => {
                   const sel = target?.pedId === p.ped_id;
                   const u = contarUnidades(p);
                   return (
-                    <article key={p.ped_id} className={`card mesero-mesa ${sel ? 'selected' : ''} ${p.ped_prioridad ? 'prioridad' : ''}`}>
-                      <button type="button" className="mesero-mesa-sel" aria-pressed={sel} onClick={() => seleccionar(p)}>
-                        <strong className="staff-pedido-mesa" style={{ fontSize: '1rem' }}>
-                          {p.ped_prioridad && <><Flame size={16} color="var(--danger)" aria-hidden="true" /><span className="sr-only">Prioritario:</span></>}
-                          {p.es_para_llevar ? <ShoppingBag size={16} aria-hidden="true" /> : <UtensilsCrossed size={16} aria-hidden="true" />}
-                          {textoMesa(p)}
-                        </strong>
-                        <span className="total">{dinero(p.ped_total)}</span>
-                        <span className="muted small">{nombrePedido(p)} · {u} {u === 1 ? 'ítem' : 'ítems'}</span>
-                        <span className="small" style={{ textAlign: 'right' }}>{sel ? 'Abierta' : 'Editar'}</span>
+                    <article key={p.ped_id} className={`mes-card${sel ? ' sel' : ''}${p.ped_prioridad ? ' prioridad' : ''}`}>
+                      <button type="button" className="mes-card__abrir" aria-pressed={sel} onClick={() => seleccionar(p)} aria-label={`${textoMesa(p)}, ${u} ${u === 1 ? 'ítem' : 'ítems'}, ${dinero(p.ped_total)}${sel ? ', seleccionada' : ', tocar para editar'}`}>
+                        <span className="mes-card__mesa"><span aria-hidden="true">{p.es_para_llevar ? '🥡' : '🍽️'}</span> {textoMesa(p)}</span>
+                        <span className="mes-card__items">{u} {u === 1 ? 'item' : 'items'}</span>
+                        <span className="mes-card__total">{dinero(p.ped_total)}</span>
+                        {sel && <span className="mes-card__sel"><Check size={12} aria-hidden="true" /> Seleccionada</span>}
                       </button>
-                      <div className="mesero-mesa-acciones">
+                      <div className="mes-card__acciones">
                         <button
                           type="button"
-                          className={`btn btn-sm ${p.ped_prioridad ? 'is-on' : ''}`}
+                          className={`mes-card__fuego${p.ped_prioridad ? ' on' : ''}`}
                           aria-pressed={!!p.ped_prioridad}
+                          aria-label={p.ped_prioridad ? `Quitar prioridad a ${textoMesa(p)}` : `Marcar ${textoMesa(p)} como prioritaria`}
                           onClick={() => flag(p, 'prioridad')}
                           disabled={busy[`${p.ped_id}:prioridad`] || p.ped_estado !== 'pendiente'}
                         >
-                          <Flame size={15} aria-hidden="true" /> Prioridad
+                          <Flame size={16} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
-                          className={`btn btn-sm ${p.ped_despachado ? 'is-ok' : ''}`}
+                          className={`mes-card__desp${p.ped_despachado ? ' on' : ''}`}
                           aria-pressed={!!p.ped_despachado}
                           onClick={() => flag(p, 'despachado')}
                           disabled={busy[`${p.ped_id}:despachado`]}
                         >
-                          <Check size={15} aria-hidden="true" /> {p.ped_despachado ? 'Despachado' : 'Despachar'}
+                          {p.ped_despachado && <Check size={13} aria-hidden="true" />} Despachado
                         </button>
                       </div>
                     </article>

@@ -195,6 +195,8 @@ export const Platos = {
   remove: (platId) => api(`/platos/${platId}`, { method: 'DELETE' }),
   /** { stock, disponible? } */
   ajustarStock: (platId, data) => api(`/platos/${platId}/stock`, { method: 'PATCH', body: data }),
+  /** Sube la foto (data URL ya comprimida) a Supabase Storage → { url } */
+  subirImagen: (imagen) => api('/platos/imagen', { method: 'POST', body: { imagen } }),
 };
 
 /** Menú del día (03 §17.6). */

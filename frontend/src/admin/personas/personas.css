@@ -91,3 +91,86 @@
 .msg-date { margin-left: auto; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
 .msg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 560px) { .msg-date { margin-left: 0; flex-basis: 100%; } }
+
+/* ── Admin › Pedidos como el panel estático (.cajero-order-card, .rol-pill, pestañas + «Refrescar») ── */
+.ped-toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--border); }
+.ped-tabs.segmented { background: rgba(59, 26, 8, 0.07); border-radius: 12px; padding: 5px; }
+.ped-tabs.segmented button { min-height: 38px; padding: 0 20px; font-size: 0.95rem; color: var(--text-muted); }
+.ped-tabs.segmented button[aria-pressed='true'] { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(169, 72, 26, 0.3); }
+.ped-refrescar { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 2px solid var(--primary); border-radius: 10px; background: transparent; color: var(--primary); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: background 0.15s; }
+.ped-refrescar:hover { background: rgba(169, 72, 26, 0.08); }
+.ped-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: start; }
+
+.ped-sc { background: #fff; border: 1px solid var(--border); border-radius: var(--radius, 14px); overflow: hidden; box-shadow: 0 4px 24px rgba(59, 26, 8, 0.12); display: flex; flex-direction: column; }
+.ped-sc.anulado { opacity: 0.8; }
+.ped-sc.prioridad { border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18), 0 4px 24px rgba(59, 26, 8, 0.12); }
+.ped-sc__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 0.85rem 1.1rem; border-bottom: 1px solid var(--border); }
+.ped-sc__meta { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ped-sc__mesa { margin: 0; font-family: var(--font-body); font-size: 1.05rem; font-weight: 700; color: var(--brown-dark); }
+.ped-sc__quien { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-muted); }
+.ped-sc__cliente { font-size: 0.88rem; font-weight: 600; color: var(--primary); }
+.ped-sc__cliente strong { color: var(--brown-dark); font-weight: 800; }
+.ped-sc__hora { flex-shrink: 0; margin-top: 0.1rem; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+.rol-pill { display: inline-flex; align-items: center; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #fff; }
+.rol-pill.mesero { background: #2E7A5B; }
+.rol-pill.cajero { background: #8A5F06; }
+.rol-pill.administrador { background: #7A2215; }
+.rol-pill.cocinero { background: #2563A8; }
+.rol-pill.usuario { background: var(--primary); }
+.rol-pill.invitado { background: #5E5E5E; }
+.ped-sc__items { list-style: none; margin: 0; padding: 0.65rem 1.1rem; flex: 1; }
+.ped-sc__item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.ped-sc__item:last-child { border-bottom: 0; }
+.ped-sc__nombre { flex: 1; min-width: 0; color: var(--text); font-weight: 600; }
+.ped-sc__nombre .linea-detalle { font-weight: 500; font-size: 0.76rem; }
+.ped-sc__qty { min-width: 24px; text-align: center; font-weight: 700; color: var(--brown-dark); }
+.ped-sc__precio { min-width: 58px; text-align: right; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.ped-sc__total { display: flex; justify-content: space-between; padding: 0.6rem 1.1rem 0.7rem; border-top: 1px dashed var(--border); font-weight: 700; font-size: 1rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+.ped-sc__motivo { margin: 0; padding: 0 1.1rem 0.6rem; font-size: 0.8rem; color: #991b1b; }
+.ped-sc__foot { display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.85rem 1.1rem; border-top: 2px solid var(--border); background: var(--cream); }
+.ped-sc__foot.historial { justify-content: space-between; }
+.ped-sc__pendiente { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--primary); }
+.ped-sc__estado { display: inline-flex; align-items: center; padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.ped-sc__estado.cobrado { background: #F3F4F6; color: #374151; }
+.ped-sc__estado.anulado { background: #fef2f2; color: #b91c1c; border: 1px solid #f0b8b8; }
+.ped-sc__metodo { font-size: 0.82rem; font-weight: 600; color: var(--primary); }
+.ped-sc__btn { width: 100%; min-height: 38px; padding: 0.45rem; border: 1.5px solid var(--primary); border-radius: 8px; background: transparent; color: var(--primary); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.ped-sc__btn:hover:not(:disabled) { background: rgba(169, 72, 26, 0.08); }
+.ped-sc__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (min-width: 1500px) { .ped-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ── Recursos Humanos › Nómina ─────────────────────────────────────────────────────────────── */
+.nom-barra { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 4px 0 14px; }
+.nom-periodo { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.05); }
+.nom-periodo__lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.nom-periodo .pa-rango { gap: 10px; }
+.nom-atajos { display: flex; gap: 6px; flex-wrap: wrap; }
+.nom-atajos button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--cream); color: var(--text-2); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.nom-atajos button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.nom-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.nom-mov { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--brown-dark); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.nom-mov:hover { border-color: var(--primary); background: #fef5eb; }
+.nom-nota { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 0.86rem; color: var(--text-muted); }
+.nom-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+.nom-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 18px rgba(59, 26, 8, 0.08); overflow: hidden; }
+.nom-card.al-dia { background: #FCFAF7; box-shadow: none; }
+.nom-card__head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; }
+.nom-card__avatar { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--brown-dark); color: var(--cream); font-weight: 700; font-size: 0.9rem; }
+.nom-card__quien { min-width: 0; flex: 1; }
+.nom-card__quien h3 { margin: 0; font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--brown-dark); overflow-wrap: anywhere; }
+.nom-card__quien span { font-size: 0.8rem; color: var(--text-muted); }
+.nom-card__aldia { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: #EAF6F0; color: #1F5C43; font-size: 0.74rem; font-weight: 700; }
+.nom-card__det { margin: 0; padding: 4px 18px 10px; display: flex; flex-direction: column; gap: 6px; }
+.nom-card__det > div { display: flex; justify-content: space-between; gap: 10px; font-size: 0.9rem; }
+.nom-card__det dt { color: var(--text-muted); }
+.nom-card__det dd { margin: 0; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; text-align: right; }
+.nom-card__det .neg { color: #B42318; }
+.nom-card__det .pos { color: #1F6B4C; }
+.nom-sin-pago { color: #B45309; font-weight: 600; }
+.nom-card__total { display: flex; justify-content: space-between; align-items: baseline; margin-top: auto; padding: 12px 18px; border-top: 1px dashed var(--border); background: var(--cream); }
+.nom-card__total span { font-weight: 700; color: var(--brown-dark); }
+.nom-card__total strong { font-size: 1.35rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+.nom-card__pagar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin: 0; border: 0; border-top: 1px solid var(--border); background: var(--primary); color: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+.nom-card__pagar:hover { background: var(--primary-hover); }
+.nom-card__nada { margin: 0; padding: 12px 18px; border-top: 1px solid var(--border); text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+.link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
