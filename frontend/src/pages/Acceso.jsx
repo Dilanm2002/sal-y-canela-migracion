@@ -54,7 +54,7 @@ export default function Acceso({ tab }) {
       </aside>
 
       <div className="acceso-form-wrap">
-        <div className="acceso-form">
+        <div className={`acceso-form ${esLogin ? '' : 'acceso-form--registro'}`}>
           <p className="acceso-marca">Sal <span>y</span> Canela</p>
           <p className="acceso-marca-sub">Restaurante Artesanal</p>
           <h1>{esLogin ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}</h1>

@@ -3,10 +3,9 @@ import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 import { Rol } from '../../../common/auth/scopes';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
-import { EsEmail, EsTelefonoEc } from '../../../common/utils/validators';
+import { EsEmail, EsTelefonoEc, MSG_PASSWORD_SEGURA, PASSWORD_MIN, RE_PASSWORD_SEGURA } from '../../../common/utils/validators';
 
-/** Mínimo de contraseña (el estático pedía 4 al registrar y 6 al cambiarla; se unifica en 6). */
-export const PASSWORD_MIN = 6;
+export { PASSWORD_MIN };
 const MSG_PASSWORD = `password debe tener al menos ${PASSWORD_MIN} caracteres`;
 const MSG_NUEVA = `nueva debe tener al menos ${PASSWORD_MIN} caracteres`;
 
@@ -37,16 +36,18 @@ export class RegisterDto {
   @IsOptional() @Transform(vacioAUndefined) @Transform(trim) @IsString() @MaxLength(80, { message: 'apellido no puede superar 80 caracteres' })
   apellido?: string;
 
-  @ApiPropertyOptional({ example: 'juan@gmail.com' })
-  @IsOptional() @Transform(vacioAUndefined) @EsEmail()
-  email?: string;
+  // Correo y teléfono son obligatorios al registrarse: así el restaurante puede enviar la nota de venta y contactar al cliente
+  @ApiProperty({ example: 'juan@gmail.com' })
+  @Transform(trim) @EsEmail()
+  email: string;
 
-  @ApiPropertyOptional({ example: '0991234567' })
-  @IsOptional() @Transform(vacioAUndefined) @EsTelefonoEc()
-  telefono?: string;
+  @ApiProperty({ example: '0991234567' })
+  @Transform(trim) @EsTelefonoEc()
+  telefono: string;
 
-  @ApiProperty({ example: '******' })
+  @ApiProperty({ example: 'clave2026' })
   @IsString({ message: MSG_PASSWORD }) @MinLength(PASSWORD_MIN, { message: MSG_PASSWORD }) @MaxLength(200, { message: 'password no puede superar 200 caracteres' })
+  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` })
   password: string;
 }
 
@@ -67,5 +68,6 @@ export class ChangePasswordDto {
   actual: string;
 
   @ApiProperty() @IsString({ message: MSG_NUEVA }) @MinLength(PASSWORD_MIN, { message: MSG_NUEVA }) @MaxLength(200, { message: 'nueva no puede superar 200 caracteres' })
+  @Matches(RE_PASSWORD_SEGURA, { message: `nueva ${MSG_PASSWORD_SEGURA}` })
   nueva: string;
 }

@@ -192,12 +192,29 @@ export function ruc(v, { requerido = false } = {}) {
   return esRucEc(t) ? null : 'RUC no válido: 13 dígitos, provincia válida y termina en 001';
 }
 
-/** Contraseña: regla real del backend (03 §4.4) — mínimo 4 caracteres. */
+/**
+ * Política de contraseñas (la de DescubreEC, igual que el backend): al menos PASSWORD_MIN caracteres,
+ * una letra y un número. Se usa al crear o cambiar una contraseña.
+ */
+export const PASSWORD_MIN = 8;
+
+/** Requisitos para la lista que se marca en vivo: [cumple, texto]. */
+export const requisitosPassword = (v) => {
+  const t = String(v ?? '');
+  return [
+    [t.length >= PASSWORD_MIN, `Al menos ${PASSWORD_MIN} caracteres`],
+    [/[A-Za-z]/.test(t), 'Al menos una letra'],
+    [/\d/.test(t), 'Al menos un número'],
+  ];
+};
+
+/** Contraseña nueva: debe cumplir la política. */
 export function password(v) {
   const t = String(v ?? '');
   if (!t) return 'La contraseña es obligatoria';
-  if (t.length < 4) return 'La contraseña debe tener al menos 4 caracteres';
+  if (t.length < PASSWORD_MIN) return `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`;
   if (t.length > LIMITES.password) return `Máximo ${LIMITES.password} caracteres`;
+  if (!/[A-Za-z]/.test(t) || !/\d/.test(t)) return 'La contraseña debe incluir letras y números';
   return null;
 }
 

@@ -34,8 +34,10 @@ test('nombres, usuario, contraseña y correo', () => {
   assert.equal(usuario('omar.v_1981'), null);
   assert.match(usuario('ab'), /al menos 3/);
   assert.match(usuario('con espacio'), /sin espacios/);
-  assert.equal(password('1234'), null);
-  assert.match(password('123'), /al menos 4/);
+  assert.equal(password('clave2026'), null);
+  assert.match(password('clave20'), /al menos 8/);
+  assert.match(password('soloLetras'), /letras y números/);
+  assert.match(password('12345678'), /letras y números/);
   assert.equal(correo('ana@correo.com'), null);
   assert.ok(correo('ana@correo'));
 });

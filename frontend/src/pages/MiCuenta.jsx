@@ -11,7 +11,7 @@ import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { dinero, fmtDate, fmtHora, initials, num, round2, textoMesa } from '../utils/format';
 import { lineIdDe } from '../utils/reglas-pedido';
-import { LIMITES, limpiar, password as validarPassword } from '../utils/validation';
+import { LIMITES, limpiar, password as validarPassword, PASSWORD_MIN } from '../utils/validation';
 import '../components/publico/publico.css';
 
 /** Línea de la API (03 §17.7) → opciones en camelCase del carrito. */
@@ -115,7 +115,7 @@ function CambiarPassword() {
         <Field label="Contraseña actual" required error={errors.actual}>
           {(p) => <input {...p} className="input" type="password" autoComplete="current-password" maxLength={LIMITES.password} value={form.actual} onChange={set('actual')} />}
         </Field>
-        <Field label="Nueva contraseña" required error={errors.nueva} hint="Al menos 4 caracteres">
+        <Field label="Nueva contraseña" required error={errors.nueva} hint={`Al menos ${PASSWORD_MIN} caracteres, con letras y números`}>
           {(p) => <input {...p} className="input" type="password" autoComplete="new-password" maxLength={LIMITES.password} value={form.nueva} onChange={set('nueva')} />}
         </Field>
         <Field label="Repite la nueva contraseña" required error={errors.confirmar}>

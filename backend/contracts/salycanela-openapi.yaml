@@ -2051,10 +2051,15 @@ components:
           example: '0991234567'
         password:
           type: string
-          example: '******'
+          minLength: 8
+          pattern: ^(?=.*[A-Za-z])(?=.*\d).+$
+          description: Al menos 8 caracteres, con al menos una letra y un número.
+          example: clave2026
       required:
         - usuario
         - nombre
+        - email
+        - telefono
         - password
     LoginDto:
       type: object

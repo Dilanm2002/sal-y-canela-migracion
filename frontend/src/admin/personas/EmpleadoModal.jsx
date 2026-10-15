@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { todayEc } from '../../utils/format';
 import {
   LIMITES, correo, fecha, limpiar, mascaraCorreo, mascaraNumero, mascaraUsuario, nombrePersona, numero, password, soloDigitos, soloNombre,
-  telefono, usuario,
+  PASSWORD_MIN, telefono, usuario,
 } from '../../utils/validation';
 
 /** Roles que se asignan desde Empleados (04 §7.9). `cocinero` es excluyente. */
@@ -133,7 +133,7 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
               <Field label="Usuario" required error={err.usuario} hint="3-30 caracteres: letras, números, punto o guion">
                 {(p) => <input {...p} className="input" autoComplete="off" maxLength={LIMITES.usuario} value={f.usuario} onChange={(e) => set('usuario')(mascaraUsuario(e.target.value))} />}
               </Field>
-              <Field label="Contraseña" required error={err.password} hint="Mínimo 4 caracteres">
+              <Field label="Contraseña" required error={err.password} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números`}>
                 {(p) => <input {...p} type="password" className="input" autoComplete="new-password" maxLength={LIMITES.password} value={f.password} onChange={(e) => set('password')(e.target.value)} />}
               </Field>
             </div>

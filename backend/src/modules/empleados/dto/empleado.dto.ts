@@ -4,11 +4,9 @@ import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
 } from 'class-validator';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
-import { EsEmail, EsFecha, EsTelefonoEc } from '../../../common/utils/validators';
+import { EsEmail, EsFecha, EsTelefonoEc, MSG_PASSWORD_SEGURA, PASSWORD_MIN, RE_PASSWORD_SEGURA } from '../../../common/utils/validators';
 import { ROLES_EMPLEADO } from '../reglas/reglas-empleado';
 
-/** Mínimo de contraseña (el estático pedía 4 al registrar y 6 al cambiarla; se unifica en 6). */
-const PASSWORD_MIN = 6;
 const MSG_PASSWORD = `password debe tener al menos ${PASSWORD_MIN} caracteres`;
 const MSG_ROLES = `roles debe contener solo: ${ROLES_EMPLEADO.join(', ')}`;
 
@@ -22,6 +20,7 @@ export class CrearEmpleadoDto {
 
   @ApiProperty({ example: '******' })
   @IsString({ message: MSG_PASSWORD }) @MinLength(PASSWORD_MIN, { message: MSG_PASSWORD }) @MaxLength(200, { message: 'password no puede superar 200 caracteres' })
+  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` })
   password: string;
 
   @ApiProperty({ example: 'María' })

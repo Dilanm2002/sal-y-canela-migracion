@@ -10,7 +10,8 @@ import { MESAS_FISICAS } from '../utils/negocio';
 import { formatoExclusiones, textoOpciones } from '../utils/reglas-pedido';
 import { SCOPES } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
-import { Alert, Drawer, Field, Qty, Spinner, Switch, useConfirm, useFocusTrap } from './ui';
+import { CategoryIcon } from '../utils/icons';
+import { Alert, Drawer, Field, Qty, Spinner, useConfirm, useFocusTrap } from './ui';
 
 /** Detalle de una línea: Individual · opciones · sin: … (orden de 05 §2.2). */
 export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = false, pedidoParaLlevar = false }) {
@@ -153,16 +154,30 @@ export default function CartDrawer() {
               </div>
             ) : (
               items.map((i) => (
-                <div key={i.lineId} className="cart-line">
-                  <div>
-                    <div className="cart-line-name">{i.nombre}</div>
-                    <DetalleLinea exclusiones={i.exclusiones} opciones={i.opcionesElegidas} paraLlevar={i.paraLlevar} />
+                // Línea como .cart-item del estático: foto · nombre, precio y «Para la mesa / Para llevar» · cantidad y quitar
+                <div key={i.lineId} className="cart-item">
+                  <FotoLinea item={i} />
+                  <div className="cart-item__info">
+                    <div className="cart-item__name">{i.nombre}</div>
+                    <div className="cart-item__price">
+                      {dinero(i.precio * i.cantidad)}
+                      {i.cantidad > 1 && <span className="cart-item__unit"> · {dinero(i.precio)} c/u</span>}
+                    </div>
+                    <DetalleLinea exclusiones={i.exclusiones} opciones={i.opcionesElegidas} />
+                    <button
+                      type="button"
+                      className={`cart-item__llevar ${i.paraLlevar ? 'active' : ''}`}
+                      aria-pressed={!!i.paraLlevar}
+                      aria-label={`${i.nombre}: ${i.paraLlevar ? 'para llevar' : 'para la mesa'}. Cambiar`}
+                      onClick={() => cambiarParaLlevar(i.lineId, !i.paraLlevar)}
+                    >
+                      {i.paraLlevar ? <ShoppingBag size={13} aria-hidden="true" /> : <Utensils size={13} aria-hidden="true" />}
+                      {i.paraLlevar ? 'Para llevar' : 'Para la mesa'}
+                    </button>
                   </div>
-                  <div className="cart-line-price">{dinero(i.precio * i.cantidad)}<div className="muted tiny">{dinero(i.precio)} c/u</div></div>
-                  <div className="cart-line-actions">
+                  <div className="cart-item__controls">
                     <Qty value={i.cantidad} min={1} onChange={(n) => cambiarCantidad(i.lineId, n)} label={i.nombre} />
-                    <Switch checked={!!i.paraLlevar} onChange={(v) => cambiarParaLlevar(i.lineId, v)} label="Para llevar" ariaLabel={`${i.nombre} para llevar`} />
-                    <button type="button" className="icon-btn sm" onClick={() => eliminar(i.lineId)} aria-label={`Quitar ${i.nombre}`} data-tip="Quitar"><Trash2 size={17} /></button>
+                    <button type="button" className="cart-item__quitar" onClick={() => eliminar(i.lineId)} aria-label={`Quitar ${i.nombre}`}><Trash2 size={15} aria-hidden="true" /></button>
                   </div>
                 </div>
               ))
@@ -206,6 +221,16 @@ export default function CartDrawer() {
         />
       )}
     </>
+  );
+}
+
+/** Foto del plato (o el ícono de su categoría si no tiene, o si la imagen falla). */
+function FotoLinea({ item }) {
+  const [rota, setRota] = useState(false);
+  return item.imagen && !rota ? (
+    <img className="cart-item__img" src={item.imagen} alt="" loading="lazy" decoding="async" width="58" height="58" onError={() => setRota(true)} />
+  ) : (
+    <div className="cart-item__img cart-item__img--ph" aria-hidden="true"><CategoryIcon categoria={item.categoria} size={26} /></div>
   );
 }
 

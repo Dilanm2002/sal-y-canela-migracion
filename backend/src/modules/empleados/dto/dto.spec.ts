@@ -8,7 +8,7 @@ const campos = <T extends object>(cls: Clase<T>, plano: object) =>
   validateSync(plainToInstance(cls, plano), { whitelist: true, forbidNonWhitelisted: true }).map((e) => e.property);
 
 describe('DTOs de empleados', () => {
-  const valido = { usuario: 'qa_maria', password: '123456', nombre: 'María', roles: ['mesero'], pagoDia: 25 };
+  const valido = { usuario: 'qa_maria', password: 'clave2026', nombre: 'María', roles: ['mesero'], pagoDia: 25 };
 
   it('CrearEmpleadoDto válido y con opcionales vacíos', () => {
     expect(campos(CrearEmpleadoDto, valido)).toEqual([]);
@@ -17,7 +17,9 @@ describe('DTOs de empleados', () => {
   });
 
   it('CrearEmpleadoDto rechaza datos inválidos', () => {
-    expect(campos(CrearEmpleadoDto, { ...valido, password: '12345' })).toEqual(['password']);
+    expect(campos(CrearEmpleadoDto, { ...valido, password: 'clave20' })).toEqual(['password']); // 7 caracteres
+    expect(campos(CrearEmpleadoDto, { ...valido, password: 'soloLetras' })).toEqual(['password']);
+    expect(campos(CrearEmpleadoDto, { ...valido, password: '12345678' })).toEqual(['password']);
     expect(campos(CrearEmpleadoDto, { ...valido, usuario: 'a b' })).toEqual(['usuario']);
     // Un usuario con @ podría coincidir con el correo de otra cuenta y bloquear su login
     expect(campos(CrearEmpleadoDto, { ...valido, usuario: 'admin@restaurante.com' })).toEqual(['usuario']);

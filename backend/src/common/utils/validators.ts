@@ -103,6 +103,15 @@ export const EsRucEc = (opciones?: ValidationOptions) =>
 export const EsEmail = (opciones?: ValidationOptions) =>
   decorador('esEmail', (v) => typeof v === 'string' && v.length <= 160 && RE_EMAIL.test(v), `$property ${MSG_EMAIL}`, opciones);
 
+/**
+ * Política de contraseñas (la de DescubreEC): al menos PASSWORD_MIN caracteres, una letra y un número.
+ * Se exige al crear o cambiar una contraseña (registro, cambio de contraseña, empleados); el login no la
+ * revisa, así las contraseñas anteriores siguen sirviendo hasta que se cambien.
+ */
+export const PASSWORD_MIN = 8;
+export const RE_PASSWORD_SEGURA = /^(?=.*[A-Za-z])(?=.*\d).+$/;
+export const MSG_PASSWORD_SEGURA = 'debe incluir al menos una letra y un número';
+
 /** Teléfono ecuatoriano con RE_TELEFONO_EC. */
 export const EsTelefonoEc = (opciones?: ValidationOptions) =>
   decorador('esTelefonoEc', (v) => typeof v === 'string' && RE_TELEFONO_EC.test(v), `$property ${MSG_TELEFONO_EC}`, opciones);

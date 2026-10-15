@@ -20,7 +20,7 @@ describeDb('Auth (E2E)', () => {
     const usuario = `qa_${randomBytes(4).toString('hex')}`;
     const r = await http(app)
       .post('/auth/register')
-      .send({ usuario, nombre: 'QA', apellido: 'Registro', email: `${usuario}@prueba.salycanela.lat`, password: 'clave-qa-1' });
+      .send({ usuario, nombre: 'QA', apellido: 'Registro', email: `${usuario}@prueba.salycanela.lat`, telefono: '0991234567', password: 'clave-qa-1' });
     expect(r.status).toBe(201);
     registrarQa(r.body.usuario.id);
     expect(r.body).toMatchObject({ token: expect.any(String), usuario: { usuario, roles: ['usuario'], rolActivo: 'usuario' } });

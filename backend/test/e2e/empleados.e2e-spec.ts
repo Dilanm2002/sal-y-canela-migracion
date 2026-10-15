@@ -33,17 +33,17 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
     Object.assign(emp, r.body);
     registrarQa(emp.usuId);
 
-    const dup = await http(app).post('/employees').set(bearer(admin)).send({ usuario: emp.usuario, password: 'x123456', nombre: 'QA' });
+    const dup = await http(app).post('/employees').set(bearer(admin)).send({ usuario: emp.usuario, password: 'clave-qa-1', nombre: 'QA' });
     expect(dup.status).toBe(409);
     expect(dup.body.detail).toBe('El nombre de usuario ya existe.');
 
     const coc = await http(app)
       .post('/employees')
       .set(bearer(admin))
-      .send({ usuario: `qa_${randomBytes(4).toString('hex')}`, password: 'x123456', nombre: 'QA', roles: ['cocinero', 'mesero'] });
+      .send({ usuario: `qa_${randomBytes(4).toString('hex')}`, password: 'clave-qa-1', nombre: 'QA', roles: ['cocinero', 'mesero'] });
     expect(coc.status).toBe(400);
 
-    expect((await http(app).post('/employees').set(bearer(cajero)).send({ usuario: 'qa_x', password: 'x123456', nombre: 'QA' })).status).toBe(403);
+    expect((await http(app).post('/employees').set(bearer(cajero)).send({ usuario: 'qa_x', password: 'clave-qa-1', nombre: 'QA' })).status).toBe(403);
   });
 
   it('GET /employees, /employees/meseros y /customers', async () => {
