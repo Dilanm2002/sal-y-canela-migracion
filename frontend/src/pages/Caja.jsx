@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Pencil, Receipt, RefreshCw, Scissors, ShoppingBag, User, UtensilsCrossed, Wallet,
+  Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Receipt, RefreshCw, Scissors, ShoppingBag, User, UtensilsCrossed, Wallet,
 } from 'lucide-react';
 import { Caja as CajaApi, Gastos, Pedidos, descartarClaveIdem, newIdempotencyKey } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
@@ -19,7 +19,6 @@ import GastosDelDia from './caja/GastosDelDia';
 import ModalAnular from './caja/ModalAnular';
 import { enviarNotaPorCorreo } from './caja/ModalCorreoNota';
 import ModalDividirCuenta from './caja/ModalDividirCuenta';
-import ModalEditarItems from './caja/ModalEditarItems';
 import ModalPago from './caja/ModalPago';
 import ModalPostCobro from './caja/ModalPostCobro';
 import '../components/staff/staff.css';
@@ -54,7 +53,7 @@ const puedeDividir = (p) => (p.items?.length ?? 0) > 1 || num(p.items?.[0]?.cant
 
 /**
  * Caja (05 §7, vista-cajero.js): pedidos activos en vivo (prioritarios primero) con cobrar
- * (efectivo / transferencia / mixto con cambio), dividir cuenta, editar ítems, prioridad y anular;
+ * (efectivo / transferencia / mixto con cambio), dividir cuenta, prioridad y anular (editar ítems se hace en Mesero);
  * nota de venta imprimible y por correo; cobrados de hoy, gastos del día y cierre de caja.
  */
 export default function Caja() {
@@ -78,7 +77,6 @@ export default function Caja() {
   const [pago, setPago] = useState(null);
   const [dividir, setDividir] = useState(null);
   const [anular, setAnular] = useState(null);
-  const [editar, setEditar] = useState(null);
   const [postCobro, setPostCobro] = useState(null);
   const [prioBusy, setPrioBusy] = useState(null);
   const idemCobro = useRef(null);
@@ -299,11 +297,6 @@ export default function Caja() {
                         <Scissors size={16} aria-hidden="true" /> Dividir
                       </button>
                     )}
-                    {esPendiente && (
-                      <button type="button" className="btn btn-grow" onClick={() => setEditar(p)} aria-haspopup="dialog">
-                        <Pencil size={16} aria-hidden="true" /> Editar
-                      </button>
-                    )}
                     {hasScope(SCOPES.PEDIDOS_ANULAR) && (
                       <button type="button" className="btn btn-outline-danger btn-grow" onClick={() => setAnular(p)} aria-haspopup="dialog">
                         <Ban size={16} aria-hidden="true" /> Anular
@@ -356,9 +349,6 @@ export default function Caja() {
       )}
       {anular && (
         <ModalAnular pedido={anular} onClose={() => setAnular(null)} onDone={() => { setAnular(null); recargarPedidos(); }} />
-      )}
-      {editar && (
-        <ModalEditarItems pedido={editar} onClose={() => setEditar(null)} onDone={() => { setEditar(null); recargarPedidos(); }} />
       )}
       {postCobro && <ModalPostCobro cobro={postCobro} onClose={() => setPostCobro(null)} />}
 

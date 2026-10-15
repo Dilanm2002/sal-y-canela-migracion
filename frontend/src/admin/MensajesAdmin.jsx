@@ -75,7 +75,6 @@ export default function MensajesAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Mensajes</h2>
           <p>Mensajes que llegan desde el formulario «Contáctanos» del sitio.</p>
         </div>
         {noLeidos.length > 0 && (

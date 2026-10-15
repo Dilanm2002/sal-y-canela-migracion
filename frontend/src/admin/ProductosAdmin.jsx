@@ -195,7 +195,6 @@ export default function ProductosAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Catálogo de Productos</h2>
           <p>
             {platos
               ? `${lista.length} platos · ${nombresCat.filter((n) => n !== SIN_CATEGORIA).length} categorías · ${cuenta.ocultos} ocultos · ${cuenta.agotados} agotados`

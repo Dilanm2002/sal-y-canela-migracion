@@ -202,33 +202,6 @@ export default function Mesero() {
 
       <div className="mesero-layout">
         <aside className="mesero-aside" aria-label="Mesas activas">
-          {/* Mapa de mesas */}
-          <section className="card card-pad" aria-labelledby="mapa-mesas">
-            <h2 id="mapa-mesas" className="panel-title">Mapa de mesas</h2>
-            <div className="mesa-grid" role="group" aria-label="Mesas del local">
-              {Array.from({ length: MESAS_FISICAS }, (_, k) => k + 1).map((n) => {
-                const p = pedidos.find((x) => !x.es_para_llevar && x.mes_numero === n);
-                const ocupada = ocupadas.includes(n);
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    className={ocupada ? 'ocupada' : p ? '' : 'libre'}
-                    aria-pressed={!!p && target?.pedId === p.ped_id}
-                    disabled={!p}
-                    onClick={() => p && seleccionar(p)}
-                    aria-label={`Mesa ${n}: ${ocupada ? 'ocupada' : 'libre'}`}
-                  >
-                    {n}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="hint" style={{ marginTop: 8 }}>
-              {ocupadas.length ? `${ocupadas.length} ${ocupadas.length === 1 ? 'mesa ocupada' : 'mesas ocupadas'}.` : 'Todas las mesas están libres.'} Las libres se eligen al confirmar en «Mi Orden».
-            </p>
-          </section>
-
           {/* Pedido abierto (como el panel de edición del estático: cabecera café, franja mesa/llevar, líneas −/+) */}
           {target && pedidoSel && (
             <section className="mes-edit" aria-labelledby="detalle-titulo">
@@ -248,11 +221,11 @@ export default function Mesero() {
               </header>
               <div className="mes-edit__body">
                 {!pedidoSel.es_para_llevar && (
-                  <button type="button" className={`mes-edit__modo${llevarProximos ? ' llevar' : ''}`} aria-pressed={llevarProximos} onClick={() => setLlevarProximos((v) => !v)}>
-                    {llevarProximos
-                      ? <><span aria-hidden="true">🥡</span> Agregando para llevar — toca para volver a la mesa</>
-                      : <><span aria-hidden="true">🍽️</span> Agregando para la mesa — toca para marcar &quot;para llevar&quot;</>}
-                  </button>
+                  <div className="mes-edit__modo" role="group" aria-label="Los platos que agregues van">
+                    <span className="mes-edit__modo-lbl">Lo que agregues va:</span>
+                    <button type="button" aria-pressed={!llevarProximos} onClick={() => setLlevarProximos(false)}><span aria-hidden="true">🍽️</span> Para la mesa</button>
+                    <button type="button" aria-pressed={llevarProximos} onClick={() => setLlevarProximos(true)}><span aria-hidden="true">🥡</span> Para llevar</button>
+                  </div>
                 )}
                 {target.lineas.length === 0 && <p className="muted small">El pedido quedó sin platos. Agrega alguno o cancela.</p>}
                 <ul className="mes-edit__lineas">
@@ -283,18 +256,45 @@ export default function Mesero() {
                 </ul>
               </div>
               <footer className="mes-edit__foot">
-                <span className="mes-edit__ayuda"><span aria-hidden="true">⬇</span> Selecciona productos de la carta para agregar a esta mesa</span>
+                <span className="mes-edit__ayuda">Toca un plato de la carta para agregarlo</span>
                 <div className="mes-edit__acciones">
                   <button type="button" className="mes-edit__cancelar" onClick={cancelar}>{hayCambios ? 'Cancelar' : 'Cerrar'}</button>
                   {hayCambios && (
                     <button type="button" className="mes-edit__guardar" onClick={guardar} disabled={guardando}>
-                      {guardando ? <Spinner /> : <Check size={16} aria-hidden="true" />} Guardar cambios
+                      {guardando ? <Spinner /> : <Check size={16} aria-hidden="true" />} Guardar
                     </button>
                   )}
                 </div>
               </footer>
             </section>
           )}
+
+          {/* Mapa de mesas */}
+          <section className="card card-pad" aria-labelledby="mapa-mesas">
+            <h2 id="mapa-mesas" className="panel-title">Mapa de mesas</h2>
+            <div className="mesa-grid" role="group" aria-label="Mesas del local">
+              {Array.from({ length: MESAS_FISICAS }, (_, k) => k + 1).map((n) => {
+                const p = pedidos.find((x) => !x.es_para_llevar && x.mes_numero === n);
+                const ocupada = ocupadas.includes(n);
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    className={ocupada ? 'ocupada' : p ? '' : 'libre'}
+                    aria-pressed={!!p && target?.pedId === p.ped_id}
+                    disabled={!p}
+                    onClick={() => p && seleccionar(p)}
+                    aria-label={`Mesa ${n}: ${ocupada ? 'ocupada' : 'libre'}`}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="hint" style={{ marginTop: 8 }}>
+              {ocupadas.length ? `${ocupadas.length} ${ocupadas.length === 1 ? 'mesa ocupada' : 'mesas ocupadas'}.` : 'Todas las mesas están libres.'} Las libres se eligen al confirmar en «Mi Orden».
+            </p>
+          </section>
 
           {/* Mesas activas */}
           <section aria-labelledby="mesas-activas">

@@ -93,7 +93,6 @@ export default function EmpleadosAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Empleados</h2>
           <p>{todos.length ? `${todos.length} empleados · ${activos} activos` : 'Cuentas del personal, roles y pago por día.'}</p>
         </div>
         {puedeGestionar && (

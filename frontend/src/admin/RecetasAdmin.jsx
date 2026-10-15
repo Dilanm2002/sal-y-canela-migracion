@@ -116,7 +116,6 @@ export default function RecetasAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Recetas</h2>
           <p>{data ? `${plural(recetas.length, 'receta', 'recetas')} del restaurante` : 'Cargando…'}</p>
         </div>
         {puedeGestionar && (

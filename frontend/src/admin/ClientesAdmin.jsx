@@ -75,7 +75,6 @@ export default function ClientesAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Clientes</h2>
           <p>Cuentas registradas en el sitio, con sus pedidos y lo que han gastado.</p>
         </div>
       </div>

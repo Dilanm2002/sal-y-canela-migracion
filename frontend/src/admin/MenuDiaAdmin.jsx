@@ -132,7 +132,6 @@ export default function MenuDiaAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Menú del Día</h2>
           <p>Lo que se publica en el inicio y en la pantalla del local. Los días pasados quedan registrados y no se pueden cambiar.</p>
         </div>
         <a className="btn" href="/pantalla-menu" target="_blank" rel="noopener noreferrer">

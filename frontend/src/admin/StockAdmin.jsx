@@ -119,7 +119,6 @@ export default function StockAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Gestión de Stock</h2>
           <p>
             {platos
               ? `${lista.length} platos · ${cuenta.bajo} con stock bajo (≤ ${STOCK_BAJO}) · ${cuenta.agotados} agotados`

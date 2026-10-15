@@ -159,7 +159,6 @@ export default function ReportesAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Reportes</h2>
           <p aria-live="polite">{resumen}</p>
         </div>
         <div className="row">

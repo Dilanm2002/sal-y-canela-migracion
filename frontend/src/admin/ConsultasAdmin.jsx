@@ -185,7 +185,6 @@ export default function ConsultasAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <h2>Consultas</h2>
           <p aria-live="polite">{resumen}</p>
         </div>
       </div>

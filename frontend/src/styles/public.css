@@ -584,3 +584,21 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .pantalla-menu__item-desc { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #fff; line-height: 1.45; }
 .pantalla-menu__item-precio { font-size: clamp(1.3rem, 2vw, 1.8rem); font-weight: 800; color: #fff; }
 .pantalla-menu__vacio { font-size: clamp(1.15rem, 2vw, 1.7rem); opacity: 0.9; max-width: 600px; }
+
+/* Menú lateral del celular en café oscuro, como la barra lateral del panel (antes blanco) */
+.mobile-nav .drawer { background: linear-gradient(180deg, #3B1A08 0%, #2a1006 100%); color: var(--cream); }
+.mobile-nav .drawer .brand { color: #fff; }
+.mobile-nav .drawer .brand .brand-sub { color: #C9A88C; }
+.mobile-nav .drawer .brand b { color: var(--cinnamon-lt); }
+.mobile-nav .drawer .icon-btn { color: var(--cream); }
+.mobile-nav .drawer .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.mobile-nav .nav-link { color: #F4E8D6; border-radius: 10px; }
+.mobile-nav .nav-link svg { color: #C9A88C; }
+.mobile-nav .nav-link:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.mobile-nav .nav-link.active { background: linear-gradient(135deg, #B04E1A, #8E3A14); color: #fff; }
+.mobile-nav .nav-link.active svg { color: #fff; }
+.mobile-nav .mobile-nav-sep { border-top-color: rgba(255, 255, 255, 0.12); }
+.mobile-nav .mobile-nav-label { color: #C9A88C; }
+.mobile-nav .btn { --btn-bg: rgba(255, 255, 255, 0.06); --btn-border: rgba(255, 255, 255, 0.18); --btn-ink: #F4E8D6; }
+.mobile-nav .btn:hover { --btn-bg: rgba(255, 255, 255, 0.12); }
+.mobile-nav :focus-visible { outline-color: #F5C46B; }
