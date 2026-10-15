@@ -226,7 +226,7 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 .adm-kpi.tone-cin { --tone: var(--cinnamon); }
 .adm-kpi-icon.cin { background: linear-gradient(145deg, rgba(200, 86, 26, 0.18), rgba(200, 86, 26, 0.06)); color: var(--cinnamon); }
 .adm-kpi-note { display: block; margin-top: 4px; font-size: 0.72rem; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
-.adm-kpi-val.text-cin { color: var(--cinnamon); }
+.adm-kpi-val.text-cin { color: var(--primary); }
 
 .adm-section-title { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(59, 26, 8, 0.8); margin: 0 0 14px; }
 .adm-quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px; margin-bottom: 30px; }
@@ -277,7 +277,8 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 }
 .adm-card:hover, .adm-card:focus-within { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(59, 26, 8, 0.18); }
 .adm-card.inactive .adm-card-img img { filter: grayscale(0.9) brightness(0.9); }
-.adm-card.inactive .adm-card-body { opacity: 0.7; }
+/* Oculto: la foto va en gris y el texto en tono apagado pero legible (sin opacity: bajaba el contraste a 3:1) */
+.adm-card.inactive .adm-card-body h3, .adm-card.inactive .adm-card-price { color: var(--muted); }
 .adm-card-img { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); overflow: hidden; }
 .adm-card-img img { width: 100%; height: 100%; object-fit: cover; }
 .adm-card-badges { position: absolute; left: 8px; top: 8px; display: flex; gap: 5px; flex-wrap: wrap; z-index: 2; }

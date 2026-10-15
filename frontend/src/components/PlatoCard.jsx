@@ -11,7 +11,7 @@ import './publico/publico.css';
  * - Toda la tarjeta abre el detalle; «Ordenar» agrega directo o abre el detalle si hay que elegir.
  * `plato` viene normalizado con `normalizarPlato` (components/publico/catalogo.js).
  */
-export default function PlatoCard({ plato: p, index = 0, onVer, onOrdenar }) {
+export default function PlatoCard({ plato: p, index = 0, onVer, onOrdenar, nivelTitulo: TituloCard = 'h3' }) {
   const [imgError, setImgError] = useState(false);
   const bajo = !p.agotado && p.stock > 0 && p.stock <= STOCK_BAJO;
   const estiloCat = p.color ? { '--cat-c': p.color } : undefined;
@@ -38,7 +38,7 @@ export default function PlatoCard({ plato: p, index = 0, onVer, onOrdenar }) {
         {bajo && <span className="stock-badge stock-badge--bajo">Quedan {p.stock}</span>}
       </div>
       <div className="a-card-body">
-        <h3 className="a-card-title">{p.nombre}</h3>
+        <TituloCard className="a-card-title">{p.nombre}</TituloCard>
         {p.descripcion && <p className="a-card-desc">{p.descripcion}</p>}
         <p className="price">${precioTxt(p.precio)} <small>USD</small></p>
         <div className="a-card-foot">

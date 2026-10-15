@@ -100,9 +100,10 @@ export default function Carta({ filtroInicial = DESTACADOS, titulo: TituloTag = 
 
   return (
     <>
-      <div className="filter-bar-wrap" role="group" aria-label="Filtrar menú por categoría">
+      <div className="filter-bar-wrap">
         <div className="filter-bar-scroll-wrap">
-          <div className="filter-bar">
+          {/* Región desplazable: con tabIndex se puede enfocar y mover con las flechas del teclado */}
+          <div className="filter-bar" role="group" aria-label="Filtrar menú por categoría" tabIndex={0}>
             {pestanas.map((cat) => {
               const activo = !q && filtro === cat;
               return (
@@ -164,7 +165,7 @@ export default function Carta({ filtroInicial = DESTACADOS, titulo: TituloTag = 
             <>
               <p className="carta-count" aria-live="polite">{lista.length} {lista.length === 1 ? 'platillo' : 'platillos'}</p>
               <div className="grid-cards">
-                {lista.map((p, i) => <PlatoCard key={p.id} plato={p} index={i} onVer={setDetalle} onOrdenar={ordenar} />)}
+                {lista.map((p, i) => <PlatoCard key={p.id} plato={p} index={i} onVer={setDetalle} onOrdenar={ordenar} nivelTitulo={TituloTag === 'h1' ? 'h2' : 'h3'} />)}
               </div>
             </>
           )}

@@ -49,9 +49,11 @@
 /* ── Footer ──────────────────────────────────────────────────────────── */
 .site-footer { background: var(--sidebar); color: var(--sidebar-ink); margin-top: 64px; padding: 56px 0 28px; }
 .site-footer a { color: var(--sidebar-ink); text-decoration: none; }
+/* Enlaces del pie con área táctil ≥ 24 px de alto (WCAG 2.5.8) */
+.footer-grid ul a { display: inline-flex; align-items: center; min-height: 28px; }
 .site-footer a:hover { color: #fff; text-decoration: underline; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; }
-.footer-grid h4 { color: #fff; font-size: 0.95rem; margin-bottom: 14px; }
+.footer-grid h3 { color: #fff; font-size: 0.95rem; margin-bottom: 14px; }
 .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.93rem; }
 .footer-grid .brand { color: #fff; }
 .footer-bottom { border-top: 1px solid rgba(255,255,255,0.12); margin-top: 40px; padding-top: 20px; font-size: 0.84rem; color: var(--sidebar-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
@@ -311,10 +313,10 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .cart-btn {
   position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
   padding: 0 16px 0 12px; border: 0; border-radius: 999px;
-  background: var(--cinnamon); color: #fff; font-weight: 700; font-size: 0.88rem;
+  background: var(--primary); color: #fff; font-weight: 700; font-size: 0.88rem;
   box-shadow: 0 2px 8px rgba(200, 86, 26, 0.35); transition: background var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
 }
-.cart-btn:hover { background: #a8441a; box-shadow: 0 4px 14px rgba(200, 86, 26, 0.45); transform: translateY(-1px); }
+.cart-btn:hover { background: var(--primary-hover); box-shadow: 0 4px 14px rgba(200, 86, 26, 0.45); transform: translateY(-1px); }
 .cart-btn .fav-count { position: static; background: #fff; color: var(--primary); }
 @media (max-width: 440px) { .cart-btn { padding: 0 12px; } }
 
@@ -326,8 +328,8 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .avatar.rol-usuario { background: var(--primary); }
 
 /* Botón de llamada a la acción en canela (02 §20.12) */
-.btn-cta { --btn-bg: var(--cinnamon); --btn-ink: #fff; --btn-border: var(--cinnamon); font-weight: 700; }
-.btn-cta:hover { --btn-bg: #a8441a; --btn-border: #a8441a; }
+.btn-cta { --btn-bg: var(--primary); --btn-ink: #fff; --btn-border: var(--primary); font-weight: 700; }
+.btn-cta:hover { --btn-bg: var(--primary-hover); --btn-border: var(--primary-hover); }
 
 /* Menú móvil sobre fondo claro */
 .drawer .brand { color: var(--text); }
@@ -340,6 +342,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .filter-bar-scroll-wrap { position: relative; overflow: hidden; }
 .filter-bar-scroll-wrap::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 48px; pointer-events: none; background: linear-gradient(to left, #4a1e08 0%, transparent 100%); z-index: 1; }
 .filter-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.5rem; padding: 0.5rem 1.5rem 0.35rem; scrollbar-width: thin; scrollbar-color: rgba(212, 149, 106, 0.5) transparent; }
+.filter-bar:focus-visible { outline: 3px solid #F5B78C; outline-offset: -3px; border-radius: 8px; }
 .filter-bar::-webkit-scrollbar { height: 3px; }
 .filter-bar::-webkit-scrollbar-thumb { background: rgba(212, 149, 106, 0.5); border-radius: 999px; }
 .filter-btn { min-height: 38px; padding: 0.4rem 1.1rem; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); color: var(--cream-dk); font-size: 0.82rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; }

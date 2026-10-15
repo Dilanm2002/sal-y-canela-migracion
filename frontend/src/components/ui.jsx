@@ -237,7 +237,7 @@ export function EmptyState({ icon: Icon = Info, title, children, action }) {
   return (
     <div className="empty">
       <div className="empty-icon"><Icon size={28} aria-hidden="true" /></div>
-      <h3>{title}</h3>
+      <p className="empty-title">{title}</p>
       {children && <p>{children}</p>}
       {action}
     </div>

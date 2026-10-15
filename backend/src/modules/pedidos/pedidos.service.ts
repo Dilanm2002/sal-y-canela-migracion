@@ -25,6 +25,8 @@ import {
   mensajeMesaOcupada,
   nombreInvitadoPara,
   pagosCuadran,
+  htmlNotaSegura,
+  numeroNota,
   sumaNetaPagos,
 } from './pedido.calculos';
 import { aPedido, aPedidos, esParaLlevar, Pedido, PedidoFila } from './pedido.mapper';
@@ -418,9 +420,13 @@ export class PedidosService {
       // Solo el efectivo da cambio y nunca más que lo recibido (un neto negativo descuadra el cierre)
       const errCambio = errorCambio(pagos);
       if (errCambio) throw new BadRequestException(errCambio);
-      if (mixto && !pagosCuadran(dto.pagos!, ped.ped_total)) {
+      // Simple o mixto: lo recibido menos el cambio debe ser exactamente el total (un monto
+      // menor dejaría una factura cobrada por menos de lo que vale el pedido)
+      if (!pagosCuadran(pagos, ped.ped_total)) {
         throw new BadRequestException(
-          `La suma de los pagos (${sumaNetaPagos(dto.pagos!).toFixed(2)}) no coincide con el total del pedido (${ped.ped_total}).`,
+          mixto
+            ? `La suma de los pagos (${sumaNetaPagos(pagos).toFixed(2)}) no coincide con el total del pedido (${ped.ped_total}).`
+            : `El monto recibido menos el cambio (${sumaNetaPagos(pagos).toFixed(2)}) no coincide con el total del pedido (${ped.ped_total}).`,
         );
       }
 
@@ -554,12 +560,25 @@ export class PedidosService {
   // ── Nota de venta por correo (03 §5.6) ─────────────────────────────────────
 
   async enviarNota(id: string, dto: EmailReceiptDto, u: AuthUser, ip?: string): Promise<{ ok: true }> {
+    // Solo pedidos cobrados; el número de nota sale de su factura, no del cliente
+    const fact = await this.db.one<{ ped_estado: string; fact_numero: string | null }>(
+      `SELECT p.ped_estado, f.fact_numero FROM pedidos p
+         LEFT JOIN LATERAL (SELECT fact_numero FROM facturas WHERE ped_id = p.ped_id ORDER BY fact_fecha DESC LIMIT 1) f ON true
+        WHERE p.ped_id = $1`,
+      [id],
+    );
+    if (!fact) throw new NotFoundException('Pedido no encontrado.');
+    if (fact.ped_estado !== 'cobrado' || !fact.fact_numero) throw new ConflictException('Solo se puede enviar la nota de un pedido cobrado.');
+    if (!htmlNotaSegura(dto.html)) {
+      throw new BadRequestException('html: la nota no puede incluir enlaces, imágenes, scripts ni formularios.');
+    }
+    const numNota = numeroNota(fact.fact_numero);
     try {
-      await this.email.enviarNotaVenta(dto.email, dto.html, dto.numNota);
+      await this.email.enviarNotaVenta(dto.email, dto.html, numNota);
     } catch (e) {
       throw new BadGatewayException((e as Error).message);
     }
-    await this.bitacora.registrar(u.sub, ACCIONES.EMAIL_NOTA, 'pedidos', id, { email: dto.email, numNota: dto.numNota ?? null }, ip);
+    await this.bitacora.registrar(u.sub, ACCIONES.EMAIL_NOTA, 'pedidos', id, { email: dto.email, numNota }, ip);
     return { ok: true };
   }
 

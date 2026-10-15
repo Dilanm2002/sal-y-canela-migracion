@@ -250,7 +250,7 @@ export function Footer() {
             <p style={{ marginTop: 14, maxWidth: 320, fontSize: '0.93rem' }}>{LEMA_NEGOCIO}</p>
           </div>
           <div>
-            <h4>Menú</h4>
+            <h3>Menú</h3>
             <ul>
               <li><Link to="/">Inicio</Link></li>
               <li><Link to="/menu">Carta</Link></li>
@@ -258,7 +258,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h4>Contacto</h4>
+            <h3>Contacto</h3>
             <ul>
               <li>{DIRECCION_NEGOCIO}</li>
               <li><a href={`tel:${TELEFONO_NEGOCIO.replace(/\s/g, '')}`}>{TELEFONO_NEGOCIO}</a></li>
@@ -267,7 +267,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h4>Legal</h4>
+            <h3>Legal</h3>
             <ul>
               <li><Link to="/privacidad">Política de privacidad</Link></li>
               <li><Link to="/contacto">Escríbenos</Link></li>

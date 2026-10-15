@@ -196,7 +196,7 @@
   display: grid; place-items: center;
   background: var(--primary-50); color: var(--primary);
 }
-.empty h3 { margin: 6px 0 0; }
+.empty .empty-title { margin: 6px 0 0; font-family: var(--font-head); font-size: 1.15rem; font-weight: 600; line-height: 1.2; color: var(--text); max-width: none; }
 .empty p { color: var(--muted); max-width: 420px; margin: 0 0 6px; }
 
 /* ── Modal ───────────────────────────────────────────────────────────── */

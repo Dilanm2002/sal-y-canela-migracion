@@ -286,6 +286,9 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     const sin = await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(cajero.token)).send({ metodoId: 'met001', monto: 10, cambio: 3.5 });
     expect({ s: sin.status, b: sin.body }).toMatchObject({ s: 400 });
     expect((await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(mesero.token)).set(idem()).send({})).status).toBe(403);
+    // Pago simple por menos del total (auditoría B1): no se cobra
+    const corto = await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(cajero.token)).set(idem()).send({ metodoId: 'met001', monto: 1 });
+    expect({ s: corto.status, b: corto.body }).toMatchObject({ s: 400 });
 
     const key = idem();
     const body = { metodoId: 'met001', monto: 10, cambio: 3.5, email: 'QA.Cliente@Prueba.salycanela.lat' };

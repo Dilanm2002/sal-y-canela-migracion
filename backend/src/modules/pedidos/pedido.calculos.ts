@@ -127,3 +127,19 @@ export function esMismaPersona(
 
 /** Mensaje 409 cuando la mesa ya tiene el pedido de otra persona (texto del estático). */
 export const mensajeMesaOcupada = (numero: number | string) => `Mesa ${numero} ya está ocupada. Elige otra mesa o espera a que se libere.`;
+
+/**
+ * La Nota de Venta que arma el frontend es HTML estático: tablas, texto y un <style> propio, sin
+ * enlaces, imágenes, scripts ni formularios. Se rechaza todo lo que se salga de eso para que el
+ * endpoint de correo no sirva para mandar phishing (enlaces) o contenido activo desde nuestro dominio.
+ */
+const HTML_NOTA_PROHIBIDO = [
+  /<\s*(script|iframe|frame|object|embed|form|input|button|textarea|select|a|img|svg|math|link|base|video|audio|source|picture)\b/i,
+  /<\s*meta\b(?![^>]*\bcharset\s*=)[^>]*>/i, // solo se permite <meta charset>
+  /<[^>]*\s(on\w+|href|src|srcset|action|formaction|background)\s*=/i,
+  /url\s*\(|@import|javascript:|expression\s*\(/i,
+];
+export const htmlNotaSegura = (html: string): boolean => !HTML_NOTA_PROHIBIDO.some((re) => re.test(html));
+
+/** "FACT-000123" → "NV-000123" (mismo formato que el frontend, utils/notaVenta.js). */
+export const numeroNota = (factNumero: string): string => `NV-${String(factNumero).replace('FACT-', '').padStart(6, '0')}`;
