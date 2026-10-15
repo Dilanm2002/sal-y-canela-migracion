@@ -198,13 +198,21 @@
 .registro-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
 .registro-form .field { gap: 4px; }
 /* Requisitos de la contraseña en una fila (se marcan en verde al cumplirse) */
-.registro-form .registro-reqs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.registro-form .registro-reqs { display: grid; gap: 2px; margin-top: 4px; font-size: 0.78rem; }
+/* El usuario queda arriba en su columna (no se estira a la altura de la contraseña + requisitos) */
+.registro-form .form-grid { align-items: start; }
 /* En el celular los íconos de los campos se ocultan: el texto ocupa todo el ancho de las dos columnas */
 @media (max-width: 480px) {
   .registro-form .input-icon > svg:first-child { display: none; }
   .registro-form .input-icon .input { padding-left: 12px; }
 }
 @media (max-width: 340px) { .registro-form .form-grid { grid-template-columns: 1fr; } }
+/* Celulares angostos: sin el subtítulo de marca y con menos margen para que el registro quepa sin scroll */
+@media (max-width: 400px) {
+  .acceso-form--registro .acceso-marca-sub { display: none; }
+  .acceso-form--registro .acceso-marca { margin-bottom: 4px; }
+  .acceso-page .acceso-form-wrap { padding-top: 14px; }
+}
 @media (max-width: 900px) {
   .acceso-page { grid-template-columns: 1fr; }
   .acceso-visual { display: none; }
@@ -308,8 +316,8 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
    ══════════════════════════════════════════════════════════════════════ */
 
 /* ── Header oscuro (como el sitio actual) ───────────────────────────── */
-.site-header { background: rgba(42, 16, 6, 0.97); color: var(--cream); box-shadow: 0 2px 16px rgba(20, 6, 1, 0.5); border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-@supports (backdrop-filter: blur(1px)) { .site-header { background: rgba(42, 16, 6, 0.9); -webkit-backdrop-filter: saturate(160%) blur(10px); backdrop-filter: saturate(160%) blur(10px); } }
+/* Igual que el sitio estático: café sólido #2a1006 (antes 90 % translúcido con desenfoque: dejaba pasar la foto y se veía más claro) */
+.site-header { background: #2a1006; color: var(--cream); box-shadow: 0 2px 16px rgba(20, 6, 1, 0.5); border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .site-header .brand, .site-header .nav-link, .site-header .icon-btn, .site-header .user-btn { color: var(--cream); }
 .site-header .brand:hover { color: var(--cream); }
 .site-header .nav-link:hover, .site-header .icon-btn:hover, .site-header .user-btn:hover { background: rgba(253, 246, 238, 0.08); color: #fff; }
@@ -390,7 +398,8 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .filter-btn[style*="--cat-c"] { border-color: var(--cat-c); }
 /* Fondo oscurecido como en negocio.css: el color puro de la categoría con texto blanco no llega a 4.5:1;
    el color puro queda solo para el borde */
-.filter-btn.active, .filter-btn[aria-pressed='true'] { background: color-mix(in srgb, var(--cat-c, var(--cinnamon)) 66%, #1A0A03); border-color: var(--cat-c, var(--cinnamon)); color: #fff; }
+/* Categoría activa con su color puro, como .filter-btn.active del estático */
+.filter-btn.active, .filter-btn[aria-pressed='true'] { background: var(--cat-c, var(--cinnamon)); border-color: var(--cat-c, var(--cinnamon)); color: #fff; }
 
 /* ── Títulos de sección de marca ────────────────────────────────────── */
 .section-title { font-size: 1.7rem; color: var(--brown-dark); margin: 0 0 1.25rem; position: relative; padding-bottom: 0.6rem; width: fit-content; }

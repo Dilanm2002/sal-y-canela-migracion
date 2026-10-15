@@ -142,14 +142,19 @@ export function RegisterForm({ onSuccess }) {
           )}
         </Field>
         <Field label="Contraseña" required error={errors.password}>
-          {(p) => <PasswordInput {...p} autoComplete="new-password" value={form.password} onChange={cambiar('password')} onBlur={alSalir('password')} placeholder={`Mín. ${PASSWORD_MIN} caracteres`} aria-describedby={[p['aria-describedby'], 'pw-reqs'].filter(Boolean).join(' ')} />}
+          {(p) => (
+            <>
+              <PasswordInput {...p} autoComplete="new-password" value={form.password} onChange={cambiar('password')} onBlur={alSalir('password')} placeholder={`Mín. ${PASSWORD_MIN} caracteres`} aria-describedby={[p['aria-describedby'], 'pw-reqs'].filter(Boolean).join(' ')} />
+              {/* Requisitos debajo de la contraseña (como DescubreEC), se marcan en verde al cumplirse */}
+              <ul className="pw-rules registro-reqs" id="pw-reqs" aria-label="Requisitos de la contraseña">
+                {requisitosPassword(form.password).map(([ok, t]) => (
+                  <li key={t} className={ok ? 'ok' : ''}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {t}<span className="sr-only">{ok ? ' (cumplido)' : ' (pendiente)'}</span></li>
+                ))}
+              </ul>
+            </>
+          )}
         </Field>
       </div>
-      <ul className="pw-rules registro-reqs" id="pw-reqs" aria-label="Requisitos de la contraseña">
-        {requisitosPassword(form.password).map(([ok, t]) => (
-          <li key={t} className={ok ? 'ok' : ''}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {t}<span className="sr-only">{ok ? ' (cumplido)' : ' (pendiente)'}</span></li>
-        ))}
-      </ul>
       <div className="form-grid">
         <Field label="Nombres" required error={errors.nombre}>
           {(p) => (
