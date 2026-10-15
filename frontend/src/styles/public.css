@@ -105,7 +105,13 @@
 .a-card:hover .a-card-img img { transform: scale(1.04); }
 .a-card-link { position: absolute; inset: 0; z-index: 1; border-radius: var(--r); }
 .a-card-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
-.a-card-img { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-2); }
+/* Foto con alto fijo de 180 px y recorte, igual que .product-card__img-wrap del sitio estático */
+.a-card-img { position: relative; height: 180px; overflow: hidden; background: var(--surface-2); }
+/* «Ver ingredientes →» al pasar el mouse, como en el estático */
+@media (hover: hover) {
+  .a-card.plato .a-card-img::after { content: 'Ver ingredientes →'; position: absolute; left: 0; right: 0; bottom: 0; padding: 0.75rem 0.75rem 0.5rem; background: linear-gradient(to top, rgba(59, 26, 8, 0.75), transparent); color: #fff; font-size: 0.75rem; font-weight: 600; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .a-card.plato:hover .a-card-img::after { opacity: 1; }
+}
 .a-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 400ms ease; }
 .a-card-badges { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
 .a-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -118,14 +124,11 @@
 .price { font-family: var(--font-head); font-weight: 700; font-size: 1.25rem; color: var(--text); line-height: 1.1; }
 .price small { font-family: var(--font-body); font-weight: 500; font-size: 0.78rem; color: var(--muted); }
 
-.a-card-skel .a-card-img { aspect-ratio: 4/3; }
+.a-card-skel .a-card-img { height: 180px; }
 /* MOV-018: en teléfonos grandes y en horizontal caben 2 columnas (antes hacían falta 542 px); en los
    angostos la foto es más baja (16:10), así entran más resultados por pantalla y la imagen pesa menos */
 @media (max-width: 760px) {
   .grid-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; }
-}
-@media (max-width: 487px) {
-  .a-card-img, .a-card-skel .a-card-img { aspect-ratio: 16 / 10; }
 }
 .a-card-skel .line { height: 14px; margin: 6px 0; }
 
@@ -231,6 +234,14 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .site-header { padding-top: env(safe-area-inset-top, 0px); }
 .modal { max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .toasts { right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+/* Con el carrito abierto los avisos van a la izquierda (escritorio) o arriba (celular): no tapan el total ni «Confirmar pedido» */
+body:has(.cart-backdrop) .toasts { right: auto; left: calc(16px + env(safe-area-inset-left, 0px)); }
+/* «Agregaste … a tu orden» sobra con el carrito abierto (ya se ve la línea): se ocultan los avisos de éxito */
+body:has(.cart-backdrop) .toast-success { display: none; }
+@media (max-width: 640px) {
+  .toasts { top: calc(var(--header-h) + 8px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  body:has(.cart-backdrop) .toasts { top: calc(72px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; width: auto; }
+}
 .drawer { padding-top: calc(18px + env(safe-area-inset-top, 0px)); padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 640px) {
   .modal { max-height: calc(94dvh - env(safe-area-inset-top, 0px)); }
@@ -378,8 +389,11 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .linea-detalle .sin { color: var(--danger); }
 
 /* ── Carrito «Mi Orden» (Drawer derecho) ────────────────────────────── */
-.cart-drawer { width: min(440px, 100vw); padding: 0; gap: 0; background: var(--cream); }
-.cart-drawer .cart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); background: var(--surface); }
+/* El panel del carrito toma el ancho del contenido (antes medía 340 px con un contenido de 440 px:
+   se desbordaba y quedaba desplazado, cortando títulos, cantidades y mesas) */
+.cart-backdrop .drawer { width: min(440px, 100vw); padding: 0; overflow: hidden; }
+.cart-drawer { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--cream); }
+.cart-drawer .cart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .cart-drawer .cart-head h2 { font-size: 1.5rem; margin: 0; color: var(--brown-dark); }
 .cart-drawer .cart-body { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
 .cart-drawer .cart-foot { padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
@@ -394,6 +408,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .mesa-grid button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .mesa-grid button.ocupada:not([aria-pressed='true']) { background: var(--warning-bg); border-color: #f8dfa6; }
 .mesa-grid button:disabled { opacity: 0.55; cursor: not-allowed; text-decoration: line-through; }
+.mesa-grid button.libre:disabled { opacity: 1; cursor: default; text-decoration: none; background: #EAF5EF; border-color: #9CCDB4; color: #1F5C43; }
 
 /* ── Contacto (sección de Inicio y /contacto) ───────────────────────── */
 .contacto-section { padding: 4rem 0; background: #F9F0E4; border-top: 1.5px solid var(--border); }
@@ -423,7 +438,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 }
 
 /* ── Páginas del personal (Caja / Mesero / Cocina): móvil primero ───── */
-.staff-page { padding: 16px 0 32px; }
+.staff-page { padding-top: 16px; padding-bottom: 32px; }
 .staff-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1.5px solid var(--border); }
 .staff-head h1 { font-family: var(--font-brand); font-size: 1.8rem; margin: 0; color: var(--brown-dark); }
 .staff-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }

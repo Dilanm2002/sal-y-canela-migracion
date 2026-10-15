@@ -125,7 +125,7 @@ export default function CartDrawer() {
 
   return (
     <Drawer open={abierto} onClose={cerrar} label="Mi Orden" id="mi-orden" className="cart-backdrop" side="right">
-      <div className="cart-drawer" style={{ display: 'flex', flexDirection: 'column', height: '100%', margin: -18 }}>
+      <div className="cart-drawer">
         <div className="cart-head">
           <h2>Mi Orden</h2>
           <button type="button" className="icon-btn" onClick={cerrar} aria-label="Cerrar carrito"><X size={22} aria-hidden="true" /></button>

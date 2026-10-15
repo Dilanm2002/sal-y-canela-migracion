@@ -279,7 +279,8 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 .adm-card.inactive .adm-card-img img { filter: grayscale(0.9) brightness(0.9); }
 /* Oculto: la foto va en gris y el texto en tono apagado pero legible (sin opacity: bajaba el contraste a 3:1) */
 .adm-card.inactive .adm-card-body h3, .adm-card.inactive .adm-card-price { color: var(--muted); }
-.adm-card-img { position: relative; aspect-ratio: 16 / 10; background: var(--surface-2); overflow: hidden; }
+/* Alto fijo de 150 px como .admin-card-wrap del sitio estático */
+.adm-card-img { position: relative; height: 150px; background: var(--surface-2); overflow: hidden; }
 .adm-card-img img { width: 100%; height: 100%; object-fit: cover; }
 .adm-card-badges { position: absolute; left: 8px; top: 8px; display: flex; gap: 5px; flex-wrap: wrap; z-index: 2; }
 .adm-card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 5px; flex: 1; }

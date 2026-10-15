@@ -213,7 +213,7 @@ export default function Mesero() {
                   <button
                     key={n}
                     type="button"
-                    className={ocupada ? 'ocupada' : ''}
+                    className={ocupada ? 'ocupada' : p ? '' : 'libre'}
                     aria-pressed={!!p && target?.pedId === p.ped_id}
                     disabled={!p}
                     onClick={() => p && seleccionar(p)}

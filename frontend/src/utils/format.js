@@ -4,8 +4,10 @@
  */
 export const TZ = 'America/Guayaquil';
 
-const money = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
-const money0 = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+// Punto decimal y coma de miles ($1,234.50), igual que el sitio estático y que dinero(): con es-EC salía
+// "$5,00" en el panel y "$5.00" en la carta y la caja
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
+const money0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
 /** Número seguro a partir de string/number/null (NaN → 0). */
 export const num = (n) => {
@@ -16,7 +18,7 @@ export const num = (n) => {
 /** Redondeo monetario a 2 decimales. */
 export const round2 = (n) => Math.round(num(n) * 100) / 100;
 
-/** "$1.234,50" (Intl es-EC). `compact` sin decimales si el valor es entero. */
+/** "$1,234.50". `compact` sin decimales si el valor es entero. */
 export const fmtMoney = (n, { compact = false } = {}) =>
   compact && Number.isInteger(num(n)) ? money0.format(num(n)) : money.format(num(n));
 
