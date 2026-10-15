@@ -14,4 +14,11 @@ export const MESAS_FISICAS = 12;
 /** Stock bajo (badge "Quedan N" y contador del panel). */
 export const STOCK_BAJO = 5;
 /** Foto del hero y de la tarjeta de compartir. */
+/**
+ * Fondo de la página de acceso (/login, /registro). Para usar un video, pon aquí su URL (MP4 o WebM,
+ * idealmente < 4 MB y 10-20 s en bucle); se reproduce sin sonido solo en escritorio. Si está vacío,
+ * se muestra ACCESO_POSTER (también es la imagen de espera del video).
+ */
+export const ACCESO_VIDEO = '';
+export const ACCESO_POSTER = 'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=1100&h=1300&fit=crop&q=80&fm=webp';
 export const HERO_IMG = 'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=1600&h=700&fit=crop&q=80&fm=webp';

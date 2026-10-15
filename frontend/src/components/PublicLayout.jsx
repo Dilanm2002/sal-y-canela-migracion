@@ -4,7 +4,7 @@ import {
   BookOpen, ChefHat, ClipboardList, Home, LayoutDashboard, LogIn, LogOut, Mail, Menu, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
 } from 'lucide-react';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
-import AuthModal, { useAccesoTo } from './AuthModal';
+import { AccesoLegacy, useAccesoLink } from './AuthModal';
 import { useCart } from '../context/CartContext';
 import { primeraRutaAdmin } from '../admin/nav';
 import { initials } from '../utils/format';
@@ -154,8 +154,8 @@ export function Header() {
   const accesos = useAccesosStaff();
   const { pathname } = useLocation();
   const [mobile, setMobile] = useState(false);
-  const accesoTo = useAccesoTo('login');
-  const registroTo = useAccesoTo('registro');
+  const acceso = useAccesoLink('login');
+  const registro = useAccesoLink('registro');
 
   useEffect(() => { setMobile(false); }, [pathname]);
 
@@ -192,7 +192,7 @@ export function Header() {
           {isAuth ? (
             <UserMenu />
           ) : (
-            <Link to={accesoTo} className="staff-link" aria-label="Iniciar sesión" aria-haspopup="dialog">
+            <Link {...acceso} className="staff-link" aria-label="Iniciar sesión">
               <LogIn size={16} aria-hidden="true" /> <span className="hide-xs">Ingresar</span>
             </Link>
           )}
@@ -230,8 +230,8 @@ export function Header() {
           {!isAuth && (
             <>
               <hr className="mobile-nav-sep" aria-hidden="true" />
-              <Link to={accesoTo} className="nav-link" onClick={() => setMobile(false)} aria-haspopup="dialog"><LogIn size={20} aria-hidden="true" /> Iniciar sesión</Link>
-              <Link to={registroTo} className="nav-link" onClick={() => setMobile(false)} aria-haspopup="dialog"><User size={20} aria-hidden="true" /> Crear cuenta</Link>
+              <Link {...acceso} className="nav-link" onClick={() => setMobile(false)}><LogIn size={20} aria-hidden="true" /> Iniciar sesión</Link>
+              <Link {...registro} className="nav-link" onClick={() => setMobile(false)}><User size={20} aria-hidden="true" /> Crear cuenta</Link>
             </>
           )}
         </nav>
@@ -284,7 +284,7 @@ export function Footer() {
 }
 
 /** Pantallas operativas: sin pie de página para aprovechar el alto en el celular. */
-const SIN_FOOTER = /^\/(caja|mesero|cocina)(\/|$)/;
+const SIN_FOOTER = /^\/(caja|mesero|cocina|login|registro)(\/|$)/;
 
 export default function PublicLayout() {
   const { pathname, hash, key } = useLocation();
@@ -341,7 +341,7 @@ export default function PublicLayout() {
       </main>
       {!SIN_FOOTER.test(pathname) && <Footer />}
       <CartDrawer />
-      <AuthModal />
+      <AccesoLegacy />
     </div>
   );
 }

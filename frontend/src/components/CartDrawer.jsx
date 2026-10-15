@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, Trash2, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, RectangleHorizontal, ShoppingBag, Trash2, Utensils, X } from 'lucide-react';
 import { Catalogo, Pedidos, descartarClaveIdem, esIdemConflicto, esIdemEnCurso, newIdempotencyKey } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { itemsParaPedido, useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
-import { dinero } from '../utils/format';
+import { TZ, dinero } from '../utils/format';
 import { MESAS_FISICAS } from '../utils/negocio';
 import { formatoExclusiones, textoOpciones } from '../utils/reglas-pedido';
 import { SCOPES } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
-import { Alert, Drawer, EmptyState, Field, Qty, Segmented, Spinner, Switch } from './ui';
+import { Alert, Drawer, Field, Qty, Spinner, Switch, useConfirm, useFocusTrap } from './ui';
 
 /** Detalle de una línea: Individual · opciones · sin: … (orden de 05 §2.2). */
 export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = false, pedidoParaLlevar = false }) {
@@ -39,7 +40,9 @@ export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = fal
  * de red, 5xx y 409 IDEMPOTENCY_IN_PROGRESS para no duplicar el pedido).
  */
 export default function CartDrawer() {
-  const { items, total, abierto, cerrar, cambiarCantidad, eliminar, cambiarParaLlevar, vaciar } = useCart();
+  const { items, count, total, actualizado, abierto, cerrar, cambiarCantidad, eliminar, cambiarParaLlevar, vaciar } = useCart();
+  const confirm = useConfirm();
+  const [confirmando, setConfirmando] = useState(false); // paso 2: modal «Confirmar Pedido»
   const { user, isAuth, isStaff, hasScope } = useAuth();
   const toast = useToast();
   const esPersonal = isStaff && hasScope(SCOPES.PEDIDOS_CREAR);
@@ -100,6 +103,7 @@ export default function CartDrawer() {
       setNombre('');
       setMesa(null);
       setModo('mesa');
+      setConfirmando(false);
       cerrar();
       toast(esPersonal ? `Pedido enviado a cocina${!llevar ? ` · Mesa ${mesa}` : ' · Para llevar'}` : '¡Pedido enviado! Te avisaremos cuando esté listo.', 'success');
     } catch (e) {
@@ -123,82 +127,165 @@ export default function CartDrawer() {
     }
   };
 
+  const pedirConfirmacion = () => { setErrors({}); setError(null); setConfirmando(true); };
+  const vaciarOrden = async () => {
+    if (await confirm({ title: 'Vaciar la orden', message: 'Se quitarán todos los platos de tu orden.', confirmText: 'Vaciar', danger: true })) vaciar();
+  };
+  const actualizadoTxt = actualizado
+    ? actualizado.toLocaleString('es-EC', { timeZone: TZ, day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
+    : null;
+
   return (
-    <Drawer open={abierto} onClose={cerrar} label="Mi Orden" id="mi-orden" className="cart-backdrop" side="right">
-      <div className="cart-drawer">
-        <div className="cart-head">
-          <h2>Mi Orden</h2>
-          <button type="button" className="icon-btn" onClick={cerrar} aria-label="Cerrar carrito"><X size={22} aria-hidden="true" /></button>
-        </div>
-        <div className="cart-body">
-          {items.length === 0 ? (
-            <EmptyState icon={ShoppingBag} title="Tu orden está vacía">Agrega platos desde la carta con el botón «Ordenar».</EmptyState>
-          ) : (
-            items.map((i) => (
-              <div key={i.lineId} className="cart-line">
-                <div>
-                  <div className="cart-line-name">{i.nombre}</div>
-                  <DetalleLinea exclusiones={i.exclusiones} opciones={i.opcionesElegidas} paraLlevar={i.paraLlevar} pedidoParaLlevar={llevar} />
-                </div>
-                <div className="cart-line-price">{dinero(i.precio * i.cantidad)}<div className="muted tiny">{dinero(i.precio)} c/u</div></div>
-                <div className="cart-line-actions">
-                  <Qty value={i.cantidad} min={1} onChange={(n) => cambiarCantidad(i.lineId, n)} label={i.nombre} />
-                  {!llevar && <Switch checked={!!i.paraLlevar} onChange={(v) => cambiarParaLlevar(i.lineId, v)} label="Para llevar" ariaLabel={`${i.nombre} para llevar`} />}
-                  <button type="button" className="icon-btn sm" onClick={() => eliminar(i.lineId)} aria-label={`Quitar ${i.nombre}`} data-tip="Quitar"><Trash2 size={17} /></button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-        {items.length > 0 && (
-          <div className="cart-foot">
-            {error && <Alert tone="danger">{error}</Alert>}
-            <Segmented label="Tipo de pedido" value={modo} onChange={(v) => { setModo(v); setErrors({}); }} options={[{ value: 'mesa', label: 'Mesa' }, { value: 'llevar', label: 'Para llevar' }]} />
-            {modo === 'mesa' && (
-              <div className="field">
-                <span className="label" id="mesa-lbl">Mesa<span className="req" aria-hidden="true">*</span></span>
-                <div className="mesa-grid" role="group" aria-labelledby="mesa-lbl" aria-describedby={errors.mesa ? 'mesa-err' : undefined}>
-                  {Array.from({ length: MESAS_FISICAS }, (_, k) => k + 1).map((n) => {
-                    const ocupada = esPersonal && ocupadas.includes(n);
-                    const bloqueada = ocupada || (!!mesaPropia && n !== mesaPropia);
-                    return (
-                      <button
-                        key={n}
-                        type="button"
-                        aria-pressed={mesa === n}
-                        className={ocupada ? 'ocupada' : ''}
-                        disabled={bloqueada}
-                        onClick={() => { setMesa(n); setErrors((x) => ({ ...x, mesa: undefined })); }}
-                        aria-label={`Mesa ${n}${ocupada ? ' (ocupada)' : ''}`}
-                      >
-                        {n}
-                      </button>
-                    );
-                  })}
-                </div>
-                {errors.mesa && <span className="error-text" id="mesa-err" role="alert">{errors.mesa}</span>}
-                {esPersonal && ocupadas.length > 0 && !errors.mesa && (
-                  <span className="hint">Las mesas ocupadas no se pueden elegir. Para sumar platos a una, usa la vista Mesero.</span>
-                )}
-                {mesaPropia && <span className="hint">Ya tienes un pedido en la mesa {mesaPropia}: este se registra en la misma mesa.</span>}
-              </div>
-            )}
-            {(!isAuth || esPersonal || llevar) && (
-              <Field
-                label={esPersonal ? 'Nombre del cliente' : 'Tu nombre (para identificar el pedido)'}
-                required={esPersonal || !isAuth}
-                error={errors.nombre}
-              >
-                {(p) => <input {...p} className="input" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={LIMITES.nombrePedido} autoComplete={isAuth ? 'off' : 'given-name'} placeholder={isAuth && !esPersonal ? user?.nombre : ''} />}
-              </Field>
-            )}
-            <div className="cart-total"><span>Total</span><strong>{dinero(total)}</strong></div>
-            <button type="button" className="btn btn-cta btn-lg btn-block" onClick={enviar} disabled={sending}>
-              {sending && <Spinner />} {sending ? 'Enviando…' : 'Confirmar pedido'}
-            </button>
+    <>
+      <Drawer open={abierto && !confirmando} onClose={cerrar} label="Mi Orden" id="mi-orden" className="cart-backdrop" side="right">
+        <div className="cart-drawer">
+          {/* Cabecera café con contador, como el carrito del sitio estático */}
+          <div className="cart-head">
+            <h2>Mi Orden <span className="cart-head-count">({count})</span></h2>
+            <button type="button" className="cart-head-x" onClick={cerrar} aria-label="Cerrar carrito"><X size={20} aria-hidden="true" /></button>
           </div>
-        )}
+          <div className="cart-body">
+            {items.length === 0 ? (
+              <div className="cart-vacio">
+                <ShoppingBag size={64} strokeWidth={1.5} aria-hidden="true" />
+                <p className="cart-vacio-titulo">Tu orden está vacía</p>
+                <p>Agrega platillos para comenzar</p>
+              </div>
+            ) : (
+              items.map((i) => (
+                <div key={i.lineId} className="cart-line">
+                  <div>
+                    <div className="cart-line-name">{i.nombre}</div>
+                    <DetalleLinea exclusiones={i.exclusiones} opciones={i.opcionesElegidas} paraLlevar={i.paraLlevar} />
+                  </div>
+                  <div className="cart-line-price">{dinero(i.precio * i.cantidad)}<div className="muted tiny">{dinero(i.precio)} c/u</div></div>
+                  <div className="cart-line-actions">
+                    <Qty value={i.cantidad} min={1} onChange={(n) => cambiarCantidad(i.lineId, n)} label={i.nombre} />
+                    <Switch checked={!!i.paraLlevar} onChange={(v) => cambiarParaLlevar(i.lineId, v)} label="Para llevar" ariaLabel={`${i.nombre} para llevar`} />
+                    <button type="button" className="icon-btn sm" onClick={() => eliminar(i.lineId)} aria-label={`Quitar ${i.nombre}`} data-tip="Quitar"><Trash2 size={17} /></button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="cart-foot">
+            <div className="cart-total"><span>Total</span><strong>{dinero(total)}</strong></div>
+            <button type="button" className="btn btn-cta btn-lg btn-block" onClick={pedirConfirmacion} disabled={!items.length}>
+              <Utensils size={18} aria-hidden="true" /> Enviar a Caja
+            </button>
+            <button type="button" className="btn btn-block cart-vaciar" onClick={vaciarOrden} disabled={!items.length}>Vaciar orden</button>
+            {actualizadoTxt && <p className="cart-actualizado">Actualizado: {actualizadoTxt}</p>}
+          </div>
+        </div>
+      </Drawer>
+
+      {/* Paso 2: «Confirmar Pedido» (mesa o para llevar, nombre y resumen), como abrirModalMesa del estático */}
+      {abierto && confirmando && (
+        <ConfirmarPedido
+          onClose={() => setConfirmando(false)}
+          onEnviar={enviar}
+          sending={sending}
+          error={error}
+          errors={errors}
+          setErrors={setErrors}
+          modo={modo}
+          setModo={setModo}
+          mesa={mesa}
+          setMesa={setMesa}
+          mesaPropia={mesaPropia}
+          ocupadas={esPersonal ? ocupadas : []}
+          esPersonal={esPersonal}
+          pideNombre={!isAuth || esPersonal || llevar}
+          nombreObligatorio={esPersonal || !isAuth}
+          nombre={nombre}
+          setNombre={setNombre}
+          placeholderNombre={isAuth && !esPersonal ? user?.nombre : esPersonal || llevar ? 'Ej: Carlos Pérez' : 'Ej: María López'}
+          isAuth={isAuth}
+          items={items}
+          total={total}
+        />
+      )}
+    </>
+  );
+}
+
+function ConfirmarPedido({
+  onClose, onEnviar, sending, error, errors, setErrors, modo, setModo, mesa, setMesa, mesaPropia, ocupadas, esPersonal,
+  pideNombre, nombreObligatorio, nombre, setNombre, placeholderNombre, isAuth, items, total,
+}) {
+  const ref = useRef(null);
+  const uid = useId();
+  useFocusTrap(ref, true, onClose);
+  const llevar = modo === 'llevar';
+  const cambiarModo = (m) => { setModo(m); setErrors({}); };
+  const etiquetaNombre = esPersonal || llevar ? 'Nombre del cliente' : 'Tu nombre';
+
+  return createPortal(
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !sending && onClose()}>
+      <div ref={ref} className="modal confirmar-pedido" role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`}>
+        <div className="confirmar-pedido__head">
+          <h2 id={`${uid}-t`}>Confirmar Pedido</h2>
+          <button type="button" className="cart-head-x" onClick={onClose} aria-label="Volver a mi orden" disabled={sending}><X size={20} aria-hidden="true" /></button>
+        </div>
+        <form className="confirmar-pedido__body" onSubmit={(e) => { e.preventDefault(); onEnviar(); }} noValidate>
+          {error && <Alert tone="danger">{error}</Alert>}
+          <div className="confirmar-tipo" role="group" aria-label="Tipo de pedido">
+            <button type="button" aria-pressed={!llevar} onClick={() => cambiarModo('mesa')}><RectangleHorizontal size={18} aria-hidden="true" /> Mesa</button>
+            <button type="button" aria-pressed={llevar} onClick={() => cambiarModo('llevar')}><ShoppingBag size={18} aria-hidden="true" /> Para llevar</button>
+          </div>
+
+          {pideNombre && (
+            <Field label={etiquetaNombre} required={nombreObligatorio} error={errors.nombre}>
+              {(p) => <input {...p} className="input" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={LIMITES.nombrePedido} autoComplete={isAuth ? 'off' : 'given-name'} placeholder={placeholderNombre} />}
+            </Field>
+          )}
+
+          {!llevar && (
+            <div className="field">
+              <span className="label" id={`${uid}-mesa`}>Número de mesa<span className="req" aria-hidden="true">*</span></span>
+              <div className="mesa-grid confirmar-mesas" role="group" aria-labelledby={`${uid}-mesa`} aria-describedby={errors.mesa ? `${uid}-mesa-err` : undefined}>
+                {Array.from({ length: MESAS_FISICAS }, (_, k) => k + 1).map((n) => {
+                  const ocupada = ocupadas.includes(n);
+                  const bloqueada = ocupada || (!!mesaPropia && n !== mesaPropia);
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={mesa === n}
+                      className={ocupada ? 'ocupada' : ''}
+                      disabled={bloqueada}
+                      onClick={() => { setMesa(n); setErrors((x) => ({ ...x, mesa: undefined })); }}
+                      aria-label={`Mesa ${n}${ocupada ? ' (ocupada)' : ''}`}
+                    >
+                      {n}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.mesa && <span className="error-text" id={`${uid}-mesa-err`} role="alert">{errors.mesa}</span>}
+              {ocupadas.length > 0 && !errors.mesa && <span className="hint">Las mesas en gris están ocupadas. Para sumar platos a una, usa la vista Mesero.</span>}
+              {mesaPropia && <span className="hint">Ya tienes un pedido en la mesa {mesaPropia}: este se registra en la misma mesa.</span>}
+            </div>
+          )}
+
+          <div className="confirmar-resumen">
+            <ul aria-label="Resumen del pedido">
+              {items.map((i) => (
+                <li key={i.lineId}>
+                  <span><strong>{i.cantidad}×</strong> {i.nombre}</span>
+                  <span>{dinero(i.precio * i.cantidad)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="confirmar-resumen__total"><span>Total</span><strong>{dinero(total)}</strong></div>
+          </div>
+
+          <button type="submit" className="btn btn-cta btn-lg btn-block" disabled={sending}>
+            {sending ? <><Spinner /> Enviando…</> : <><Check size={20} aria-hidden="true" /> Enviar a Caja</>}
+          </button>
+        </form>
       </div>
-    </Drawer>
+    </div>,
+    document.body,
   );
 }

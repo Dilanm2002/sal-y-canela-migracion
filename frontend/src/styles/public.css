@@ -159,30 +159,40 @@
 .os-row { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; margin-bottom: 8px; color: var(--text-2); }
 .os-row svg { color: var(--primary); flex-shrink: 0; margin-top: 3px; }
 
-/* Modal de ingreso / registro (referencias/login-modal-*.png): cabecera café, pestañas con subrayado canela */
-.auth-modal { max-width: 440px; overflow: hidden; }
-.auth-modal-head { position: relative; padding: 26px 56px 18px; text-align: center; background: linear-gradient(160deg, #4A2410, var(--brown-dark)); color: #fff; }
-.auth-modal-brand { margin: 0; font-family: var(--font-brand); font-weight: 700; font-size: 2.1rem; line-height: 1.1; color: #fff; letter-spacing: 0; }
-.auth-modal-brand > span:not(.sr-only) { color: var(--cinnamon-lt); font-size: 0.8em; }
-.auth-modal-sub { margin: 6px 0 0; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #E8D3BC; }
-.auth-modal-close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer; transition: background var(--t-fast); }
-.auth-modal-close:hover { background: rgba(255, 255, 255, 0.28); }
-.auth-modal-head :focus-visible { outline-color: #F5C46B; }
+/* Página de acceso /login · /registro (estructura de DescubreEC: panel visual + formulario) */
+.acceso-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: calc(100dvh - var(--header-h)); background: var(--cream); }
+.acceso-visual { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: flex-end; padding: 56px; color: #fff; background: var(--brown-dark); }
+.acceso-visual__media { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.acceso-visual::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(43, 18, 5, 0.2) 0%, rgba(43, 18, 5, 0.55) 55%, rgba(43, 18, 5, 0.92) 100%); }
+.acceso-visual__texto { max-width: 460px; }
+.acceso-visual__titulo { margin: 0 0 12px; font-family: var(--font-brand); font-size: clamp(2.4rem, 4vw, 3.4rem); line-height: 1.05; color: #fff; }
+.acceso-visual__titulo span { display: block; color: var(--cinnamon-lt); }
+.acceso-visual p:not(.acceso-visual__titulo) { margin: 0; font-size: 1.02rem; color: #F1E2D0; }
+.acceso-form-wrap { display: grid; place-items: center; padding: 40px 24px; }
+.acceso-form { width: min(440px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 32px 32px 24px; }
+.acceso-marca { margin: 0; text-align: center; font-family: var(--font-brand); font-weight: 700; font-size: 2.2rem; line-height: 1.1; color: var(--brown-dark); }
+.acceso-marca span { color: var(--cinnamon); font-size: 0.8em; }
+.acceso-marca-sub { margin: 4px 0 18px; text-align: center; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.acceso-form h1 { font-family: var(--font-head); font-size: 1.45rem; margin: 0 0 4px; text-align: center; }
+.acceso-form > .muted { text-align: center; margin: 0 0 18px; font-size: 0.93rem; }
+/* Pestañas Iniciar Sesión / Registrarse (subrayado canela, como el acceso del sitio estático) */
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
 .auth-tab { min-height: 48px; border: 0; border-bottom: 3px solid transparent; background: var(--cream-dk); color: var(--brown-dark); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
 .auth-tab:hover { background: #EEDCC4; }
 .auth-tab.active { background: var(--surface); color: var(--primary); border-bottom-color: var(--cinnamon); }
-.auth-modal-body { padding: 20px 24px 24px; }
-.auth-modal .field > label { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B3A1F; }
-.auth-modal .input { background: var(--cream); }
-.auth-modal .input:focus { background: var(--surface); }
-@media (max-width: 640px) {
-  /* Como en el sitio: el modal sigue centrado (no hoja inferior) y la cabecera se compacta */
-  .auth-backdrop { align-items: center; padding: 12px; }
-  .auth-modal { border-radius: var(--r-lg); max-height: calc(100dvh - 24px); }
-  .auth-modal-head { padding: 16px 52px 14px; }
-  .auth-modal-brand { font-size: 1.7rem; }
-  .auth-modal-sub { display: none; }
+.acceso-tabs { margin: 0 0 20px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.acceso-tabs .auth-tab { display: grid; place-items: center; text-decoration: none; }
+.acceso-form .field > label { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B3A1F; }
+.acceso-form .input { background: var(--cream); }
+.acceso-form .input:focus { background: var(--surface); }
+.acceso-pie { margin: 18px 0 0; }
+@media (max-width: 900px) {
+  .acceso-page { grid-template-columns: 1fr; }
+  .acceso-visual { display: none; }
+  .acceso-form-wrap { padding: 24px 16px 40px; align-items: start; }
+}
+@media (max-width: 480px) {
+  .acceso-form { padding: 24px 18px 20px; border-radius: var(--r); }
 }
 /* Inicio de sesión con Google (como en Sal y Canela) */
 /* V3-ACC-01: borde --border-strong (≥ 3:1 sobre el fondo) para que se perciban como botones */
@@ -237,7 +247,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 /* Con el carrito abierto los avisos van a la izquierda (escritorio) o arriba (celular): no tapan el total ni «Confirmar pedido» */
 body:has(.cart-backdrop) .toasts { right: auto; left: calc(16px + env(safe-area-inset-left, 0px)); }
 /* «Agregaste … a tu orden» sobra con el carrito abierto (ya se ve la línea): se ocultan los avisos de éxito */
-body:has(.cart-backdrop) .toast-success { display: none; }
+body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-success { display: none; }
 @media (max-width: 640px) {
   .toasts { top: calc(var(--header-h) + 8px + env(safe-area-inset-top, 0px)); bottom: auto; }
   body:has(.cart-backdrop) .toasts { top: calc(72px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; width: auto; }
@@ -393,10 +403,53 @@ body:has(.cart-backdrop) .toast-success { display: none; }
    se desbordaba y quedaba desplazado, cortando títulos, cantidades y mesas) */
 .cart-backdrop .drawer { width: min(440px, 100vw); padding: 0; overflow: hidden; }
 .cart-drawer { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--cream); }
-.cart-drawer .cart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
-.cart-drawer .cart-head h2 { font-size: 1.5rem; margin: 0; color: var(--brown-dark); }
-.cart-drawer .cart-body { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
-.cart-drawer .cart-foot { padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
+/* Carrito como el del sitio estático: cabecera café con contador, botón redondo de cerrar y pie con
+   Total · «Enviar a Caja» · «Vaciar orden» · «Actualizado: …». Mesa y nombre van en «Confirmar Pedido». */
+.cart-drawer .cart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(18px + env(safe-area-inset-top, 0px)) 22px 18px; background: var(--brown-dark); color: #fff; }
+.cart-drawer .cart-head h2 { font-size: 1.7rem; margin: 0; color: #fff; }
+.cart-head-count { font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: rgba(253, 246, 238, 0.7); }
+.cart-head-x { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer; transition: background var(--t-fast); }
+.cart-head-x:hover { background: rgba(255, 255, 255, 0.28); }
+.cart-head-x:focus-visible { outline: 3px solid #F5C46B; outline-offset: 2px; }
+.cart-drawer .cart-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.cart-vacio { margin: 48px auto 0; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cart-vacio svg { color: #CDBBA8; margin-bottom: 18px; }
+.cart-vacio p { margin: 0; }
+.cart-vacio .cart-vacio-titulo { font-size: 1.15rem; font-weight: 700; color: var(--brown-mid, #6B3015); }
+.cart-drawer .cart-foot { padding: 0 22px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
+.cart-drawer .cart-foot .cart-total { padding-top: 14px; margin-top: 18px; border-top: 2px solid var(--border); }
+.cart-vaciar { --btn-bg: var(--surface); --btn-ink: var(--text-2); --btn-border: var(--border-strong); font-weight: 500; min-height: 40px; }
+.cart-vaciar:hover:not(:disabled) { --btn-bg: var(--cream); }
+.cart-actualizado { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+
+/* Modal «Confirmar Pedido» */
+.confirmar-pedido { max-width: 540px; overflow: hidden; padding: 0; }
+.confirmar-pedido__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 28px; background: var(--brown-dark); color: #fff; }
+.confirmar-pedido__head h2 { margin: 0; font-family: var(--font-brand); font-size: 1.8rem; color: #fff; }
+.confirmar-pedido__body { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
+.confirmar-pedido .field > label, .confirmar-pedido .field .label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.confirmar-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--cream); }
+.confirmar-tipo button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-weight: 700; cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
+.confirmar-tipo button[aria-pressed='true'] { background: var(--primary); color: #fff; box-shadow: 0 3px 10px rgba(169, 72, 26, 0.3); }
+.confirmar-tipo button:not([aria-pressed='true']):hover { background: rgba(169, 72, 26, 0.08); }
+.mesa-grid.confirmar-mesas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.confirmar-pedido .input { background: var(--cream); }
+.confirmar-pedido .input:focus { background: var(--surface); }
+.mesa-grid.confirmar-mesas button { min-height: 52px; font-size: 1.1rem; border-radius: 10px; background: var(--cream); border-color: var(--border); }
+.confirmar-mesas button:hover:not(:disabled) { border-color: var(--primary); }
+/* Ocupada: gris, sin tachar (como el estático) */
+.confirmar-mesas button.ocupada:disabled, .confirmar-mesas button:disabled { background: #E4E1DB; border-color: #E4E1DB; color: #6E6A64; text-decoration: none; opacity: 1; }
+.confirmar-resumen { padding: 14px 20px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--cream); }
+.confirmar-resumen ul { list-style: none; margin: 0; padding: 0 0 10px; display: flex; flex-direction: column; gap: 6px; border-bottom: 3px double var(--border); max-height: 150px; overflow-y: auto; }
+.confirmar-resumen li { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.confirmar-resumen li strong { color: var(--text); }
+.confirmar-resumen__total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px 0; font-weight: 700; font-size: 1.15rem; }
+.confirmar-resumen__total strong { color: var(--primary); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .confirmar-pedido__head { padding: 18px 20px; }
+  .confirmar-pedido__body { padding: 20px; gap: 16px; }
+  .mesa-grid.confirmar-mesas { gap: 8px; }
+}
 .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
 .cart-line-name { font-weight: 700; color: var(--brown-dark); }
 .cart-line-price { font-weight: 700; color: var(--primary); text-align: right; font-variant-numeric: tabular-nums; }

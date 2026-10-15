@@ -9,13 +9,13 @@ import { lazyRecarga } from './utils/lazyRecarga';
 import { INICIO_POR_ROL, SCOPES, STAFF_PANTALLAS } from './utils/scopes';
 import Home from './pages/Home';
 import { NotFound } from './pages/MiscPages';
-import { AccesoRuta } from './components/AuthModal';
 
 // Páginas públicas que no son la portada: se descargan al visitarlas
 const Menu = lazyRecarga(() => import('./pages/Menu'));
 const Contacto = lazyRecarga(() => import('./pages/Contacto'));
 const Privacidad = lazyRecarga(() => import('./pages/Privacidad'));
 const MiCuenta = lazyRecarga(() => import('./pages/MiCuenta'));
+const Acceso = lazyRecarga(() => import('./pages/Acceso'));
 const PantallaMenu = lazyRecarga(() => import('./pages/PantallaMenu'));
 
 // Pantallas operativas del personal (con el header público, sin footer)
@@ -107,9 +107,9 @@ export default function App() {
             <Route path="menu" element={<Menu />} />
             <Route path="contacto" element={<Contacto />} />
             <Route path="privacidad" element={<Privacidad />} />
-            {/* Ingreso y registro son un modal (?acceso=login|registro) sobre la página pública */}
-            <Route path="login" element={<AccesoRuta tab="login" />} />
-            <Route path="registro" element={<AccesoRuta tab="registro" />} />
+            {/* Ingreso y registro: página aparte con la estructura de DescubreEC (pages/Acceso.jsx) */}
+            <Route path="login" element={<Acceso tab="login" />} />
+            <Route path="registro" element={<Acceso tab="registro" />} />
             <Route path="mi-cuenta" element={<RequireAuth><MiCuenta /></RequireAuth>} />
 
             <Route path="caja" element={<Staff pantalla="caja"><Caja /></Staff>} />

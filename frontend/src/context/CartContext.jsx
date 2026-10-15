@@ -51,8 +51,18 @@ export const itemsParaPedido = (items) =>
     opciones: (i.opcionesElegidas ?? []).map((o) => ({ grupo_id: o.grupoId, grupo_nombre: o.grupoNombre, opcion_id: o.opcionId, opcion_nombre: o.opcionNombre })),
   }));
 
+const leerActualizado = () => {
+  try {
+    const v = localStorage.getItem(KEY_UPDATED);
+    return v ? new Date(v) : null;
+  } catch {
+    return null;
+  }
+};
+
 export function CartProvider({ children }) {
   const [items, setItemsState] = useState(leer);
+  const [actualizado, setActualizado] = useState(leerActualizado); // «Actualizado: …» del pie del carrito
   const [abierto, setAbierto] = useState(false);
   const toast = useToast();
   const itemsRef = useRef(items);
@@ -64,6 +74,7 @@ export function CartProvider({ children }) {
       guardar(next);
       return next;
     });
+    setActualizado(new Date());
   }, []);
 
   /**
@@ -130,6 +141,7 @@ export function CartProvider({ children }) {
     items,
     count: items.reduce((s, i) => s + i.cantidad, 0),
     total: Math.round(items.reduce((s, i) => s + i.precio * i.cantidad, 0) * 100) / 100,
+    actualizado,
     abierto,
     abrir: () => setAbierto(true),
     cerrar: () => setAbierto(false),
@@ -138,7 +150,7 @@ export function CartProvider({ children }) {
     eliminar,
     cambiarParaLlevar,
     vaciar,
-  }), [items, abierto, agregar, cambiarCantidad, eliminar, cambiarParaLlevar, vaciar]);
+  }), [items, actualizado, abierto, agregar, cambiarCantidad, eliminar, cambiarParaLlevar, vaciar]);
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
