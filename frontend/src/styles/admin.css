@@ -279,9 +279,15 @@ a.adm-kpi:hover { transform: translateY(-5px); }
   transition: transform 0.2s, box-shadow 0.2s; outline: none;
 }
 .adm-card:hover, .adm-card:focus-within { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(59, 26, 8, 0.18); }
-.adm-card.inactive .adm-card-img img { filter: grayscale(0.9) brightness(0.9); }
 /* Oculto: la foto va en gris y el texto en tono apagado pero legible (sin opacity: bajaba el contraste a 3:1) */
-.adm-card.inactive .adm-card-body h3, .adm-card.inactive .adm-card-price { color: var(--muted); }
+/* Oculto: toda la tarjeta en gris como en el panel estático (fondo, foto y textos), con contraste ≥ 4.5:1 */
+.adm-card.inactive { background: #E4E2DF; border-color: #D3CFCA; box-shadow: none; }
+.adm-card.inactive .adm-card-img { background: #D4D1CD; }
+.adm-card.inactive .adm-card-img img { filter: grayscale(1) brightness(0.92); }
+.adm-card.inactive .adm-card-img svg { color: #77716B; }
+.adm-card.inactive .adm-card-body h3, .adm-card.inactive .adm-card-price,
+.adm-card.inactive .adm-card-body, .adm-card.inactive .sc-stock { color: #4E4943; }
+.adm-card.inactive .sc-card-tag { background: #EFEDEA; color: #4E4943; }
 /* Alto fijo de 150 px como .admin-card-wrap del sitio estático */
 .adm-card-img { position: relative; height: 150px; background: var(--surface-2); overflow: hidden; }
 .adm-card-img img { width: 100%; height: 100%; object-fit: cover; }

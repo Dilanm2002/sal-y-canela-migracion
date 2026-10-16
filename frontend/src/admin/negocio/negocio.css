@@ -143,3 +143,7 @@
   .plato-form__fila--grupo { flex-wrap: wrap; }
   .plato-form__fila--grupo .input:first-child { flex: 1 1 100%; }
 }
+
+/* Oculto: el fondo del ícono de categoría también va en gris (el degradado crema le ganaba al gris) */
+.adm-card.inactive .adm-card-img .sc-img-ph { background: #D4D1CD; color: #6B655F; }
+.adm-card.inactive .adm-card-img .sc-img-ph svg { color: #6B655F; }

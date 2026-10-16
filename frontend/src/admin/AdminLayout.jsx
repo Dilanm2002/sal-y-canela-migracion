@@ -109,7 +109,7 @@ export default function AdminLayout() {
   const rolColor = user.roles?.[0] ?? user.rolActivo;
 
   useEffect(() => {
-    document.title = `${current.label} · Panel Sal y Canela`;
+    document.title = `${current.titulo ?? current.label} · Panel Sal y Canela`;
   }, [current]);
 
   return (
@@ -175,7 +175,8 @@ export default function AdminLayout() {
             <button ref={toggleRef} className="icon-btn adm-menu-toggle" onClick={() => setOpen(true)} aria-label="Abrir menú" aria-expanded={open} aria-controls="adm-sidebar">
               <Menu size={22} aria-hidden="true" />
             </button>
-            <h1>{current.label}</h1>
+            {/* Título completo como en el panel estático (_MOD_TITLES); la barra lateral usa el nombre corto */}
+            <h1>{current.titulo ?? current.label}</h1>
             <div className="adm-topbar-right">
               <AsistenciaButton className="btn btn-sm hide-mobile" />
               <CambiarRolButtons className="btn btn-sm hide-mobile" />

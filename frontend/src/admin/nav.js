@@ -13,9 +13,9 @@ export const NAV = [
     { to: '/admin', end: true, label: 'Dashboard', icon: LayoutGrid, scope: SCOPES.ADMIN },
   ] },
   { group: 'NEGOCIO', items: [
-    { to: '/admin/productos', label: 'Productos', icon: UtensilsCrossed, scope: SCOPES.CATALOGO_ESCRIBIR },
-    { to: '/admin/pedidos', label: 'Pedidos', icon: ClipboardList, scope: SCOPES.ADMIN, badge: 'pendientes' },
-    { to: '/admin/stock', label: 'Stock', icon: Package, scope: SCOPES.CATALOGO_ESCRIBIR, badge: 'stockBajo' },
+    { to: '/admin/productos', label: 'Productos', titulo: 'Catálogo de Productos', icon: UtensilsCrossed, scope: SCOPES.CATALOGO_ESCRIBIR },
+    { to: '/admin/pedidos', label: 'Pedidos', titulo: 'Pedidos activos', icon: ClipboardList, scope: SCOPES.ADMIN, badge: 'pendientes' },
+    { to: '/admin/stock', label: 'Stock', titulo: 'Gestión de Stock', icon: Package, scope: SCOPES.CATALOGO_ESCRIBIR, badge: 'stockBajo' },
     { to: '/admin/menu-dia', label: 'Menú del Día', icon: CalendarDays, scope: SCOPES.CATALOGO_ESCRIBIR },
     { to: '/admin/recetas', label: 'Recetas', icon: BookOpen, scope: SCOPES.EMPLEADOS_LEER, scopeAlt: SCOPES.PEDIDOS_GESTIONAR },
   ] },
@@ -25,10 +25,10 @@ export const NAV = [
     { to: '/admin/rrhh', label: 'Recursos Humanos', icon: Banknote, scope: SCOPES.RRHH_GESTIONAR },
   ] },
   { group: 'ANÁLISIS', items: [
-    { to: '/admin/reportes', label: 'Reportes', icon: BarChart3, scope: SCOPES.ADMIN },
-    { to: '/admin/consultas', label: 'Consultas', icon: Search, scope: SCOPES.ADMIN },
-    { to: '/admin/gastos', label: 'Gastos', icon: Receipt, scope: SCOPES.CAJA_GESTIONAR },
-    { to: '/admin/mensajes', label: 'Mensajes', icon: Mail, scope: SCOPES.MENSAJES_LEER, badge: 'unread' },
+    { to: '/admin/reportes', label: 'Reportes', titulo: 'Reportes de Ventas', icon: BarChart3, scope: SCOPES.ADMIN },
+    { to: '/admin/consultas', label: 'Consultas', titulo: 'Consultas de Ventas', icon: Search, scope: SCOPES.ADMIN },
+    { to: '/admin/gastos', label: 'Gastos', titulo: 'Control de Gastos', icon: Receipt, scope: SCOPES.CAJA_GESTIONAR },
+    { to: '/admin/mensajes', label: 'Mensajes', titulo: 'Mensajes de contacto', icon: Mail, scope: SCOPES.MENSAJES_LEER, badge: 'unread' },
   ] },
 ];
 
