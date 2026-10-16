@@ -32,8 +32,12 @@ export const NAV = [
   ] },
 ];
 
-/** ¿El usuario puede ver este ítem del NAV? */
-export const puedeVer = (item, hasScope) => hasScope(item.scope) || (!!item.scopeAlt && hasScope(item.scopeAlt));
+/**
+ * ¿El usuario puede ver este ítem del NAV? El panel es SOLO del administrador (la información del
+ * negocio no se muestra a cajero, mesero ni cocina, que tienen su propia pantalla).
+ */
+export const puedeVer = (item, hasScope) =>
+  hasScope(SCOPES.ADMIN) && (hasScope(item.scope) || (!!item.scopeAlt && hasScope(item.scopeAlt)));
 
 /** NAV filtrado por permisos (grupos vacíos fuera). */
 export const navVisible = (hasScope) =>

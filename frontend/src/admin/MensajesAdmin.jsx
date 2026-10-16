@@ -12,6 +12,7 @@ import { fmtDateTime } from '../utils/format';
 import { LIMITES } from '../utils/validation';
 import { useAdmin } from './AdminLayout';
 import { Kpi, SkeletonBloque, normalizar } from './personas/comunes';
+import { ResumenModulo } from './kit';
 
 export default function MensajesAdmin() {
   const { refreshCounts } = useAdmin();
@@ -75,7 +76,7 @@ export default function MensajesAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>Mensajes que llegan desde el formulario «Contáctanos» del sitio.</p>
+          <ResumenModulo texto="Mensajes que llegan desde el formulario «Contáctanos» del sitio." />
         </div>
         {noLeidos.length > 0 && (
           <button type="button" className="btn btn-ghost" onClick={leerTodos} disabled={ocupado === 'todos'}>

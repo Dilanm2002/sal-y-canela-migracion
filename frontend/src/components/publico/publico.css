@@ -156,6 +156,12 @@ button.a-card-link { background: none; border: 0; padding: 0; margin: 0; cursor:
 /* ── Mi cuenta: piezas sueltas ──────────────────────────────────────── */
 .grow-min { min-width: 0; }
 .cuenta-stats dd { margin: 0; }
-.cuenta-rol { margin-top: 8px; }
+.cuenta-rol { margin-top: 0; }
 .cuenta-card-title { font-size: 1.1rem; margin: 0 0 12px; color: var(--brown-dark); }
 .cuenta-skel { height: 130px; border-radius: var(--r); }
+
+/* Perfil: rol + botón «Cambiar contraseña» (el formulario se abre en una ventana solo si se pide) */
+.cuenta-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.cuenta-pw-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.cuenta-pw-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.6); }
+.cuenta-pw-btn:focus-visible { outline: 3px solid #F5C46B; outline-offset: 2px; }

@@ -77,13 +77,13 @@ export default function TabNomina({ empleados, rango, setRango, onPagado }) {
           </div>
         </div>
         <div className="nom-acciones" role="group" aria-label="Registrar movimiento">
-          <button type="button" className="nom-mov" onClick={() => setMov({ tipo: 'descuento', usuId: '' })}>
+          <button type="button" className="nom-mov mov-descuento" onClick={() => setMov({ tipo: 'descuento', usuId: '' })}>
             <MinusCircle size={18} aria-hidden="true" /> Descuento
           </button>
-          <button type="button" className="nom-mov" onClick={() => setMov({ tipo: 'adelanto', usuId: '' })}>
+          <button type="button" className="nom-mov mov-adelanto" onClick={() => setMov({ tipo: 'adelanto', usuId: '' })}>
             <HandCoins size={18} aria-hidden="true" /> Adelanto
           </button>
-          <button type="button" className="nom-mov" onClick={() => setMov({ tipo: 'saldo', usuId: '' })}>
+          <button type="button" className="nom-mov mov-saldo" onClick={() => setMov({ tipo: 'saldo', usuId: '' })}>
             <PiggyBank size={18} aria-hidden="true" /> Saldo a favor
           </button>
         </div>

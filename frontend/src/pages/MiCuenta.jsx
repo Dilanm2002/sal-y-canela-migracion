@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronDown, KeyRound, Pencil, Receipt, RefreshCw, UtensilsCrossed } from 'lucide-react';
 import { Auth, Catalogo, Pedidos } from '../api/client';
 import { DetalleLinea } from '../components/CartDrawer';
-import { Alert, EmptyState, ErrorState, Field, RequiredLegend, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
+import { Alert, EmptyState, ErrorState, Field, Modal, RequiredLegend, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
 import { normalizarPlato } from '../components/publico/catalogo';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -75,7 +75,8 @@ function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar 
   );
 }
 
-function CambiarPassword() {
+/** «Cambiar contraseña» en una ventana: solo aparece cuando la persona lo pide desde su perfil. */
+function CambiarPassword({ onClose }) {
   const toast = useToast();
   const [form, setForm] = useState({ actual: '', nueva: '', confirmar: '' });
   const [errors, setErrors] = useState({});
@@ -96,8 +97,8 @@ function CambiarPassword() {
     setSending(true);
     try {
       await Auth.changePassword(form.actual, form.nueva);
-      setForm({ actual: '', nueva: '', confirmar: '' });
       toast('Contraseña actualizada. Cerramos tus sesiones en otros dispositivos.', 'success');
+      onClose();
     } catch (err) {
       setError(err.message);
       if (err.fieldErrors) setErrors(limpiar(err.fieldErrors));
@@ -107,9 +108,21 @@ function CambiarPassword() {
   };
 
   return (
-    <section className="card card-pad" aria-labelledby="pw-titulo">
-      <h2 id="pw-titulo" className="row cuenta-card-title"><KeyRound size={18} aria-hidden="true" /> Cambiar contraseña</h2>
-      <form className="stack" onSubmit={submit} noValidate>
+    <Modal
+      open
+      onClose={onClose}
+      title="Cambiar contraseña"
+      description="Al cambiarla se cierran tus sesiones en otros dispositivos."
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
+          <button type="submit" form="cambiar-pw" className="btn btn-primary" disabled={sending}>
+            {sending && <Spinner />} {sending ? 'Guardando…' : 'Actualizar contraseña'}
+          </button>
+        </>
+      }
+    >
+      <form id="cambiar-pw" className="stack" onSubmit={submit} noValidate>
         <RequiredLegend />
         {error && <Alert tone="danger">{error}</Alert>}
         <Field label="Contraseña actual" required error={errors.actual}>
@@ -121,11 +134,8 @@ function CambiarPassword() {
         <Field label="Repite la nueva contraseña" required error={errors.confirmar}>
           {(p) => <input {...p} className="input" type="password" autoComplete="new-password" maxLength={LIMITES.password} value={form.confirmar} onChange={set('confirmar')} />}
         </Field>
-        <button type="submit" className="btn btn-primary btn-block" disabled={sending}>
-          {sending && <Spinner />} {sending ? 'Guardando…' : 'Actualizar contraseña'}
-        </button>
       </form>
-    </section>
+    </Modal>
   );
 }
 
@@ -137,6 +147,7 @@ function CambiarPassword() {
  *   POST /pedidos reemplaza ese pendiente (03 §17.3 paso 3).
  */
 export default function MiCuenta() {
+  const [cambiarPw, setCambiarPw] = useState(false);
   usePageTitle('Mi cuenta');
   const { user } = useAuth();
   const { items: enOrden, agregar, cambiarCantidad, vaciar, abrir } = useCart();
@@ -208,11 +219,17 @@ export default function MiCuenta() {
           <div className="grow-min">
             <h1>{nombre}</h1>
             <p className="cuenta-sub">
-              {user?.usuario && <span>@{user.usuario}</span>}
+              {/* El cliente entra con su correo; el usuario solo lo usa el personal */}
+              {user?.usuario && user?.rolActivo !== 'usuario' && <span>@{user.usuario}</span>}
               {user?.email && <span>{user.email}</span>}
               {user?.telefono && <span>{user.telefono}</span>}
             </p>
-            <span className="badge cuenta-rol">{ROL_LABEL[user?.rolActivo] ?? user?.rolActivo}</span>
+            <div className="cuenta-acciones">
+              <span className="badge cuenta-rol">{ROL_LABEL[user?.rolActivo] ?? user?.rolActivo}</span>
+              <button type="button" className="cuenta-pw-btn" onClick={() => setCambiarPw(true)} aria-haspopup="dialog">
+                <KeyRound size={16} aria-hidden="true" /> Cambiar contraseña
+              </button>
+            </div>
           </div>
           <dl className="cuenta-stats">
             <div className="cuenta-stat"><dt><span>Pedidos</span></dt><dd><strong>{data ? pendientes.length + cobrados.length : '—'}</strong></dd></div>
@@ -220,7 +237,7 @@ export default function MiCuenta() {
           </dl>
         </header>
 
-        <div className="cuenta-layout">
+        <div>
           <div>
             {error ? (
               <ErrorState error={error} onRetry={reload} />
@@ -259,10 +276,8 @@ export default function MiCuenta() {
               </>
             )}
           </div>
-          <aside className="stack">
-            <CambiarPassword />
-          </aside>
         </div>
+        {cambiarPw && <CambiarPassword onClose={() => setCambiarPw(false)} />}
       </div>
     </div>
   );

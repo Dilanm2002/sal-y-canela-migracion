@@ -26,13 +26,14 @@ export const INICIO_POR_ROL = { administrador: '/admin', cajero: '/caja', mesero
  * Pantallas operativas del personal (rutas fuera del panel, con el header público).
  * `puede(auth)` decide si se muestra el acceso y si la ruta deja entrar.
  */
+/**
+ * Cada pantalla es de su rol: se ve si la persona TIENE ese rol asignado (o es administrador) y su
+ * sesión activa tiene los permisos que la pantalla usa. Quien tiene cajero + mesero ve las dos.
+ */
+const tieneRol = (user, ...roles) => (user?.roles ?? []).some((r) => r === 'administrador' || roles.includes(r));
 export const STAFF_PANTALLAS = {
-  caja: { to: '/caja', label: 'Caja', puede: ({ hasScope }) => hasScope(SCOPES.CAJA_GESTIONAR) },
-  // pedidos:crear también lo tiene el cliente: la vista de mesero es solo para personal que no es cocina
-  mesero: {
-    to: '/mesero',
-    label: 'Mesero',
-    puede: ({ hasScope, user }) => hasScope(SCOPES.PEDIDOS_CREAR) && ['mesero', 'cajero', 'administrador'].includes(user?.rolActivo),
-  },
-  cocina: { to: '/cocina', label: 'Cocina', puede: ({ hasScope }) => hasScope(SCOPES.PEDIDOS_GESTIONAR) },
+  caja: { to: '/caja', label: 'Caja', puede: ({ hasScope, user }) => hasScope(SCOPES.CAJA_GESTIONAR) && tieneRol(user, 'cajero') },
+  // pedidos:crear también lo tiene el cliente: la vista de mesero es solo para quien tiene el rol mesero
+  mesero: { to: '/mesero', label: 'Mesero', puede: ({ hasScope, user }) => hasScope(SCOPES.PEDIDOS_CREAR) && tieneRol(user, 'mesero') },
+  cocina: { to: '/cocina', label: 'Cocina', puede: ({ hasScope, user }) => hasScope(SCOPES.PEDIDOS_GESTIONAR) && tieneRol(user, 'cocinero') },
 };

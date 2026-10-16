@@ -32,6 +32,18 @@ describeDb('Auth (E2E)', () => {
     expect(dup.body.detail).toBe('El nombre de usuario ya existe.');
   });
 
+  it('register solo con correo (sitio): genera un usuario interno, entra con el correo y rechaza el correo repetido', async () => {
+    const correo = `qa.solo${randomBytes(3).toString('hex')}@prueba.salycanela.lat`;
+    const r = await http(app).post('/auth/register').send({ nombre: 'QA', email: correo, telefono: '0991234567', password: 'clave-qa-1' });
+    expect({ s: r.status, b: r.body }).toMatchObject({ s: 201 });
+    registrarQa(r.body.usuario.id);
+    expect(r.body.usuario.usuario).toMatch(/^qa\.solo[0-9a-f]+_[0-9a-f]{6}$/);
+    expect(await login(app, { usuario: correo, password: 'clave-qa-1' })).toEqual(expect.any(String));
+    const dup = await http(app).post('/auth/register').send({ nombre: 'QA', email: correo.toUpperCase(), telefono: '0991234567', password: 'clave-qa-1' });
+    expect(dup.status).toBe(409);
+    expect(dup.body.detail).toBe('El correo ya está registrado.');
+  });
+
   it('el límite de login no se salta con tokens falsificados (sub distinto por petición) → 429', async () => {
     const ip = `10.250.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`;
     const forjado = (sub: string) => `x.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.y`;

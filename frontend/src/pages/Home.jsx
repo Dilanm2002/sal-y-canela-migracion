@@ -1,7 +1,6 @@
 import { usePageTitle } from '../components/ui';
 import Carta, { useVistaCarta } from '../components/publico/Carta';
 import ContactoSection from '../components/publico/ContactoSection';
-import MenuDelDiaHoy from '../components/publico/MenuDelDiaHoy';
 import { LEMA_NEGOCIO } from '../utils/negocio';
 import '../components/publico/publico.css';
 
@@ -27,7 +26,6 @@ export default function Home() {
       </section>
 
       <Carta>
-        {enPortada && <MenuDelDiaHoy />}
       </Carta>
 
       {enPortada && <ContactoSection />}

@@ -131,7 +131,7 @@
 .plato-form__img { width: 100%; height: 160px; border: 2px dashed var(--border); border-radius: var(--r-sm); background: var(--cream-dk); display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 0.88rem; overflow: hidden; transition: outline-color 0.15s, opacity 0.15s; }
 .plato-form__img.arrastrando { outline: 2.5px dashed var(--cinnamon); opacity: 0.85; }
 .plato-form__img img { width: 100%; height: 100%; object-fit: cover; }
-.plato-form__elegir { margin-top: 0.6rem; width: 100%; min-height: 42px; padding: 0.6rem 1rem; background: var(--cinnamon); color: #fff; border: 0; border-radius: 10px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.plato-form__elegir { margin-top: 0.6rem; width: 100%; min-height: 42px; padding: 0.6rem 1rem; background: var(--primary); color: #fff; border: 0; border-radius: 10px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
 .plato-form__elegir:hover { background: var(--brown-mid); }
 .plato-form__quitar-img { align-self: flex-start; margin-top: 0.3rem; background: none; border: 0; padding: 4px 0; color: var(--danger); font: inherit; font-size: 0.82rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .plato-form__checks { display: flex; flex-direction: column; gap: 0.55rem; }
@@ -147,3 +147,13 @@
 /* Oculto: el fondo del ícono de categoría también va en gris (el degradado crema le ganaba al gris) */
 .adm-card.inactive .adm-card-img .sc-img-ph { background: #D4D1CD; color: #6B655F; }
 .adm-card.inactive .adm-card-img .sc-img-ph svg { color: #6B655F; }
+
+/* Menú del Día: botones Cancelar / Guardar menú */
+.md-acciones { display: flex; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.md-acciones > button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 12px; font: inherit; font-size: 0.98rem; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s; white-space: nowrap; }
+.md-acciones__cancelar { background: #fff; border: 1.5px solid var(--border-strong); color: var(--text-2); }
+.md-acciones__cancelar:hover { background: var(--cream-dk); border-color: var(--brown-mid, #6B3015); }
+.md-acciones__guardar { background: linear-gradient(135deg, #B04E1A, #8E3A14); border: 0; color: #fff; box-shadow: 0 3px 12px rgba(169, 72, 26, 0.3); }
+.md-acciones__guardar:hover:not(:disabled) { box-shadow: 0 5px 18px rgba(169, 72, 26, 0.42); }
+.md-acciones__guardar:disabled { opacity: 0.6; cursor: not-allowed; }
+.md-acciones > button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }

@@ -182,6 +182,10 @@
 .auth-tab.active { background: var(--surface); color: var(--primary); border-bottom-color: var(--cinnamon); }
 .acceso-tabs { margin: 0 0 20px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
 .acceso-tabs .auth-tab { display: grid; place-items: center; text-decoration: none; }
+/* Pestaña activa rellena con el canela de «Mi Orden» (misma marca que el botón del carrito) */
+.acceso-tabs .auth-tab.active { background: var(--primary); color: #fff; border-bottom-color: var(--primary-hover); box-shadow: 0 2px 8px rgba(200, 86, 26, 0.3); }
+.acceso-tabs .auth-tab:not(.active):hover { background: #EEDCC4; color: var(--brown-dark); }
+.acceso-tabs .auth-tab.active:focus-visible { outline: 3px solid var(--brown-dark); outline-offset: -3px; }
 .acceso-form .field > label { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B3A1F; }
 .acceso-form .input { background: var(--cream); }
 .acceso-form .input:focus { background: var(--surface); }
@@ -350,6 +354,8 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .header-search input:focus { outline: none; border-color: rgba(212, 149, 106, 0.8); background: rgba(255, 255, 255, 0.15); box-shadow: 0 0 0 3px rgba(212, 149, 106, 0.25); }
 .header-search + .header-actions { margin-left: 0; }
 @media (max-width: 1180px) { .header-search { display: none; } .header-search + .header-actions { margin-left: auto; } }
+/* Un solo buscador: en escritorio el del header; el de la carta solo cuando el del header se oculta (≤ 1180 px) */
+@media (min-width: 1181px) { .carta-search { display: none; } }
 
 /* Accesos del personal (Caja / Mesero / Cocina / Admin) según scope */
 .staff-links { display: flex; gap: 4px; }
@@ -361,6 +367,11 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .staff-link:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
 .staff-link.active { border-color: var(--cinnamon-lt); color: #fff; background: rgba(224, 123, 58, 0.22); }
 @media (max-width: 1024px) { .staff-links { display: none; } }
+/* Menú de la cuenta: sin repetir los accesos del header en escritorio, nombre legible y una sola línea divisoria */
+@media (min-width: 1025px) { .dropdown-menu .dropdown-staff { display: none; } }
+.site-header .dropdown-menu { color: var(--text); }
+.dropdown-head strong { color: var(--brown-dark); font-size: 1rem; }
+.dropdown-menu hr + hr { display: none; }
 
 /* Botón «Mi Orden» (carrito) */
 .cart-btn {

@@ -13,6 +13,7 @@ import CategoriaModal from './negocio/CategoriaModal';
 import PlatoModal from './negocio/PlatoModal';
 import { SIN_CATEGORIA, agruparPorCategoria, colorDeCategoria, esNuevo, estaAgotado, estaOculto, ordenarCategorias, sinAcentos, stockBajo } from './negocio/comun';
 import './negocio/negocio.css';
+import { ResumenModulo } from './kit';
 
 const FILTROS = [
   { value: 'todos', label: 'Todos' },
@@ -195,11 +196,9 @@ export default function ProductosAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>
-            {platos
+          <ResumenModulo texto={platos
               ? `${lista.length} platos · ${nombresCat.filter((n) => n !== SIN_CATEGORIA).length} categorías · ${cuenta.ocultos} ocultos · ${cuenta.agotados} agotados`
-              : 'Cargando…'}
-          </p>
+              : 'Cargando…'} />
         </div>
         <div className="row">
           <button type="button" className="btn" onClick={() => setCatOpen(true)}><Tag size={18} aria-hidden="true" /> Nueva categoría</button>

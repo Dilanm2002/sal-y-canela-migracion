@@ -78,6 +78,8 @@
 /* Cierre de caja */
 .cierre-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 900px) { .cierre-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+/* Cierre a ciegas (cajero): solo el formulario, centrado y de ancho cómodo */
+.cierre-grid--ciego { grid-template-columns: minmax(0, 640px) !important; }
 .cierre-resumen { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; font-variant-numeric: tabular-nums; }
 .cierre-resumen dt { color: var(--text-2); }
 .cierre-resumen dd { margin: 0; font-weight: 700; text-align: right; }

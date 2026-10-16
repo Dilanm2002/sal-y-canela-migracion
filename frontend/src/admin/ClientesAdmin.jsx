@@ -13,6 +13,7 @@ import { fmtMoney, initials, num } from '../utils/format';
 import { SCOPES } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import { Kpi, SkeletonBloque, Tabla, fmtFechaTs, nombreCompleto, normalizar } from './personas/comunes';
+import { ResumenModulo } from './kit';
 
 const ESTADOS = [
   { value: 'todos', label: 'Todos' },
@@ -75,7 +76,7 @@ export default function ClientesAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>Cuentas registradas en el sitio, con sus pedidos y lo que han gastado.</p>
+          <ResumenModulo texto="Cuentas registradas en el sitio, con sus pedidos y lo que han gastado." />
         </div>
       </div>
 

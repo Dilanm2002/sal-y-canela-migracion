@@ -7,6 +7,7 @@ import { bearer, createTestApp, db, describeDb, escucharWs, fechaEc, http, idem,
 describeDb('Caja y gastos (E2E)', () => {
   let app: NestExpressApplication;
   let cajero: string;
+  let admin: string;
   let mesero: string;
   const categorias: string[] = [];
   const gastos: string[] = [];
@@ -16,6 +17,7 @@ describeDb('Caja y gastos (E2E)', () => {
   beforeAll(async () => {
     app = await createTestApp();
     cajero = (await usuarioConToken(app, [Rol.CAJERO])).token;
+    admin = (await usuarioConToken(app, [Rol.ADMINISTRADOR])).token;
     mesero = (await usuarioConToken(app, [Rol.MESERO])).token;
     // Busca un día de 2020 sin cierre para no pisar datos reales copiados de producción
     for (let d = 1; d <= 28; d++) {
@@ -107,8 +109,12 @@ describeDb('Caja y gastos (E2E)', () => {
     expect(no.body.detail).toBe('Solo se pueden eliminar gastos de hoy.');
   });
 
-  it('GET /cash/summary devuelve ventas y gastos del día con la forma de §17.2', async () => {
-    const r = await http(app).get(`/cash/summary?fecha=${fechaEc()}`).set(bearer(cajero));
+  it('GET /cash/summary: el administrador ve ventas y gastos; el cajero solo los gastos (no las ventas del negocio)', async () => {
+    const delCajero = await http(app).get(`/cash/summary?fecha=${fechaEc()}`).set(bearer(cajero));
+    expect(delCajero.status).toBe(200);
+    expect(delCajero.body.ventas).toBeUndefined();
+    expect(delCajero.body.gastos).toMatchObject({ efectivo: expect.anything() });
+    const r = await http(app).get(`/cash/summary?fecha=${fechaEc()}`).set(bearer(admin));
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       fecha: fechaEc(),
@@ -134,7 +140,12 @@ describeDb('Caja y gastos (E2E)', () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ cierre_fecha: expect.any(String), cerrado_por_nombre: 'QA Prueba' });
     expect(Number(r.body.cierre_efectivo_contado)).toBe(25.5);
-    expect(Number(r.body.cierre_diferencia)).toBeCloseTo(25.5 - Number(r.body.cierre_efectivo_esperado), 2);
+    // Cierre a ciegas: el cajero no recibe ventas, esperado ni diferencia; el administrador sí
+    expect(r.body.cierre_efectivo_esperado).toBeUndefined();
+    expect(r.body.cierre_diferencia).toBeUndefined();
+    expect(r.body.cierre_efectivo_ventas).toBeUndefined();
+    const delAdmin = await http(app).get(`/cash/close?fecha=${fechaCierre}`).set(bearer(admin));
+    expect(Number(delAdmin.body.cierre_diferencia)).toBeCloseTo(25.5 - Number(delAdmin.body.cierre_efectivo_esperado), 2);
 
     const otra = await http(app).post('/cash/close').set(bearer(cajero)).set(clave).send(cuerpo);
     expect(otra.status).toBe(200);

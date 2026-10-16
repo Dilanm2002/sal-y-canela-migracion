@@ -21,11 +21,12 @@ export class LoginDto {
 }
 
 export class RegisterDto {
-  @ApiProperty({ example: 'juan123' })
-  @Transform(trim) @IsString({ message: 'usuario es obligatorio' })
+  /** Opcional: el cliente entra con su correo. Si no se envía, se genera uno interno a partir del correo. */
+  @ApiPropertyOptional({ example: 'juan123' })
+  @IsOptional() @Transform(vacioAUndefined) @Transform(trim) @IsString({ message: 'usuario debe ser texto' })
   @Length(3, 50, { message: 'usuario debe tener entre 3 y 50 caracteres' })
   @Matches(/^[^@]+$/, { message: 'usuario no puede contener @ (para el correo usa el campo email)' })
-  usuario: string;
+  usuario?: string;
 
   @ApiProperty({ example: 'Juan' })
   @Transform(trim) @IsString({ message: 'nombre es obligatorio' })

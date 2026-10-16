@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { AtSign, Check, Eye, EyeOff, Lock, Mail, Phone, User, X } from 'lucide-react';
+import { Check, Eye, EyeOff, Lock, Mail, Phone, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Alert, Field, RequiredLegend, Spinner } from './ui';
 import {
-  correo, LIMITES, limpiar, mascaraCorreo, mascaraUsuario, nombrePersona, password, PASSWORD_MIN, requisitosPassword, soloDigitos, soloNombre, telefono, usuario,
+  correo, LIMITES, limpiar, mascaraCorreo, nombrePersona, password, PASSWORD_MIN, requisitosPassword, soloDigitos, soloNombre, telefono,
 } from '../utils/validation';
 
 /**
  * Formularios de acceso (estructura de DescubreEC, contrato de Sal y Canela, 02 §20.4):
  * - Login con «Usuario o correo» + contraseña → POST /auth/login { usuario, password }.
- * - Registro: usuario, nombres, apellidos (opcional), correo, teléfono y contraseña con la política de
+ * - Registro del cliente SIN usuario (entra con su correo; el backend genera uno interno): nombres,
+ *   apellidos (opcional), correo, teléfono y contraseña con la política de
  *   DescubreEC (8+ caracteres, letras y números) y su lista de requisitos marcándose en vivo.
  *   En dos columnas y con los formatos como placeholder, para que quepa en una sola vista.
  * Sin Google ni cuentas de prueba: es el sistema real del restaurante.
@@ -40,7 +41,7 @@ export function LoginForm({ onSuccess }) {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!form.usuario.trim()) errs.usuario = 'Ingresa tu usuario o tu correo';
+    if (!form.usuario.trim()) errs.usuario = 'Ingresa tu correo (o tu usuario si eres del personal)';
     if (!form.password) errs.password = 'Ingresa tu contraseña';
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -61,7 +62,7 @@ export function LoginForm({ onSuccess }) {
     <form onSubmit={submit} className="stack" noValidate>
       <RequiredLegend />
       {error && <Alert tone="danger">{error}</Alert>}
-      <Field label="Usuario o correo" required error={errors.usuario}>
+      <Field label="Correo o usuario" required error={errors.usuario}>
         {(p) => (
           <div className="input-icon">
             <User size={18} aria-hidden="true" />
@@ -82,14 +83,13 @@ export function LoginForm({ onSuccess }) {
 export function RegisterForm({ onSuccess }) {
   const { register } = useAuth();
   const toast = useToast();
-  const [form, setForm] = useState({ usuario: '', nombre: '', apellido: '', email: '', telefono: '', password: '', terms: false });
+  const [form, setForm] = useState({ nombre: '', apellido: '', email: '', telefono: '', password: '', terms: false });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
 
   // Validación de cada campo: al salir de él y, si ya mostró un error, mientras se corrige
   const validar = (k, f) => ({
-    usuario: () => usuario(f.usuario),
     nombre: () => nombrePersona(f.nombre, { que: 'Tus nombres' }),
     apellido: () => nombrePersona(f.apellido, { que: 'Tus apellidos', requerido: false }),
     email: () => correo(f.email),
@@ -105,7 +105,7 @@ export function RegisterForm({ onSuccess }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    const errs = limpiar(Object.fromEntries(['usuario', 'nombre', 'apellido', 'email', 'telefono', 'password'].map((k) => [k, validar(k, form)])));
+    const errs = limpiar(Object.fromEntries(['nombre', 'apellido', 'email', 'telefono', 'password'].map((k) => [k, validar(k, form)])));
     if (!form.terms) errs.terms = 'Debes aceptar la política de privacidad para continuar';
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -113,7 +113,6 @@ export function RegisterForm({ onSuccess }) {
     setError(null);
     try {
       const u = await register({
-        usuario: form.usuario.trim(),
         nombre: form.nombre.trim(),
         apellido: form.apellido.trim() || undefined,
         email: form.email.trim(),
@@ -133,13 +132,6 @@ export function RegisterForm({ onSuccess }) {
   return (
     <form onSubmit={submit} className="stack registro-form" noValidate>
       {error && <Alert tone="danger">{error}</Alert>}
-      <Field label="Usuario" required error={errors.usuario}>
-        {(p) => (
-          <div className="input-icon"><AtSign size={18} aria-hidden="true" />
-            <input {...p} className="input" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={LIMITES.usuario} value={form.usuario} onChange={cambiar('usuario', mascaraUsuario)} onBlur={alSalir('usuario')} placeholder="maria.lopez" title="3 a 30 caracteres: letras, números, punto, guion o guion bajo" />
-          </div>
-        )}
-      </Field>
       <div className="form-grid">
         <Field label="Nombres" required error={errors.nombre}>
           {(p) => (

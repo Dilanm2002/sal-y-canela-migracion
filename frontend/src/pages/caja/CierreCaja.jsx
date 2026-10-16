@@ -33,8 +33,10 @@ const conSigno = (n) => (Math.abs(n) < 0.005 ? dinero(0) : `${n > 0 ? '+' : '-'}
  * Cierre de caja del día (05 §7.5): efectivo esperado = fondo + ventas en efectivo − gastos pagados
  * desde la caja. Si ya existe el cierre de hoy muestra la vista «Cerrado» con «Editar cierre».
  * `resumen` viene de GET /cash/summary (lo comparte con los KPIs de Caja y se recarga en vivo).
+ * `verCuadre` (solo administrador): con false es un cierre «a ciegas»: el cajero registra el fondo y
+ * el efectivo contado sin ver ventas, efectivo esperado ni diferencia (la API tampoco se los envía).
  */
-export default function CierreCaja({ fecha, resumen, onCerrado }) {
+export default function CierreCaja({ fecha, resumen, onCerrado, verCuadre = false }) {
   const toast = useToast();
   const confirm = useConfirm();
   const cierreQ = useAsync(() => Caja.cierre(fecha), [fecha]);
@@ -92,11 +94,13 @@ export default function CierreCaja({ fecha, resumen, onCerrado }) {
 
     const ok = await confirm({
       title: cierre ? '¿Actualizar el cierre de caja?' : '¿Cerrar la caja de hoy?',
-      message: (
+      message: verCuadre ? (
         <>
           Efectivo esperado <strong>{dinero(esperado)}</strong>, contado <strong>{dinero(contado)}</strong>.{' '}
           Diferencia: <strong className={Math.abs(diferencia) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(diferencia)}</strong>.
         </>
+      ) : (
+        <>Se registrará un fondo inicial de <strong>{dinero(fondo)}</strong> y un efectivo contado de <strong>{dinero(contado)}</strong>. El administrador revisa el cuadre.</>
       ),
       confirmText: cierre ? 'Actualizar cierre' : 'Cerrar caja',
     });
@@ -137,17 +141,17 @@ export default function CierreCaja({ fecha, resumen, onCerrado }) {
         </div>
         <dl className="cierre-resumen">
           <dt>Fondo inicial</dt><dd>{dinero(cierre.cierre_fondo_inicial)}</dd>
-          <dt>Ventas en efectivo</dt><dd>{dinero(cierre.cierre_efectivo_ventas)}</dd>
+          {verCuadre && <><dt>Ventas en efectivo</dt><dd>{dinero(cierre.cierre_efectivo_ventas)}</dd></>}
           {num(cierre.cierre_gastos_caja) > 0 && (<><dt>Gastos pagados desde la caja</dt><dd>-{dinero(cierre.cierre_gastos_caja)}</dd></>)}
-          <dt className="total">Efectivo esperado</dt><dd className="total">{dinero(cierre.cierre_efectivo_esperado)}</dd>
+          {verCuadre && <><dt className="total">Efectivo esperado</dt><dd className="total">{dinero(cierre.cierre_efectivo_esperado)}</dd></>}
           <dt>Efectivo contado</dt><dd>{dinero(cierre.cierre_efectivo_contado)}</dd>
-          <dt>Diferencia</dt><dd className={Math.abs(dif) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(dif)}</dd>
+          {verCuadre && <><dt>Diferencia</dt><dd className={Math.abs(dif) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(dif)}</dd></>}
         </dl>
         <p className="muted small" style={{ marginTop: 12 }}>
           Cerrado por {cierre.cerrado_por_nombre ?? '—'}{hora ? ` a las ${fmtHora(hora)}` : ''}
           {cierre.cierre_notas ? ` — "${cierre.cierre_notas}"` : ''}
         </p>
-        {(round2(cierre.cierre_efectivo_ventas) !== efectivoVentas || round2(cierre.cierre_gastos_caja) !== gastosCaja) && resumen && (
+        {verCuadre && (round2(cierre.cierre_efectivo_ventas) !== efectivoVentas || round2(cierre.cierre_gastos_caja) !== gastosCaja) && resumen && (
           <Alert tone="warning" title="Hubo movimientos después del cierre">
             Las ventas o los gastos en efectivo cambiaron. Edita el cierre para recalcularlo.
           </Alert>
@@ -161,7 +165,7 @@ export default function CierreCaja({ fecha, resumen, onCerrado }) {
 
   // ── Formulario ──
   return (
-    <div className="cierre-grid">
+    <div className={verCuadre ? 'cierre-grid' : 'cierre-grid cierre-grid--ciego'}>
       <section className="card card-pad" aria-labelledby="titulo-cierre-form">
         <h2 id="titulo-cierre-form" className="panel-title">
           <Wallet size={18} aria-hidden="true" /> {cierre ? 'Editar cierre de caja' : 'Cierre de caja'}
@@ -211,6 +215,7 @@ export default function CierreCaja({ fecha, resumen, onCerrado }) {
         </form>
       </section>
 
+      {verCuadre && (
       <section className="card card-pad" aria-labelledby="titulo-cuadre" aria-live="polite">
         <h2 id="titulo-cuadre" className="panel-title">Cuadre en vivo</h2>
         {!resumen ? (
@@ -233,6 +238,7 @@ export default function CierreCaja({ fecha, resumen, onCerrado }) {
           </>
         )}
       </section>
+      )}
     </div>
   );
 }

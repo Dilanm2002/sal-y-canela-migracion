@@ -5,14 +5,14 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, DollarSign, Download, Hash, LayoutGrid, Package, Search, Soup, UtensilsCrossed,
+  ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, Download, Search,
 } from 'lucide-react';
 import { Reportes } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { Field } from '../components/ui';
-import { num, rangoMes, todayEc } from '../utils/format';
+import { num, todayEc } from '../utils/format';
 import { useAngosto } from './analisis/comun';
-import { Kpi } from './kit';
+import { ResumenModulo } from './kit';
 import './analisis/analisis.css';
 
 const ORDENES = [
@@ -73,7 +73,8 @@ function Tipo({ tipo }) {
 export default function ConsultasAdmin() {
   const toast = useToast();
   const angosto = useAngosto(767);
-  const [desde, setDesde] = useState(() => rangoMes(todayEc())[0]);
+  // Por defecto, el día de hoy (como el estático); ver un rango más amplio es decisión del usuario
+  const [desde, setDesde] = useState(() => todayEc());
   const [hasta, setHasta] = useState(() => todayEc());
   const [crudo, setCrudo] = useState([]);
   const [consultado, setConsultado] = useState({ desde: '', hasta: '' });
@@ -149,6 +150,25 @@ export default function ConsultasAdmin() {
     };
   }, [filasFiltradas, agrupar]);
 
+  const porCat = agrupar === 'categoria';
+
+  // Desglose por categoría para el resumen (respeta el filtro de texto, como los totales)
+  const porCategoria = useMemo(() => {
+    const q = filtro.trim().toLowerCase();
+    const cats = {};
+    for (const r of crudo) {
+      if (q && !`${r.producto} ${r.tipo || ''} ${porCat ? r.categoria : ''}`.toLowerCase().includes(q)) continue;
+      const c = (cats[r.categoria] ??= { nombre: r.categoria, valor: 0, almuerzos: 0, segundos: 0, prod: {} });
+      c.valor += r.valor;
+      if (r.tipo === 'Almuerzo') c.almuerzos += r.cantidad;
+      if (r.tipo === 'Segundo') c.segundos += r.cantidad;
+      c.prod[r.producto] = (c.prod[r.producto] ?? 0) + r.cantidad;
+    }
+    return Object.values(cats)
+      .map((c) => ({ ...c, productos: Object.entries(c.prod).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')) }))
+      .sort((a, b) => b.valor - a.valor);
+  }, [crudo, filtro, porCat]);
+
   const exportar = async () => {
     if (!filasFiltradas.length) { toast('No hay datos para exportar', 'warning'); return; }
     setExportando(true);
@@ -162,7 +182,6 @@ export default function ConsultasAdmin() {
     }
   };
 
-  const porCat = agrupar === 'categoria';
   const colNombre = porCat ? 'Categoría' : 'Producto';
 
   const th = (col, children, className = '') => {
@@ -185,7 +204,7 @@ export default function ConsultasAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p aria-live="polite">{resumen}</p>
+          <ResumenModulo texto={resumen} vivo />
         </div>
       </div>
 
@@ -230,17 +249,42 @@ export default function ConsultasAdmin() {
         </div>
       </form>
 
+      {/* Resumen como en producción: tarjeta «Total vendido» + desglose por categoría (valor, % y productos) */}
       {!cargando && !error && (
-        <div className="adm-kpi-grid an-kpi-grid" aria-live="polite">
-          <Kpi icon={porCat ? LayoutGrid : Package} tone="brand" value={totales.items} label={porCat ? 'Categorías' : 'Productos'} />
-          <Kpi icon={Hash} tone="info" value={totales.cantidad} label="Unidades vendidas" />
-          {(totales.almuerzos > 0 || totales.segundos > 0) && (
-            <>
-              <Kpi icon={Soup} tone="cin" value={totales.almuerzos} label="Almuerzos completos" />
-              <Kpi icon={UtensilsCrossed} tone="warn" value={totales.segundos} label="Segundos" />
-            </>
+        <div className="consultas-resumen" aria-live="polite">
+          <div className="consultas-hero">
+            <div className="consultas-hero__lbl">Total vendido</div>
+            <div className="consultas-hero__val">{d2(totales.valor)}</div>
+            <div className="consultas-hero__meta">
+              <span><strong>{totales.cantidad}</strong> {totales.cantidad === 1 ? 'unidad' : 'unidades'}</span>
+              <span><strong>{totales.items}</strong> {porCat ? (totales.items === 1 ? 'categoría' : 'categorías') : (totales.items === 1 ? 'producto' : 'productos')}</span>
+            </div>
+          </div>
+          {porCategoria.length > 0 && (
+            <div className="consultas-cats">
+              <div className="consultas-cats__titulo">Por categoría</div>
+              {porCategoria.map((c) => {
+                const pct = totales.valor > 0 ? Math.round((c.valor / totales.valor) * 100) : 0;
+                return (
+                  <div key={c.nombre} className="consultas-cat">
+                    <div className="consultas-cat__fila">
+                      <span className="consultas-cat__nombre">{c.nombre}</span>
+                      <span className="consultas-cat__valor">{d2(c.valor)}</span>
+                    </div>
+                    <div className="consultas-cat__barra" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
+                    <div className="consultas-cat__fila consultas-cat__sub">
+                      <span>
+                        {c.almuerzos || c.segundos
+                          ? `${plural(c.almuerzos, 'completo', 'completos')} · ${plural(c.segundos, 'segundo', 'segundos')}`
+                          : c.productos.map(([n, cant], i) => <Fragment key={n}>{i > 0 && ' · '}<strong>{cant}</strong>{'\u00a0'}{n}</Fragment>)}
+                      </span>
+                      <span>{pct}%</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
-          <Kpi icon={DollarSign} tone="cin" value={d2(totales.valor)} label="Total vendido" valueClass="text-cin" />
         </div>
       )}
 

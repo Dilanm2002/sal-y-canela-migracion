@@ -9,6 +9,7 @@ import { LIMITES } from '../utils/validation';
 import RecetaModal from './negocio/RecetaModal';
 import { sinAcentos } from './negocio/comun';
 import './negocio/negocio.css';
+import { ResumenModulo } from './kit';
 
 const porOrden = (k) => (a, b) => (a[k] ?? 0) - (b[k] ?? 0);
 const contarIngredientes = (r) => (r.secciones ?? []).reduce((n, s) => n + (s.ingredientes?.length ?? 0), 0);
@@ -116,7 +117,7 @@ export default function RecetasAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>{data ? `${plural(recetas.length, 'receta', 'recetas')} del restaurante` : 'Cargando…'}</p>
+          <ResumenModulo texto={data ? `${plural(recetas.length, 'receta', 'recetas')} del restaurante` : 'Cargando…'} />
         </div>
         {puedeGestionar && (
           <button type="button" className="btn btn-primary" onClick={() => setModal('nueva')}><Plus size={18} aria-hidden="true" /> Nueva receta</button>

@@ -2079,7 +2079,6 @@ components:
           description: Al menos 8 caracteres, con al menos una letra y un número.
           example: clave2026
       required:
-        - usuario
         - nombre
         - email
         - telefono

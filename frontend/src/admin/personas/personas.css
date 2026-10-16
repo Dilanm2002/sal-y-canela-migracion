@@ -50,7 +50,10 @@
 /* Inactivo: gris oscuro con letra blanca (≥ 4.5:1 sin importar el color del rol) */
 .pa-persona .avatar.off { background: #6E5643; color: #fff; }
 .pa-persona-sub { display: block; font-size: 0.78rem; color: var(--muted); }
-.table tr.pa-inactivo td { color: var(--muted); }
+/* Empleado/cliente inactivo: toda la fila en gris (como los platos ocultos), legible */
+.table tr.pa-inactivo td { background: #ECEAE7 !important; color: #57524C; }
+.table tr.pa-inactivo .pa-persona strong { color: #4E4943; }
+.table tr.pa-inactivo .badge, .table tr.pa-inactivo [class*='rol-chip'] { filter: grayscale(1); }
 .table tr.pa-inactivo .pa-persona strong { text-decoration: none; }
 
 .rol-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 0.74rem; font-weight: 700; margin: 2px 4px 2px 0; white-space: nowrap; }
@@ -174,3 +177,13 @@
 .nom-card__pagar:hover { background: var(--primary-hover); }
 .nom-card__nada { margin: 0; padding: 12px 18px; border-top: 1px solid var(--border); text-align: center; font-size: 0.85rem; color: var(--text-muted); }
 .link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Botones de movimiento de RR. HH. con color propio (descuento rojo · adelanto ámbar · saldo a favor verde) */
+.nom-mov.mov-descuento, .nom-mov.mov-adelanto, .nom-mov.mov-saldo { border: 0; color: #fff; box-shadow: 0 2px 8px rgba(59, 26, 8, 0.15); }
+.nom-mov.mov-descuento { background: #B42318; }
+.nom-mov.mov-descuento:hover { background: #8F1C13; }
+.nom-mov.mov-adelanto { background: #8A5F06; }
+.nom-mov.mov-adelanto:hover { background: #6E4B04; }
+.nom-mov.mov-saldo { background: #2E7A5B; }
+.nom-mov.mov-saldo:hover { background: #235F46; }
+.nom-mov:focus-visible { outline: 3px solid var(--brown-dark); outline-offset: 2px; }

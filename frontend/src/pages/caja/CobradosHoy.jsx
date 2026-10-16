@@ -24,7 +24,7 @@ function MetodoPill({ pagos }) {
  * Venta y «Enviar» por correo. Recibe la consulta de GET /pedidos/cobrados?fecha= desde Caja
  * (hoy por defecto; con ‹ › se revisan días anteriores).
  */
-export default function CobradosHoy({ query, fecha, esHoy = true }) {
+export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = false }) {
   const toast = useToast();
   const [correoDe, setCorreoDe] = useState(null);
   const { data, loading, error, reload } = query;
@@ -59,7 +59,8 @@ export default function CobradosHoy({ query, fecha, esHoy = true }) {
     <section aria-labelledby="titulo-cobrados">
       <div className="row-between" style={{ marginBottom: 10 }}>
         <h2 id="titulo-cobrados" className="panel-title" style={{ margin: 0 }}>{esHoy ? 'Cobrados hoy' : `Cobrados · ${fmtDateLong(fecha)}`}</h2>
-        <span className="muted small">{lista.length} {lista.length === 1 ? 'cobro' : 'cobros'} · <strong>{dinero(total)}</strong></span>
+        {/* La suma del día solo la ve el administrador */}
+        <span className="muted small">{lista.length} {lista.length === 1 ? 'cobro' : 'cobros'}{verTotal && <> · <strong>{dinero(total)}</strong></>}</span>
       </div>
 
       <div className="staff-solo-desktop">

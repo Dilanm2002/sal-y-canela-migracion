@@ -95,6 +95,10 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect({ s: menu.status, b: menu.body }).toMatchObject({ s: 200 });
     expect((await http(app).get('/platos?todos=true')).status).toBe(403);
     expect((await http(app).get('/mesas/ocupadas')).status).toBe(401);
+    // El cliente también las consulta (para no elegir una ocupada al pedir): solo números de mesa
+    const deCliente = await http(app).get('/mesas/ocupadas').set(bearer(cliente.token));
+    expect(deCliente.status).toBe(200);
+    expect(Array.isArray(deCliente.body) && deCliente.body.every((n: unknown) => typeof n === 'number')).toBe(true);
   });
 
   it('admin crea un plato de Almuerzos con sopa, opciones y stock inicial (POST /platos)', async () => {

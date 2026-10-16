@@ -75,7 +75,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
           <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
         </div>
         <Segmented options={FILTRO_SALDO} value={filtro} onChange={setFiltro} label="Filtrar por estado" />
-        <button type="button" className="btn btn-primary pa-toolbar-end" onClick={() => setModal(true)}>
+        <button type="button" className={`nom-mov mov-${tipo} pa-toolbar-end`} onClick={() => setModal(true)}>
           <Plus size={18} aria-hidden="true" /> {cfg.boton}
         </button>
       </div>
@@ -164,7 +164,7 @@ export function TabDescuentos({ empleados, nombreDe }) {
           <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
         </div>
         <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
-        <button type="button" className="btn btn-primary pa-toolbar-end" onClick={() => setModal(true)}>
+        <button type="button" className="nom-mov mov-descuento pa-toolbar-end" onClick={() => setModal(true)}>
           <MinusCircle size={18} aria-hidden="true" /> Registrar descuento
         </button>
       </div>

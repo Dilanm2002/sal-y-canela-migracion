@@ -1,12 +1,15 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { calcularPrecioConExclusiones, lineIdDe, lineKey } from '../utils/reglas-pedido';
+import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
 const CartCtx = createContext(null);
 
 /**
- * Carrito «Mi Orden». Persiste en localStorage (regla del estático, 05 §2.2: el cliente no pierde
- * su orden al cerrar la pestaña): claves salycanela_orden + salycanela_last_updated.
+ * Carrito «Mi Orden». Se guarda en sessionStorage, igual que la sesión: cada pestaña tiene su propia
+ * orden (una pestaña nueva —otro cliente, otro mesero— empieza vacía) y sobrevive a recargar la página.
+ * Se vacía al cerrar sesión o al entrar con otra cuenta; si un invitado inicia sesión, conserva su orden.
+ * Claves salycanela_orden + salycanela_last_updated.
  *
  * item: { lineId, id: plat_id, nombre, categoria, precioBase, precio, imagen, cantidad,
  *         exclusiones: [{ id, nombre }], paraLlevar, opcionesElegidas: [{ grupoId, grupoNombre, opcionId, opcionNombre }] }
@@ -14,9 +17,12 @@ const CartCtx = createContext(null);
 const KEY = 'salycanela_orden';
 const KEY_UPDATED = 'salycanela_last_updated';
 
+// Versiones anteriores la guardaban en localStorage (compartida entre pestañas): se descarta
+try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_UPDATED); } catch { /* sin almacenamiento */ }
+
 const leer = () => {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    const v = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
     return Array.isArray(v) ? v.filter((i) => i && i.id && i.cantidad > 0) : [];
   } catch {
     return [];
@@ -24,8 +30,8 @@ const leer = () => {
 };
 const guardar = (items) => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(items));
-    localStorage.setItem(KEY_UPDATED, new Date().toISOString());
+    sessionStorage.setItem(KEY, JSON.stringify(items));
+    sessionStorage.setItem(KEY_UPDATED, new Date().toISOString());
   } catch { /* sin almacenamiento (modo privado) */ }
 };
 
@@ -53,7 +59,7 @@ export const itemsParaPedido = (items) =>
 
 const leerActualizado = () => {
   try {
-    const v = localStorage.getItem(KEY_UPDATED);
+    const v = sessionStorage.getItem(KEY_UPDATED);
     return v ? new Date(v) : null;
   } catch {
     return null;
@@ -136,6 +142,16 @@ export function CartProvider({ children }) {
   }, [setItems]);
 
   const vaciar = useCallback(() => setItems([]), [setItems]);
+
+  // La orden es de quien la armó: al cerrar sesión o cambiar de cuenta se vacía.
+  // (Invitado → inicia sesión: se conserva, para que pueda enviar lo que eligió.)
+  const { user } = useAuth();
+  const usuarioAnterior = useRef(user?.id ?? null);
+  useEffect(() => {
+    const actual = user?.id ?? null;
+    if (usuarioAnterior.current && usuarioAnterior.current !== actual) setItems([]);
+    usuarioAnterior.current = actual;
+  }, [user?.id, setItems]);
 
   const value = useMemo(() => ({
     items,

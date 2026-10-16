@@ -59,6 +59,7 @@ const puedeDividir = (p) => (p.items?.length ?? 0) > 1 || num(p.items?.[0]?.cant
 export default function Caja() {
   usePageTitle('Caja');
   const { hasScope } = useAuth();
+  const verVentas = hasScope(SCOPES.ADMIN);
   const toast = useToast();
   const { conectado } = useRealtime();
   const hoy = todayEc();
@@ -178,7 +179,7 @@ export default function Caja() {
       <div className="staff-head">
         <div>
           <h1>Caja</h1>
-          <p>Cobra los pedidos, revisa lo vendido hoy y cierra la caja.</p>
+          <p>{verVentas ? 'Cobra los pedidos, revisa lo vendido hoy y cierra la caja.' : 'Cobra los pedidos, registra los gastos y cierra la caja.'}</p>
         </div>
         <div className="staff-head-actions">
           <span className={`live-dot ${conectado ? 'on' : ''}`}>{conectado ? 'En vivo' : 'Actualizando cada 15 s'}</span>
@@ -200,16 +201,21 @@ export default function Caja() {
           <span className="staff-kpi-val money">{dinero(porCobrar)}</span>
           <span className="staff-kpi-lbl">Total por cobrar</span>
         </div>
-        <div className="staff-kpi">
-          <span className="staff-kpi-val money">{r ? dinero(r.ventas?.total) : '—'}</span>
-          <span className="staff-kpi-lbl">Vendido hoy{r ? ` · ${num(r.ventas?.num_facturas)} notas` : ''}</span>
-        </div>
-        <div className="staff-kpi">
-          <span className="staff-kpi-val">{r ? dinero(r.ventas?.efectivo_neto) : '—'}</span>
-          <span className="staff-kpi-lbl">
-            Efectivo{r ? ` · transf. ${dinero(r.ventas?.transferencia)}` : ''}
-          </span>
-        </div>
+        {/* Ventas del día: solo el administrador (el cajero no ve la información de ventas del negocio) */}
+        {verVentas && (
+          <>
+            <div className="staff-kpi">
+              <span className="staff-kpi-val money">{r?.ventas ? dinero(r.ventas.total) : '—'}</span>
+              <span className="staff-kpi-lbl">Vendido hoy{r?.ventas ? ` · ${num(r.ventas.num_facturas)} notas` : ''}</span>
+            </div>
+            <div className="staff-kpi">
+              <span className="staff-kpi-val">{r?.ventas ? dinero(r.ventas.efectivo_neto) : '—'}</span>
+              <span className="staff-kpi-lbl">
+                Efectivo{r?.ventas ? ` · transf. ${dinero(r.ventas.transferencia)}` : ''}
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="tabs staff-tabs" role="group" aria-label="Secciones de caja">
@@ -317,7 +323,7 @@ export default function Caja() {
         </div>
       )}
 
-      {tab === 'cobrados' && <CobradosHoy query={cobrados} fecha={fechaVer} esHoy={esHoyVer} />}
+      {tab === 'cobrados' && <CobradosHoy query={cobrados} fecha={fechaVer} esHoy={esHoyVer} verTotal={verVentas} />}
 
       {tab === 'gastos' && <GastosDelDia fecha={fechaVer} soloLectura={!esHoyVer} query={gastos} onCambio={resumen.reload} />}
 
@@ -325,7 +331,7 @@ export default function Caja() {
         resumen.error && !resumen.data ? (
           <ErrorState error={resumen.error} onRetry={resumen.reload} />
         ) : (
-          <CierreCaja fecha={hoy} resumen={r} onCerrado={resumen.reload} />
+          <CierreCaja fecha={hoy} resumen={r} onCerrado={resumen.reload} verCuadre={verVentas} />
         )
       )}
 

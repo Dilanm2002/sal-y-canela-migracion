@@ -453,8 +453,9 @@
 .modal-sc .modal-foot .btn { min-height: 42px; border-radius: var(--r-sm); font-size: 0.9rem; }
 .modal-sc .modal-foot .btn:not(.btn-primary):not(.btn-danger):not(.btn-cta) { --btn-bg: #fff; --btn-border: var(--border); --btn-ink: var(--text-muted); font-weight: 600; }
 .modal-sc .modal-foot .btn.btn-primary, .modal-sc .modal-foot .btn.btn-cta {
-  --btn-bg: var(--cinnamon); --btn-border: var(--cinnamon); --btn-ink: #fff;
-  background: var(--cinnamon); border-color: var(--cinnamon); color: #fff; box-shadow: none; font-weight: 700;
+  /* --primary (#A9481A, 5.8:1 con blanco); el canela claro del estático no llegaba a 4.5:1 */
+  --btn-bg: var(--primary); --btn-border: var(--primary); --btn-ink: #fff;
+  background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: none; font-weight: 700;
 }
 .modal-sc .modal-foot .btn.btn-primary:hover, .modal-sc .modal-foot .btn.btn-cta:hover { --btn-bg: var(--brown-mid); background: var(--brown-mid); border-color: var(--brown-mid); transform: none; }
 @media (max-width: 520px) {

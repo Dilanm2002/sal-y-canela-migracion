@@ -246,3 +246,29 @@
   .gasto-barra__cat, .gasto-barra__monto, .gasto-barra__met { flex: 1 1 100%; border-left: 0; border-bottom: 1.5px solid var(--border); }
   .gasto-tabla thead th, .gasto-tabla tbody td { padding: 12px 14px; }
 }
+
+/* ── Consultas: resumen como producción (tarjeta «Total vendido» + «Por categoría») ── */
+.consultas-resumen { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; margin: 4px 0 18px; align-items: start; }
+.consultas-hero { position: sticky; top: 12px; }
+.consultas-hero, .consultas-cats { border-radius: 14px; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.06); }
+.consultas-hero { display: flex; flex-direction: column; justify-content: center; padding: 18px 20px; background-color: var(--brown-dark); background-image: linear-gradient(135deg, var(--brown-dark), #5a2a10); color: #fff; }
+.consultas-hero__lbl { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #F4E8D6; }
+.consultas-hero__val { margin: 4px 0 10px; font-size: 2.2rem; font-weight: 900; line-height: 1.1; color: #F5B78C; font-variant-numeric: tabular-nums; }
+.consultas-hero__meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.86rem; color: #F4E8D6; }
+.consultas-hero__meta strong { font-size: 1.02rem; }
+.consultas-cats { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; background: #fff; border: 1.5px solid rgba(0, 0, 0, 0.05); }
+.consultas-cats__titulo { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.consultas-cat { display: flex; flex-direction: column; gap: 4px; }
+.consultas-cat__fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.consultas-cat__nombre { min-width: 0; overflow-wrap: anywhere; font-weight: 700; font-size: 0.92rem; color: var(--brown-dark); }
+.consultas-cat__valor { white-space: nowrap; font-weight: 800; font-size: 0.94rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+.consultas-cat__barra { height: 6px; border-radius: 99px; background: rgba(59, 26, 8, 0.08); overflow: hidden; }
+.consultas-cat__barra span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), #E07B3A); }
+.consultas-cat__sub { align-items: flex-start; font-size: 0.78rem; color: var(--muted); }
+.consultas-cat__sub > span:first-child { min-width: 0; line-height: 1.5; }
+.consultas-cat__sub > span:last-child { flex-shrink: 0; }
+.consultas-cat__sub strong { color: var(--brown-dark); font-weight: 700; }
+@media (max-width: 767px) {
+  .consultas-resumen { grid-template-columns: 1fr; gap: 12px; }
+  .consultas-hero__val { font-size: 1.9rem; }
+}

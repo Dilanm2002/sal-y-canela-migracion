@@ -106,7 +106,8 @@ function UserMenu() {
           <hr aria-hidden="true" />
           <ul className="dropdown-list">
             {accesos.map((a) => (
-              <li key={a.to}><Link to={a.to}><a.icon size={18} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</Link></li>
+              // En escritorio estos accesos ya están en el header (.staff-links): aquí solo se ven cuando el header los oculta
+              <li key={a.to} className="dropdown-staff"><Link to={a.to}><a.icon size={18} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</Link></li>
             ))}
             <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> Mi cuenta y mis pedidos</Link></li>
           </ul>
@@ -257,7 +258,6 @@ export function Footer() {
             <ul>
               <li><Link to="/">Inicio</Link></li>
               <li><Link to="/menu">Carta</Link></li>
-              <li><Link to="/#menu-del-dia">Menú del día</Link></li>
             </ul>
           </div>
           <div>

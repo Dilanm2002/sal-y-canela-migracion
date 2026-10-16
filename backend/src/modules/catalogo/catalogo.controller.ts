@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, Public, Scopes } from '../../common/auth/auth.decorators';
+import { CurrentUser, Public, Scopes, ScopesAny } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AuthUser, SCOPES } from '../../common/auth/scopes';
 import { CachePublico } from '../../common/http/cache-publico';
@@ -69,7 +69,9 @@ export class CatalogoController {
   }
 
   @Get('mesas/ocupadas')
-  @Scopes(SCOPES.PEDIDOS_LEER)
+  // También el cliente (pedidos:crear): para pedir necesita saber qué mesas están ocupadas y no
+  // elegirlas. Solo devuelve números de mesa, sin datos de los pedidos ni de las personas.
+  @ScopesAny(SCOPES.PEDIDOS_LEER, SCOPES.PEDIDOS_CREAR)
   @ApiOperation({ summary: 'Números de mesa con pedidos pendientes' })
   mesasOcupadas() {
     return this.catalogo.mesasOcupadas();

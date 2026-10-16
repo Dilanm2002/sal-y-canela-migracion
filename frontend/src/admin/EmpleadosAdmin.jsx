@@ -14,6 +14,7 @@ import { SCOPES } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import { Kpi, SkeletonBloque, Tabla, nombreCompleto, normalizar } from './personas/comunes';
 import EmpleadoModal, { ROLES_EMPLEADO, rolTexto } from './personas/EmpleadoModal';
+import { ResumenModulo } from './kit';
 
 const ESTADOS = [
   { value: 'todos', label: 'Todos' },
@@ -93,7 +94,7 @@ export default function EmpleadosAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>{todos.length ? `${todos.length} empleados · ${activos} activos` : 'Cuentas del personal, roles y pago por día.'}</p>
+          <ResumenModulo texto={todos.length ? `${todos.length} empleados · ${activos} activos` : 'Cuentas del personal, roles y pago por día.'} />
         </div>
         {puedeGestionar && (
           <button type="button" className="btn btn-primary" onClick={() => setEditar(null)}>

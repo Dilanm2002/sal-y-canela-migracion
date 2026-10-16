@@ -11,6 +11,7 @@ import { LIMITES, soloDigitos } from '../utils/validation';
 import { useAdmin } from './AdminLayout';
 import { SIN_CATEGORIA, colorDeCategoria, estaAgotado, estaOculto, ordenarCategorias, ordenarPlatosDeCategoria, sinAcentos, stockBajo } from './negocio/comun';
 import './negocio/negocio.css';
+import { ResumenModulo } from './kit';
 
 const STOCK_MAX = 9999;
 
@@ -119,11 +120,9 @@ export default function StockAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>
-            {platos
+          <ResumenModulo texto={platos
               ? `${lista.length} platos · ${cuenta.bajo} con stock bajo (≤ ${STOCK_BAJO}) · ${cuenta.agotados} agotados`
-              : 'Cargando…'}
-          </p>
+              : 'Cargando…'} />
         </div>
         <Switch checked={verOcultos} onChange={setVerOcultos} label="Incluir platos ocultos" />
       </div>

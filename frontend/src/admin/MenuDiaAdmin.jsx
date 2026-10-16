@@ -9,6 +9,7 @@ import { fecha as validarFecha } from '../utils/validation';
 import { sinAcentos } from './negocio/comun';
 import { CAMPOS_MENU, valorMenu } from './negocio/menuDia';
 import './negocio/negocio.css';
+import { ResumenModulo } from './kit';
 
 const MAX_CAMPO = 80; // = MaxLength(80) de GuardarMenuDiaDto
 const vacio = { sopa: '', platoFuerte: '', ensalada: '', jugo: '' };
@@ -132,7 +133,7 @@ export default function MenuDiaAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p>Lo que se publica en el inicio y en la pantalla del local. Los días pasados quedan registrados y no se pueden cambiar.</p>
+          <ResumenModulo texto="Lo que se publica en el inicio y en la pantalla del local. Los días pasados quedan registrados y no se pueden cambiar." />
         </div>
         <a className="btn" href="/pantalla-menu" target="_blank" rel="noopener noreferrer">
           <ExternalLink size={17} aria-hidden="true" /> Ver pantalla del local<span className="sr-only"> (se abre en otra pestaña)</span>
@@ -182,11 +183,12 @@ export default function MenuDiaAdmin() {
                 </datalist>
               </div>
             ))}
-            <div className="row" style={{ marginTop: 18 }}>
-              <button className="btn btn-primary" disabled={saving}>{saving ? <Spinner /> : <Save size={17} aria-hidden="true" />} Guardar menú</button>
+            {/* Acciones parejas: Cancelar (con borde) y Guardar (principal) en una fila del mismo alto */}
+            <div className="md-acciones">
               {(editandoFecha || CAMPOS_MENU.some((c) => campos[c.key])) && (
-                <button type="button" className="btn btn-ghost" onClick={limpiarEditor}><X size={17} aria-hidden="true" /> Cancelar</button>
+                <button type="button" className="md-acciones__cancelar" onClick={limpiarEditor}><X size={17} aria-hidden="true" /> Cancelar</button>
               )}
+              <button className="md-acciones__guardar" disabled={saving}>{saving ? <Spinner /> : <Save size={17} aria-hidden="true" />} Guardar menú</button>
             </div>
           </form>
         </section>

@@ -10,7 +10,7 @@ import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { EmptyState, ErrorState, Segmented } from '../components/ui';
 import { ChartCard } from './charts';
-import { Kpi } from './kit';
+import { Kpi, ResumenModulo } from './kit';
 import { addDays, num, parseDate, todayEc } from '../utils/format';
 import {
   clienteDe, diasEntre, etiquetaDia, fechaHoraCorta, formatRangoFechas, horaDe, itemsDe, mesaDe,
@@ -159,7 +159,7 @@ export default function ReportesAdmin() {
     <>
       <div className="adm-module-head">
         <div>
-          <p aria-live="polite">{resumen}</p>
+          <ResumenModulo texto={resumen} vivo />
         </div>
         <div className="row">
           <button type="button" className="btn" onClick={() => { cargar(); setVersion((v) => v + 1); }}>

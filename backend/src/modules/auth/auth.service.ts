@@ -94,20 +94,32 @@ export class AuthService {
     return sql.one<FilaUsuario>(`${SELECT_USUARIO} WHERE usu_id = $1`, [id]);
   }
 
-  async register(dto: RegisterDto, ctx: ContextoSesion) {
-    // El usuario no puede ser el correo de otra cuenta (el DTO ya rechaza '@'; esto cubre mayúsculas)
-    if (await this.db.one('SELECT 1 FROM usuarios WHERE usu_usuario = $1 OR lower(usu_email) = lower($1)', [dto.usuario])) {
-      throw new ConflictException('El nombre de usuario ya existe.');
+  /** Usuario interno para un cliente que se registra solo con su correo: «parte-local_xxxxxx», único. */
+  private async usuarioDesdeCorreo(email: string): Promise<string> {
+    const base = email.split('@')[0].normalize('NFD').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 40) || 'cliente';
+    for (let i = 0; i < 5; i++) {
+      const candidato = `${base}_${randomUUID().slice(0, 6)}`;
+      if (!(await this.db.one('SELECT 1 FROM usuarios WHERE usu_usuario = $1', [candidato]))) return candidato;
     }
+    return `cliente_${randomUUID().slice(0, 12)}`;
+  }
+
+  async register(dto: RegisterDto, ctx: ContextoSesion) {
     if (dto.email && (await this.db.one('SELECT 1 FROM usuarios WHERE lower(usu_email) = lower($1) OR lower(usu_usuario) = lower($1)', [dto.email]))) {
       throw new ConflictException('El correo ya está registrado.');
+    }
+    // Sin usuario (registro del sitio): se genera uno interno; el cliente entra con su correo
+    const usuario = dto.usuario ?? (await this.usuarioDesdeCorreo(dto.email));
+    // El usuario no puede ser el correo de otra cuenta (el DTO ya rechaza '@'; esto cubre mayúsculas)
+    if (dto.usuario && (await this.db.one('SELECT 1 FROM usuarios WHERE usu_usuario = $1 OR lower(usu_email) = lower($1)', [usuario]))) {
+      throw new ConflictException('El nombre de usuario ya existe.');
     }
     const hash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     const usuId = await this.db.tx(async (tx) => {
       const r = await tx.one<{ usu_id: string }>(
         `INSERT INTO usuarios (usu_usuario, usu_nombre, usu_apellido, usu_email, usu_telefono, usu_password)
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING usu_id`,
-        [dto.usuario, dto.nombre, dto.apellido ?? '', dto.email ?? null, dto.telefono ?? null, hash],
+        [usuario, dto.nombre, dto.apellido ?? '', dto.email ?? null, dto.telefono ?? null, hash],
       );
       await tx.exec(SQL_ROL_USUARIO, [r!.usu_id]);
       return r!.usu_id;

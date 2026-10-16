@@ -32,12 +32,11 @@ export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = fal
 /**
  * Drawer «Mi Orden» (04 §6.2 + 02 §20.12): líneas con cantidad, para llevar por línea y total.
  * - Todos los roles eligen Mesa (1..12) o Para llevar, como abrirModalMesa del estático.
- * - Personal (rol ≠ usuario): las mesas ocupadas salen deshabilitadas y se rechazan al enviar
- *   (para sumar platos a una mesa ocupada está Mesero → mesa → PUT /pedidos/:id/items).
- *   El nombre del cliente es obligatorio (caja lo identifica al cobrar).
- * - Cliente con pedido pendiente en una mesa: esa mesa se le autoasigna.
- * - Invitado: exige un nombre para identificar el pedido. Sin sesión de personal no se pueden
- *   consultar las ocupadas (GET /mesas/ocupadas exige pedidos:leer): valida el servidor.
+ * - Para pedir hay que tener cuenta. Personal y clientes ven las mesas ocupadas deshabilitadas
+ *   (GET /mesas/ocupadas) y el servidor las rechaza igual (para sumar platos a una mesa ocupada
+ *   está Mesero → mesa → PUT /pedidos/:id/items).
+ * - Personal: el nombre del cliente es obligatorio (caja lo identifica al cobrar).
+ * - Cliente con pedido pendiente en una mesa: esa mesa se le autoasigna (no cuenta como ocupada para él).
  * Envía POST /pedidos con Idempotency-Key (una por intento de envío; se conserva ante fallos
  * de red, 5xx y 409 IDEMPOTENCY_IN_PROGRESS para no duplicar el pedido).
  */
@@ -58,10 +57,12 @@ export default function CartDrawer() {
   const [sending, setSending] = useState(false);
   const idem = useRef(null);
 
+  // Mesas ocupadas para todos los que pueden pedir (personal y clientes): se bloquean al elegir.
+  // Se vuelven a pedir al abrir «Confirmar Pedido» para tener el estado más reciente.
   useEffect(() => {
-    if (!abierto || !esPersonal || !hasScope(SCOPES.PEDIDOS_LEER)) return;
+    if (!abierto || !isAuth || !hasScope(SCOPES.PEDIDOS_CREAR)) return;
     Catalogo.mesasOcupadas().then((r) => setOcupadas((r ?? []).map(Number))).catch(() => setOcupadas([]));
-  }, [abierto, esPersonal, hasScope]);
+  }, [abierto, confirmando, isAuth, hasScope]);
 
   // Cliente con un pedido pendiente en mesa: se le autoasigna esa mesa (estático, abrirModalMesa)
   useEffect(() => {
@@ -85,7 +86,7 @@ export default function CartDrawer() {
     const errs = {};
     if (!isAuth && !nombre.trim()) errs.nombre = 'Escribe tu nombre para continuar.';
     if (!llevar && !mesa) errs.mesa = 'Elige una mesa o marca «Para llevar».';
-    else if (esPersonal && !llevar && ocupadas.includes(mesa)) errs.mesa = `Mesa ${mesa} ya está ocupada. Elige otra mesa o espera a que se libere.`;
+    else if (!llevar && mesa !== mesaPropia && ocupadas.includes(mesa)) errs.mesa = `Mesa ${mesa} ya está ocupada. Elige otra mesa o espera a que se libere.`;
     if (esPersonal && !nombre.trim()) errs.nombre = 'Escribe el nombre del cliente.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -117,7 +118,7 @@ export default function CartDrawer() {
         setError(esPersonal
           ? 'El envío anterior de este pedido ya se registró. Revisa los pedidos activos antes de volver a enviarlo.'
           : 'El envío anterior de este pedido ya se registró. Revisa «Mi cuenta» antes de volver a enviarlo.');
-        if (esPersonal && hasScope(SCOPES.PEDIDOS_LEER)) {
+        if (hasScope(SCOPES.PEDIDOS_CREAR)) {
           Catalogo.mesasOcupadas().then((r) => setOcupadas((r ?? []).map(Number))).catch(() => {});
         }
       } else {
@@ -223,7 +224,7 @@ export default function CartDrawer() {
           mesa={mesa}
           setMesa={setMesa}
           mesaPropia={mesaPropia}
-          ocupadas={esPersonal ? ocupadas : []}
+          ocupadas={ocupadas.filter((n) => n !== mesaPropia)}
           esPersonal={esPersonal}
           pideNombre={!isAuth || esPersonal || llevar}
           nombreObligatorio={esPersonal || !isAuth}
@@ -303,7 +304,7 @@ function ConfirmarPedido({
                 })}
               </div>
               {errors.mesa && <span className="error-text" id={`${uid}-mesa-err`} role="alert">{errors.mesa}</span>}
-              {ocupadas.length > 0 && !errors.mesa && <span className="hint">Las mesas en gris están ocupadas. Para sumar platos a una, usa la vista Mesero.</span>}
+              {ocupadas.length > 0 && !errors.mesa && <span className="hint">Las mesas en gris están ocupadas.{esPersonal ? ' Para sumar platos a una, usa la vista Mesero.' : ''}</span>}
               {mesaPropia && <span className="hint">Ya tienes un pedido en la mesa {mesaPropia}: este se registra en la misma mesa.</span>}
             </div>
           )}
