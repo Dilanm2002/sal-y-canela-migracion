@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { HandCoins, MinusCircle, PiggyBank, Plus } from 'lucide-react';
 import { Rrhh } from '../../../api/client';
 import { EmptyState, ErrorState, Segmented, useAsync } from '../../../components/ui';
-import { addDays, dinero, fmtDate, num, round2, todayEc } from '../../../utils/format';
+import { dinero, fmtDate, num, round2, todayEc } from '../../../utils/format';
 import { EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla } from '../comunes';
 import MovimientoModal from './MovimientoModal';
 
@@ -143,7 +143,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
 /** Pestaña Descuentos: filtro por empleado y período, alta con «Registrar descuento». */
 export function TabDescuentos({ empleados, nombreDe }) {
   const hoy = todayEc();
-  const [rango, setRango] = useState({ desde: addDays(hoy, -30), hasta: hoy });
+  const [rango, setRango] = useState({ desde: hoy, hasta: hoy });
   const [usuId, setUsuId] = useState('');
   const [modal, setModal] = useState(false);
   const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;

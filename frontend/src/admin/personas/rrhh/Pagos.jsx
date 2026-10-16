@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, History } from 'lucide-react';
 import { Asistencia, Rrhh } from '../../../api/client';
 import { EmptyState, ErrorState, Spinner, useAsync } from '../../../components/ui';
-import { addDays, dinero, fmtDate, fmtHora, num, todayEc } from '../../../utils/format';
+import { dinero, fmtDate, fmtHora, num, todayEc } from '../../../utils/format';
 import { EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla, fmtFechaTs } from '../comunes';
 import { fmtDiaCorto, horasTrabajadas } from './Asistencia';
 
@@ -11,7 +11,7 @@ const COLS = 11;
 /** Pestaña Historial de pagos: lo que ya se pagó, con la asistencia del período al expandir. */
 export default function TabPagos({ empleados, nombreDe, version }) {
   const hoy = todayEc();
-  const [rango, setRango] = useState({ desde: addDays(hoy, -60), hasta: hoy });
+  const [rango, setRango] = useState({ desde: hoy, hasta: hoy });
   const [usuId, setUsuId] = useState('');
   const [abierto, setAbierto] = useState(null);
   const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;

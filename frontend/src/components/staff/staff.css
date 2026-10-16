@@ -39,7 +39,9 @@
 /* Prioridad y despachado (05 §6) */
 .staff-banner-prioridad { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--danger); color: #fff; font-weight: 900; letter-spacing: 0.1em; font-size: 0.9rem; padding: 6px; animation: staffParpadeo 1.4s ease-in-out infinite; }
 @keyframes staffParpadeo { 0%, 100% { opacity: 1; } 50% { opacity: 0.8; } }
-.staff-despachado::after { content: 'DESPACHADO'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); font-size: 1.9rem; font-weight: 900; letter-spacing: 0.12em; color: var(--success); opacity: 0.16; pointer-events: none; white-space: nowrap; }
+/* Sello «DESPACHADO» como el estático: recuadro verde diagonal sobre toda la tarjeta, sin tapar la lectura */
+.staff-despachado { position: relative; overflow: hidden; }
+.staff-despachado::after { content: 'DESPACHADO'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 900; letter-spacing: 0.08em; color: rgba(22, 163, 74, 0.8); border: 5px solid rgba(22, 163, 74, 0.8); border-radius: inherit; transform: rotate(-8deg); background: rgba(240, 253, 244, 0.55); pointer-events: none; text-align: center; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .staff-banner-prioridad, .prioridad { animation: none !important; } }
 
 .btn.is-on { --btn-bg: var(--danger-bg); --btn-ink: var(--danger); --btn-border: var(--danger); }

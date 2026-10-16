@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Lock, Pencil, Save, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Lock, Pencil, Save, Trash2, X } from 'lucide-react';
 import { Catalogo, MenuDia } from '../api/client';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useAsync, useConfirm } from '../components/ui';
 import { useCanal } from '../context/RealtimeContext';
@@ -135,18 +135,19 @@ export default function MenuDiaAdmin() {
         <div>
           <ResumenModulo texto="Lo que se publica en el inicio y en la pantalla del local. Los días pasados quedan registrados y no se pueden cambiar." />
         </div>
-        <a className="btn" href="/pantalla-menu" target="_blank" rel="noopener noreferrer">
-          <ExternalLink size={17} aria-hidden="true" /> Ver pantalla del local<span className="sr-only"> (se abre en otra pestaña)</span>
-        </a>
       </div>
 
       <div className="adm-split">
         <section ref={editorRef} className={`card sc-md-editor ${flash ? 'flash' : ''}`} aria-labelledby="md-editor-title">
-          <h3 id="md-editor-title">{editandoFecha ? 'Editar menú' : 'Registrar menú'}</h3>
-          <p className="muted small" style={{ margin: '0 0 14px' }}>
-            Si escribes el nombre exacto de un plato del catálogo, queda enlazado a ese plato.
-          </p>
-          <form onSubmit={guardar} className="stack" noValidate>
+          {/* Encabezado oscuro como las tablas del registro mensual: el título se distingue del formulario */}
+          <header className="sc-md-editor__head">
+            <span className="sc-md-editor__icono" aria-hidden="true">{editandoFecha ? <Pencil size={20} /> : <CalendarDays size={20} />}</span>
+            <div>
+              <h3 id="md-editor-title">{editandoFecha ? 'Editar menú' : 'Registrar menú'}</h3>
+              <p>Si escribes el nombre exacto de un plato del catálogo, queda enlazado a ese plato.</p>
+            </div>
+          </header>
+          <form onSubmit={guardar} className="stack sc-md-editor__body" noValidate>
             {err.api && <Alert tone="danger">{err.api}</Alert>}
             <Field label="Fecha" required error={err.fecha} hint={fmtDateLong(fecha)}>
               {(p) => (

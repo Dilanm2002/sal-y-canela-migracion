@@ -126,7 +126,10 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     const dup = await http(app).post('/platos').set(bearer(admin.token)).send({ categoria: 'Almuerzos', nombre: platNombre.toUpperCase(), precio: 3.5 });
     expect({ s: dup.status, b: dup.body }).toMatchObject({ s: 409 });
     expect(dup.body.detail).toBe('Ya existe un plato con ese nombre.');
-    expect((await http(app).post('/platos').set(bearer(cajero.token)).send({ nombre: 'x', precio: 1 })).status).toBe(403);
+    // El cajero crea/edita productos desde Caja (pasa el permiso: cuerpo inválido → 400); el mesero no
+    expect((await http(app).post('/platos').set(bearer(cajero.token)).send({})).status).toBe(400);
+    expect((await http(app).patch(`/platos/${platId}`).set(bearer(cajero.token)).send({ precio: 3.5 })).status).toBe(200);
+    expect((await http(app).post('/platos').set(bearer(mesero.token)).send({ nombre: 'x', precio: 1 })).status).toBe(403);
 
     const ing = await http(app).get(`/platos/${platId}/ingredientes`);
     expect({ s: ing.status, b: ing.body }).toMatchObject({ s: 200 });

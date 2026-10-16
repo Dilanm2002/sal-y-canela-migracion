@@ -180,9 +180,8 @@ export default function AdminLayout() {
             <div className="adm-topbar-right">
               <AsistenciaButton className="btn btn-sm hide-mobile" />
               <CambiarRolButtons className="btn btn-sm hide-mobile" />
-              <span className="muted small hide-mobile">Atajo <span className="kbd">/</span> buscar</span>
               <span className="adm-topbar-user hide-mobile">{user.nombre.split(' ')[0]} · {rolLabel}</span>
-              <Link to="/" className="icon-btn" aria-label="Ir al sitio público" data-tip="Ver sitio"><ExternalLink size={19} /></Link>
+              <Link to="/" className="icon-btn" aria-label="Ir al sitio público" data-tip="Ver sitio público"><ExternalLink size={19} /></Link>
             </div>
           </header>
           <main className="adm-content" id="adm-content" tabIndex={-1}>

@@ -32,7 +32,7 @@ function FotoPlato({ p }) {
 }
 
 /** Tarjeta del catálogo con acciones superpuestas (hover, foco o toque), patrón DescubreEC. */
-function PlatoCard({ p, onEdit, onEliminar, onMostrar }) {
+function PlatoCard({ p, onEdit, onEliminar, onMostrar, onAjustarStock }) {
   const [tapped, setTapped] = useState(false);
   const oculto = estaOculto(p);
   const agotado = estaAgotado(p);
@@ -79,7 +79,11 @@ function PlatoCard({ p, onEdit, onEliminar, onMostrar }) {
       </div>
       <div className="adm-card-overlay" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="adm-ov-btn edit" onClick={onEdit}><Pencil size={16} aria-hidden="true" /> Editar</button>
-        <Link className="adm-ov-btn ghost" to={`/admin/stock?buscar=${encodeURIComponent(p.plat_nombre)}`}><Package size={16} aria-hidden="true" /> Ajustar stock</Link>
+        {onAjustarStock ? (
+          <button type="button" className="adm-ov-btn ghost" onClick={onAjustarStock}><Package size={16} aria-hidden="true" /> Ajustar stock</button>
+        ) : (
+          <Link className="adm-ov-btn ghost" to={`/admin/stock?buscar=${encodeURIComponent(p.plat_nombre)}`}><Package size={16} aria-hidden="true" /> Ajustar stock</Link>
+        )}
         {oculto ? (
           <button type="button" className="adm-ov-btn ghost" onClick={onMostrar}><Eye size={16} aria-hidden="true" /> Mostrar en el menú</button>
         ) : (
@@ -90,7 +94,8 @@ function PlatoCard({ p, onEdit, onEliminar, onMostrar }) {
   );
 }
 
-export default function ProductosAdmin() {
+/** `onAjustarStock(plato)`: en Caja, «Ajustar stock» abre la pestaña Stock de Caja en vez del panel de administración. */
+export default function ProductosAdmin({ onAjustarStock }) {
   const toast = useToast();
   const confirm = useConfirm();
   const { refreshCounts } = useAdmin();
@@ -247,7 +252,7 @@ export default function ProductosAdmin() {
             </h3>
             <div className="adm-card-grid">
               {items.map((p) => (
-                <PlatoCard key={p.plat_id} p={p} onEdit={() => setEditando(p)} onEliminar={() => eliminar(p)} onMostrar={() => cambiarVisible(p, true)} />
+                <PlatoCard key={p.plat_id} p={p} onEdit={() => setEditando(p)} onEliminar={() => eliminar(p)} onMostrar={() => cambiarVisible(p, true)} onAjustarStock={onAjustarStock && (() => onAjustarStock(p))} />
               ))}
             </div>
           </section>

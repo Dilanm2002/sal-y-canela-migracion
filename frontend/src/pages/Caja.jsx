@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Receipt, RefreshCw, Scissors, ShoppingBag, User, UtensilsCrossed, Wallet,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Caja as CajaApi, Gastos, Pedidos, descartarClaveIdem, newIdempotencyKey } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
@@ -23,10 +24,15 @@ import ModalPago from './caja/ModalPago';
 import ModalPostCobro from './caja/ModalPostCobro';
 import '../components/staff/staff.css';
 
+// Catálogo de productos (el mismo del panel), cargado solo al abrir la pestaña
+const ProductosCaja = lazy(() => import('./caja/ProductosCaja'));
+
 const TABS = [
   { id: 'pendientes', label: 'Por cobrar' },
   { id: 'cobrados', label: 'Cobrados' },
   { id: 'gastos', label: 'Gastos' },
+  { id: 'productos', label: 'Productos' },
+  { id: 'stock', label: 'Stock' },
   { id: 'cierre', label: 'Cierre de caja' },
 ];
 
@@ -64,6 +70,7 @@ export default function Caja() {
   const { conectado } = useRealtime();
   const hoy = todayEc();
   const [tab, setTab] = useState('pendientes');
+  const [, setParams] = useSearchParams();
   // Día que se revisa en «Cobrados» y «Gastos» (el resumen y el cierre son siempre de hoy)
   const [diaVer, setDiaVer] = useState(hoy);
   const fechaVer = diaVer > hoy ? hoy : diaVer;
@@ -219,7 +226,7 @@ export default function Caja() {
       </div>
 
       <div className="tabs staff-tabs" role="group" aria-label="Secciones de caja">
-        {TABS.map((t) => (
+        {TABS.filter((t) => !['productos', 'stock'].includes(t.id) || hasScope(SCOPES.CATALOGO_ESCRIBIR)).map((t) => (
           <button key={t.id} type="button" className="tab" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}
             {contadores[t.id] != null && <span className="count">{contadores[t.id]}</span>}
@@ -326,6 +333,15 @@ export default function Caja() {
       {tab === 'cobrados' && <CobradosHoy query={cobrados} fecha={fechaVer} esHoy={esHoyVer} verTotal={verVentas} />}
 
       {tab === 'gastos' && <GastosDelDia fecha={fechaVer} soloLectura={!esHoyVer} query={gastos} onCambio={resumen.reload} />}
+
+      {(tab === 'productos' || tab === 'stock') && (
+        <Suspense fallback={<p className="muted">Cargando…</p>}>
+          <ProductosCaja
+            seccion={tab}
+            onIrAStock={(p) => { setParams({ buscar: p.plat_nombre }, { replace: true }); setTab('stock'); }}
+          />
+        </Suspense>
+      )}
 
       {tab === 'cierre' && (
         resumen.error && !resumen.data ? (

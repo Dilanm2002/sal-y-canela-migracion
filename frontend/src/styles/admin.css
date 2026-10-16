@@ -388,3 +388,6 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 .adm-side-staff:empty { display: none !important; }
 .adm-side-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 @media (max-width: 1024px) { .adm-side-staff { display: grid; gap: 6px; } }
+
+/* Tooltips de la barra superior: hacia abajo y alineados a la derecha (arriba quedaban fuera de la pantalla) */
+.adm-topbar [data-tip]:hover::after, .adm-topbar [data-tip]:focus-visible::after { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; transform: none; }

@@ -8,7 +8,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Banknote, CalendarCheck, HandCoins, History, MinusCircle, PiggyBank } from 'lucide-react';
 import { Empleados } from '../api/client';
 import { ErrorState, useAsync } from '../components/ui';
-import { addDays } from '../utils/format';
+import { addDays, todayEc } from '../utils/format';
 import { SkeletonBloque, lunesDeSemana, nombreCompleto } from './personas/comunes';
 import TabAsistencia from './personas/rrhh/Asistencia';
 import { TabDescuentos, TabSaldos } from './personas/rrhh/Movimientos';
@@ -35,7 +35,8 @@ export default function RrhhAdmin() {
   const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'asistencia';
   const cambiarTab = (v) => setParams(v === 'asistencia' ? {} : { tab: v }, { replace: true });
   const { data, loading, error, reload } = useAsync(() => Empleados.list(), []);
-  // Período compartido por Asistencia y Nómina (el pago se registra con este rango)
+  // Asistencia arranca en hoy-hoy (como los demás filtros); Nómina en la semana laboral, que es lo que se paga
+  const [rangoAsis, setRangoAsis] = useState(() => ({ desde: todayEc(), hasta: todayEc() }));
   const [rango, setRango] = useState(semanaLaboral);
   const [version, setVersion] = useState(0);
 
@@ -65,7 +66,7 @@ export default function RrhhAdmin() {
       ) : loading && !data ? (
         <SkeletonBloque />
       ) : tab === 'asistencia' ? (
-        <TabAsistencia empleados={activos} nombreDe={nombreDe} rango={rango} setRango={setRango} />
+        <TabAsistencia empleados={activos} nombreDe={nombreDe} rango={rangoAsis} setRango={setRangoAsis} />
       ) : tab === 'adelantos' ? (
         <TabSaldos key="adelanto" tipo="adelanto" empleados={activos} nombreDe={nombreDe} />
       ) : tab === 'saldos' ? (
