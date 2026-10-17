@@ -8,7 +8,7 @@ import { useRealtime } from '../context/RealtimeContext';
  * Cuándo aparece la ventana con el círculo: al guardar (POST/PUT/…) casi enseguida; al solo cargar
  * datos, únicamente si tarda (las recargas de fondo de cada 30 s no la muestran).
  */
-const GUARDAR_MS = 300;
+const GUARDAR_MS = 150;
 const CARGAR_MS = 1200;
 const LENTO_MS = 4000;
 const CORTE_MS = 8000;
@@ -54,14 +54,14 @@ export default function Actividad() {
   // Al terminar bien una escritura: círculo verde con ✓ y el mensaje (o «Guardado»), un momento
   useEffect(() => {
     if (!exito) return undefined;
-    // Si al terminar hay (o se abre enseguida) una ventana propia, como «Pedido cobrado», no se repite
-    setVerExito({ ...exito, conModal: !!document.querySelector('[aria-modal="true"]') });
-    const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('[aria-modal="true"]') ? { ...v, conModal: true } : v)), 60);
+    // El éxito solo se omite si enseguida se abre una ventana de resultado propia (p. ej. «Pedido cobrado»)
+    setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro') });
+    const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('.postcobro') ? { ...v, conModal: true } : v)), 60);
     const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
     return () => { clearTimeout(t); clearTimeout(t0); };
   }, [exito]);
-  const hayModal = () => !!document.querySelector('[aria-modal="true"]');
-  const trabajando = visible && enCurso > 0 && !hayModal();
+  // «Guardando…» siempre en el mismo lugar, haya o no una ventana abierta (un solo indicador en todo el sistema)
+  const trabajando = visible && enCurso > 0;
   const enExito = !trabajando && !escrituras && verExito && !verExito.conModal;
   // Mientras se ve la ventana, los botones no muestran su propio spinner (un solo indicador)
   useEffect(() => {

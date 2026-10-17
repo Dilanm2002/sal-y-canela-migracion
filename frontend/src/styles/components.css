@@ -547,7 +547,8 @@
 .actividad-pop.ok .actividad-pop__anillo { border-color: #1E7A4C; background: #1E7A4C; animation: actividadOk 0.32s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .actividad-pop.ok strong { color: #1E6B4C; }
 @keyframes actividadOk { from { transform: scale(0.5); } to { transform: none; } }
-.actividad-on button .spinner { display: none; }
+/* Un solo indicador: los botones nunca muestran su propio círculo (quedan deshabilitados mientras tanto) */
+button .spinner, .btn .spinner { display: none; }
 @media (prefers-reduced-motion: reduce) { .actividad-pop.ok .actividad-pop__anillo { animation: none; } }
 
 /* ── Selector de día «‹ Hoy ›» (Caja, Pedidos, Gastos, Reportes, Menú del Día): una sola pieza visible ──
