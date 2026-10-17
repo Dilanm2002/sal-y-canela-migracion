@@ -406,3 +406,7 @@ a.adm-kpi:hover { transform: translateY(-5px); }
   .adm-resumen__ico { width: 28px; height: 28px; }
   .adm-resumen__txt strong { font-size: 1.1rem; }
 }
+
+/* Marca del panel con la letra del sistema (como los títulos «Catálogo de Productos») */
+.adm-brand-name { font-family: var(--font-brand); font-size: 1.65rem; font-weight: 700; line-height: 1.05; letter-spacing: 0; }
+.adm-brand-name b { font-weight: 700; color: var(--cinnamon-lt, #F0884A); }

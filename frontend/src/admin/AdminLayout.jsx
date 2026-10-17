@@ -127,7 +127,7 @@ export default function AdminLayout() {
           <Link to="/admin" className="adm-brand">
             <span className="brand-mark" aria-hidden="true"><img src="/favicon.svg" width="38" height="38" alt="" /></span>
             <span>
-              <span className="adm-brand-name">Sal y Canela</span>
+              <span className="adm-brand-name">Sal <b>y</b> Canela</span>
               <span className="adm-brand-sub">Panel {rolLabel}</span>
             </span>
           </Link>

@@ -1,7 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
 import { EsFecha } from '../../../common/utils/validators';
 
@@ -85,4 +85,10 @@ export class PagoNominaDto {
 
   @ApiProperty({ example: 125 }) @MontoPago('montoEntregado')
   montoEntregado: number;
+
+  /** Con qué se pagó: queda en el gasto «Pago empleados» que se registra junto con el pago. */
+  @ApiPropertyOptional({ enum: ['efectivo', 'transferencia'], default: 'efectivo' })
+  @IsOptional()
+  @IsIn(['efectivo', 'transferencia'], { message: 'metodoPago debe ser efectivo o transferencia' })
+  metodoPago?: 'efectivo' | 'transferencia';
 }

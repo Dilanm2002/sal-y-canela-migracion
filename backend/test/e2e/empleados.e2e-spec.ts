@@ -101,7 +101,7 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
   });
 
   it('pago de nómina con Idempotency-Key (repetir no duplica); pago parcial genera saldo pendiente', async () => {
-    const cuerpo = { desde: hoy, hasta: hoy, dias: 1, subtotal: 20, descuentos: 2, adelanto: 5, saldoAnterior: 0, montoEntregado: 10 };
+    const cuerpo = { desde: hoy, hasta: hoy, dias: 1, subtotal: 20, descuentos: 2, adelanto: 5, saldoAnterior: 0, montoEntregado: 10, metodoPago: 'transferencia' };
     expect((await http(app).post(`/employees/${emp.usuId}/payroll`).set(bearer(admin)).send(cuerpo)).status).toBe(400);
     // El servidor recalcula: adelanto/saldo inexistentes o días/descuentos que no cuadran → 409
     const pagar = (body: object) => http(app).post(`/employees/${emp.usuId}/payroll`).set(bearer(admin)).set(idem()).send(body);
@@ -119,6 +119,15 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
     expect(rep.body.pago_id).toBe(r.body.pago_id);
     // Mismo período con OTRA Idempotency-Key: ya está pagado → 409 (no hay pago doble)
     expect((await pagar(cuerpo)).status).toBe(409);
+
+    // El pago queda también como gasto «Pago empleados» (una sola vez aunque se repita la petición)
+    const gastos = await http(app).get(`/gastos?desde=${hoy}&hasta=${hoy}`).set(bearer(admin));
+    const delPago = (gastos.body as { gast_descripcion: string; gast_monto: string; gast_metodo_pago: string; catgast_nombre?: string; categoria?: string }[])
+      .filter((g) => g.gast_descripcion.startsWith('Pago empleado QA Mesero'));
+    expect(delPago).toHaveLength(1);
+    expect(Number(delPago[0].gast_monto)).toBe(10);
+    expect(delPago[0].gast_metodo_pago).toBe('transferencia');
+    expect(JSON.stringify(delPago[0])).toContain('Pago empleados');
 
     const hist = await http(app).get(`/employees/payroll?desde=${hoy}&hasta=${hoy}`).set(bearer(admin));
     expect(hist.body.filter((x: { usu_id: string }) => x.usu_id === emp.usuId)).toHaveLength(1);

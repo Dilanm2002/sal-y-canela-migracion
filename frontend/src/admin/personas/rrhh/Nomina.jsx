@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { Banknote, CalendarRange, CheckCircle2, HandCoins, Info, MinusCircle, PiggyBank, Wallet } from 'lucide-react';
+import { Banknote, CalendarRange, CheckCircle2, HandCoins, Info, Landmark, MinusCircle, PiggyBank, Wallet } from 'lucide-react';
 import { Rrhh, descartarClaveIdem, newIdempotencyKey } from '../../../api/client';
-import { Alert, EmptyState, ErrorState, Field, Modal, RequiredLegend, Spinner, useAsync, useConfirm } from '../../../components/ui';
+import { Alert, EmptyState, ErrorState, Field, Modal, RequiredLegend, Segmented, Spinner, useAsync, useConfirm } from '../../../components/ui';
 import { useToast } from '../../../context/ToastContext';
 import { addDays, dinero, fmtDate, initials, num, round2, todayEc } from '../../../utils/format';
 import { mascaraNumero, numero } from '../../../utils/validation';
@@ -38,7 +38,7 @@ export function calcularNomina(emp, p) {
 }
 
 /** Pestaña Nómina: cálculo del período por empleado + registro del pago. */
-export default function TabNomina({ empleados, rango, setRango, onPagado }) {
+export default function TabNomina({ empleados, colorDe, rango, setRango, onPagado }) {
   const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;
   const { data, loading, error, reload } = useAsync(
     () =>
@@ -113,7 +113,7 @@ export default function TabNomina({ empleados, rango, setRango, onPagado }) {
           {filas.map((f) => (
             <li key={f.emp.usu_id} className={`nom-card${f.hayQuePagar ? '' : ' al-dia'}`}>
               <div className="nom-card__head">
-                <span className="nom-card__avatar" aria-hidden="true">{initials(nombreCompleto(f.emp))}</span>
+                <span className="nom-card__avatar" style={colorDe ? { background: colorDe(f.emp.usu_id), color: '#fff' } : undefined} aria-hidden="true">{initials(nombreCompleto(f.emp))}</span>
                 <div className="nom-card__quien">
                   <h3>{nombreCompleto(f.emp)}</h3>
                   <span>{f.emp.emp_cargo || (f.emp.roles ?? []).map((r) => r[0].toUpperCase() + r.slice(1)).join(' + ') || 'Empleado'}</span>
@@ -166,6 +166,7 @@ function PagoModal({ fila, rango, onClose, onPagado }) {
   const toast = useToast();
   const confirm = useConfirm();
   const [monto, setMonto] = useState(fila.total > 0 ? fila.total.toFixed(2) : '0.00');
+  const [metodo, setMetodo] = useState('efectivo');
   const [err, setErr] = useState({});
   const [saving, setSaving] = useState(false);
   const idem = useRef(null);
@@ -185,6 +186,7 @@ function PagoModal({ fila, rango, onClose, onPagado }) {
         <>
           ¿Registrar el pago de <strong>{dinero(entregado)}</strong> a <strong>{nombre}</strong> por el período del {fmtDate(rango.desde)} al {fmtDate(rango.hasta)}?
           {diferencia > 0.004 && <> Quedarán <strong>{dinero(diferencia)}</strong> como saldo a favor del empleado.</>}
+          {entregado > 0 && <> Se registrará como gasto «Pago empleados» pagado por <strong>{metodo}</strong>.</>}
         </>
       ),
       confirmText: 'Registrar pago',
@@ -204,11 +206,12 @@ function PagoModal({ fila, rango, onClose, onPagado }) {
           adelanto: fila.adelanto,
           saldoAnterior: fila.saldoAnterior,
           montoEntregado: entregado,
+          metodoPago: metodo,
         },
         idem.current,
       );
       idem.current = null;
-      toast('Pago de nómina registrado', 'success');
+      toast(entregado > 0 ? 'Pago registrado y anotado en Gastos' : 'Pago de nómina registrado', 'success');
       onPagado();
     } catch (e2) {
       if (descartarClaveIdem(e2)) idem.current = null;
@@ -255,6 +258,19 @@ function PagoModal({ fila, rango, onClose, onPagado }) {
               onChange={(e) => { setMonto(mascaraNumero(e.target.value, { enteros: 5 })); setErr((x) => ({ ...x, monto: null })); }} />
           )}
         </Field>
+        <div className="nom-metodo">
+          <span className="nom-metodo__lbl">Método de pago</span>
+          <Segmented
+            label="Método de pago"
+            value={metodo}
+            onChange={setMetodo}
+            options={[
+              { value: 'efectivo', label: <span className="pago-met"><Banknote size={16} aria-hidden="true" /> Efectivo</span> },
+              { value: 'transferencia', label: <span className="pago-met"><Landmark size={16} aria-hidden="true" /> Transferencia</span> },
+            ]}
+          />
+          <span className="nom-metodo__nota">Se anota en Gastos como «Pago empleados»{metodo === 'efectivo' ? ' y sale de la caja del día' : ''}.</span>
+        </div>
         <p className="small" aria-live="polite">
           {diferencia > 0.004 ? (
             <span className="nomina-dif-mal">Quedará pendiente: {dinero(diferencia)}</span>

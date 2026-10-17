@@ -70,7 +70,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
 
   return (
     <>
-      <div className="adm-toolbar">
+      <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
         <div style={{ minWidth: 220 }}>
           <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
         </div>

@@ -1,5 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DbService, HOY_EC, Params, Sql, num } from '../../common/db/db.service';
+import { DbService, HOY_EC, Params, Sql, genId, num } from '../../common/db/db.service';
+import { horaEc, hoyEc } from '../../common/utils/fechas';
+import { RealtimeService } from '../realtime/realtime.service';
 import { DescuentoDto, MovimientoDto, PagoNominaDto } from './dto/rrhh.dto';
 import {
   MOTIVO_PAGO_PARCIAL, MSG_EMPLEADO_NO_EXISTE, MSG_RANGO_FECHAS, accionAsistencia, calcularPago, calcularPreview,
@@ -18,9 +20,19 @@ const RET_MARCA = 'RETURNING asis_entrada AS entrada, asis_salida AS salida';
  * La fecha de hoy SIEMPRE es la de Ecuador (`HOY_EC`, D10): las columnas `*_fecha` tienen
  * DEFAULT CURRENT_DATE, que en Neon (UTC) marcaría el día siguiente después de las 19:00.
  */
+/** Categoría del gasto que genera cada pago de nómina (existe en el modelo; se crea si falta). */
+export const CATEGORIA_PAGO_EMPLEADOS = 'Pago empleados';
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+/** «Pago empleado Moises Peña (13/10 al 17/10)» — un solo día: «(17/10)». */
+export const descripcionGastoPago = (nombre: string, desde: string, hasta: string) =>
+  `Pago empleado ${nombre || 'sin nombre'} (${desde === hasta ? ddmm(desde) : `${ddmm(desde)} al ${ddmm(hasta)}`})`;
+
 @Injectable()
 export class RrhhService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly rt: RealtimeService,
+  ) {}
 
   private validarRango(desde: string, hasta: string) {
     if (!rangoValido(desde, hasta)) throw new BadRequestException(MSG_RANGO_FECHAS);
@@ -181,12 +193,13 @@ export class RrhhService {
    * cliente manda días/subtotal/descuentos distintos (período ya pagado o datos nuevos) o un
    * adelanto/saldo mayor a lo pendiente. Solo se marcan las filas que se contaron.
    */
-  pagarNomina(usuId: string, dto: PagoNominaDto, registradoPor: string) {
+  async pagarNomina(usuId: string, dto: PagoNominaDto, registradoPor: string) {
     this.validarRango(dto.desde, dto.hasta);
-    return this.db.tx(async (tx) => {
+    const r = await this.db.tx(async (tx) => {
       // Candado del empleado: dos pagos simultáneos no reparten los mismos adelantos/saldos
-      const emp = await tx.one<{ pago_dia: string | null }>(
-        'SELECT e.emp_pago_dia AS pago_dia FROM empleados e JOIN usuarios u ON u.usu_id = e.usu_id WHERE u.usu_id = $1 FOR UPDATE OF e',
+      const emp = await tx.one<{ pago_dia: string | null; nombre: string }>(
+        `SELECT e.emp_pago_dia AS pago_dia, trim(concat_ws(' ', u.usu_nombre, u.usu_apellido)) AS nombre
+           FROM empleados e JOIN usuarios u ON u.usu_id = e.usu_id WHERE u.usu_id = $1 FOR UPDATE OF e`,
         [usuId],
       );
       if (!emp) throw new NotFoundException(MSG_EMPLEADO_NO_EXISTE);
@@ -252,8 +265,27 @@ export class RrhhService {
           [usuId, diferencia, MOTIVO_PAGO_PARCIAL, registradoPor],
         );
       }
-      return pago!;
+
+      // El pago entregado sale del negocio: se registra como gasto «Pago empleados» con el método
+      // elegido (efectivo descuenta de la caja del día; transferencia no). Misma tx: o ambos o ninguno.
+      let gastId: string | null = null;
+      if (num(dto.montoEntregado) > 0) {
+        await tx.exec(`INSERT INTO categorias_gasto (catgast_nombre) VALUES ($1) ON CONFLICT DO NOTHING`, [CATEGORIA_PAGO_EMPLEADOS]);
+        const cat = await tx.one<{ id: string }>(
+          'SELECT catgast_id AS id FROM categorias_gasto WHERE lower(catgast_nombre) = lower($1) LIMIT 1',
+          [CATEGORIA_PAGO_EMPLEADOS],
+        );
+        gastId = await genId(tx, 'seq_gast', 'gast');
+        await tx.exec(
+          `INSERT INTO gastos (gast_id, usu_id, gast_descripcion, gast_monto, gast_fecha, gast_hora, gast_categoria_id, gast_metodo_pago)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [gastId, registradoPor, descripcionGastoPago(emp.nombre, dto.desde, dto.hasta), dto.montoEntregado, hoyEc(), horaEc(), cat?.id ?? null, dto.metodoPago ?? 'efectivo'],
+        );
+      }
+      return { pago: pago!, gastId };
     });
+    if (r.gastId) this.rt.difundir('expenses:changed', { gastId: r.gastId, tipo: 'creado' });
+    return r.pago;
   }
 
   /** GET /employees/payroll?desde&hasta: historial de pagos. */

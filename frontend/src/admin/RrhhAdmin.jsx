@@ -8,7 +8,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Banknote, CalendarCheck, HandCoins, History, MinusCircle, PiggyBank } from 'lucide-react';
 import { Empleados } from '../api/client';
 import { ErrorState, useAsync } from '../components/ui';
-import { addDays, todayEc } from '../utils/format';
+import { addDays, coloresPorPersona, todayEc } from '../utils/format';
 import { SkeletonBloque, lunesDeSemana, nombreCompleto } from './personas/comunes';
 import TabAsistencia from './personas/rrhh/Asistencia';
 import { TabDescuentos, TabSaldos } from './personas/rrhh/Movimientos';
@@ -41,6 +41,8 @@ export default function RrhhAdmin() {
   const [version, setVersion] = useState(0);
 
   const todos = useMemo(() => data ?? [], [data]);
+  // Mismo color por persona que en Empleados (repartido sobre todos, no solo los activos)
+  const colorDe = useMemo(() => coloresPorPersona((data ?? []).map((e) => e.usu_id)), [data]);
   const activos = useMemo(
     () => todos.filter((e) => e.emp_activo !== false && e.usu_activo !== false && !(e.roles ?? []).includes('administrador')),
     [todos],
@@ -74,7 +76,7 @@ export default function RrhhAdmin() {
       ) : tab === 'descuentos' ? (
         <TabDescuentos empleados={activos} nombreDe={nombreDe} />
       ) : tab === 'nomina' ? (
-        <TabNomina empleados={activos} rango={rango} setRango={setRango} onPagado={() => setVersion((v) => v + 1)} />
+        <TabNomina empleados={activos} colorDe={colorDe} rango={rango} setRango={setRango} onPagado={() => setVersion((v) => v + 1)} />
       ) : (
         <TabPagos empleados={todos} nombreDe={nombreDe} version={version} />
       )}
