@@ -1,15 +1,24 @@
-import { CheckCircle2, FileText, Printer } from 'lucide-react';
-import { Modal } from '../../components/ui';
+import { useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { Banknote, Check, FileText, Landmark, Printer, Split, X } from 'lucide-react';
+import { useFocusTrap } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { dinero } from '../../utils/format';
+import { dinero, num, textoMesa } from '../../utils/format';
 import { construirNotaVentaHtml, construirReciboHtml, imprimirHtml, numeroNota } from '../../utils/notaVenta';
 
+/** Ícono del método cobrado (texto de textoMetodoPago: «Efectivo», «Transferencia», «Mixto (…)»). */
+const iconoMetodo = (t = '') => (/^mixto/i.test(t) ? Split : /transfer/i.test(t) ? Landmark : Banknote);
+
 /**
- * Después de cobrar (vista-cajero L1409-1430): cambio a entregar, «Imprimir recibo» y «Nota de Venta».
+ * Después de cobrar (vista-cajero L1409-1430). Ventana centrada de éxito: lo primero que ve el cajero
+ * es si hay cambio que entregar (en grande); luego los documentos (recibo / nota de venta) y «Listo».
  * cobro: { pedido, factNumero, cobradoEn, metodoTexto, recibido?, cambio? }
  */
 export default function ModalPostCobro({ cobro, onClose }) {
   const toast = useToast();
+  const ref = useRef(null);
+  const titleId = useId();
+  useFocusTrap(ref, true, onClose);
   const { pedido, factNumero, cobradoEn, metodoTexto, recibido, cambio } = cobro;
   const bloqueada = () => toast('El navegador bloqueó la ventana de impresión: permite las ventanas emergentes.', 'error');
 
@@ -20,32 +29,54 @@ export default function ModalPostCobro({ cobro, onClose }) {
     if (!imprimirHtml(construirNotaVentaHtml(pedido, factNumero, metodoTexto, cobradoEn).html)) bloqueada();
   };
 
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Pedido cobrado"
-      description={factNumero ? `${factNumero} · ${numeroNota(factNumero)}` : undefined}
-      footer={
-        <>
-          <button type="button" className="btn" onClick={recibo}><Printer size={16} aria-hidden="true" /> Imprimir recibo</button>
-          <button type="button" className="btn" onClick={nota}><FileText size={16} aria-hidden="true" /> Nota de Venta</button>
-          <button type="button" className="btn btn-primary" onClick={onClose} data-autofocus>Listo</button>
-        </>
-      }
-    >
-      <div className="pago-total">
-        <CheckCircle2 size={40} color="var(--success)" aria-hidden="true" />
-        <span>Total cobrado</span>
-        <strong>{dinero(pedido.ped_total)}</strong>
-        <p className="muted small" style={{ margin: '4px 0 0' }}>{metodoTexto}</p>
-      </div>
-      {cambio != null && recibido != null && (
-        <div className="pago-desglose">
-          <dt>Recibido</dt><dd>{dinero(recibido)}</dd>
-          <dt>Cambio a entregar</dt><dd className="pago-cambio ok">{dinero(cambio)}</dd>
+  const MetodoIcono = iconoMetodo(metodoTexto);
+  const conEfectivo = cambio != null && recibido != null;
+  const hayCambio = conEfectivo && num(cambio) > 0.004;
+  const cliente = pedido.cliente_nombre || pedido.nombre_mostrar;
+
+  return createPortal(
+    <div className="modal-backdrop confirm-c-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} className="cobrado" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button type="button" className="cobrado__cerrar" onClick={onClose} aria-label="Cerrar"><X size={18} aria-hidden="true" /></button>
+
+        <div className="cobrado__ok" aria-hidden="true"><Check size={34} strokeWidth={3} /></div>
+        <h2 id={titleId} className="cobrado__titulo">¡Pedido cobrado!</h2>
+        <p className="cobrado__quien">
+          {textoMesa(pedido)}{cliente ? ` · ${cliente}` : ''}
+        </p>
+
+        <div className="cobrado__total">
+          <span>Total cobrado</span>
+          <strong>{dinero(pedido.ped_total)}</strong>
+          <span className="cobrado__metodo"><MetodoIcono size={15} aria-hidden="true" /> {metodoTexto}</span>
         </div>
-      )}
-    </Modal>
+
+        {/* Lo que el cajero tiene que hacer ahora: entregar el cambio */}
+        {conEfectivo && (
+          <div className={`cobrado__cambio${hayCambio ? ' hay' : ''}`} aria-live="polite">
+            <div>
+              <span className="cobrado__cambio-lbl">{hayCambio ? 'Entrega de cambio' : 'Pago exacto'}</span>
+              <span className="cobrado__cambio-sub">Recibido {dinero(recibido)}</span>
+            </div>
+            <strong>{hayCambio ? dinero(cambio) : 'Sin cambio'}</strong>
+          </div>
+        )}
+
+        <div className="cobrado__docs" role="group" aria-label="Documentos del cobro">
+          <button type="button" className="cobrado__doc" onClick={recibo}>
+            <span className="cobrado__doc-ico" aria-hidden="true"><Printer size={18} /></span>
+            <span><strong>Imprimir recibo</strong><span>Ticket para el cliente</span></span>
+          </button>
+          <button type="button" className="cobrado__doc" onClick={nota}>
+            <span className="cobrado__doc-ico" aria-hidden="true"><FileText size={18} /></span>
+            <span><strong>Nota de Venta</strong><span>{factNumero ? numeroNota(factNumero) : 'Documento del cobro'}</span></span>
+          </button>
+        </div>
+
+        <button type="button" className="cobrado__listo" onClick={onClose} data-autofocus>Listo</button>
+        {factNumero && <p className="cobrado__fact">{factNumero}</p>}
+      </div>
+    </div>,
+    document.body,
   );
 }

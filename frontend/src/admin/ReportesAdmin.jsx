@@ -277,18 +277,27 @@ export default function ReportesAdmin() {
                     <th scope="col">Fecha / Hora</th>
                     <th scope="col">Mesa</th>
                     <th scope="col">Cliente</th>
+                    <th scope="col">Cobrado por</th>
                     <th scope="col" className="num">Ítems</th>
                     <th scope="col" className="num">Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {calc.cobrados.length === 0 ? (
-                    <tr><td colSpan={5} className="an-empty-row">No hay pedidos cobrados en este período.</td></tr>
+                    <tr><td colSpan={6} className="an-empty-row">No hay pedidos cobrados en este período.</td></tr>
                   ) : calc.cobrados.map((p) => (
                     <tr key={p.ped_id}>
                       <td className="nowrap">{fechaHoraCorta(p.ped_cobrado_en)}</td>
                       <td className="nowrap">{mesaDe(p)}</td>
                       <td>{clienteDe(p)}</td>
+                      <td className="nowrap">
+                        {p.cobrado_por_nombre ? (
+                          <span className="cobro-por">
+                            <span className={`rol-pill rol-${p.cobrado_por_rol ?? 'cajero'}`}>{p.cobrado_por_rol === 'administrador' ? 'Admin' : 'Cajero'}</span>
+                            {p.cobrado_por_nombre.split(' ')[0]}
+                          </span>
+                        ) : '—'}
+                      </td>
                       <td className="num">{itemsDe(p)}</td>
                       <td className="num an-total">{d2(p.ped_total)}</td>
                     </tr>

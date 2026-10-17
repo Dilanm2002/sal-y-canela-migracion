@@ -94,17 +94,37 @@ async function errorDe(res, token) {
  */
 export const actividad = (() => {
   // escrituras: POST/PUT/PATCH/DELETE en curso (guardar, cobrar…), para decir «Guardando…» y no «Cargando…»
-  let estado = { enCurso: 0, escrituras: 0, desde: 0 };
+  // exito: { id, msg, t } al terminar bien una escritura (el círculo se pone verde con ese mensaje)
+  let estado = { enCurso: 0, escrituras: 0, desde: 0, exito: null };
+  let nExito = 0;
   const subs = new Set();
-  const set = (dn, dw) => {
+  const emitir = () => subs.forEach((f) => f());
+  const set = (dn, dw, extra = {}) => {
     const n = Math.max(0, estado.enCurso + dn);
-    estado = { enCurso: n, escrituras: Math.max(0, estado.escrituras + dw), desde: n > 0 && estado.enCurso === 0 ? Date.now() : estado.desde };
-    subs.forEach((f) => f());
+    estado = { ...estado, ...extra, enCurso: n, escrituras: Math.max(0, estado.escrituras + dw), desde: n > 0 && estado.enCurso === 0 ? Date.now() : estado.desde };
+    emitir();
   };
   return {
     get: () => estado,
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
-    seguir: (p, escritura = false) => { set(1, escritura ? 1 : 0); return p.finally(() => set(-1, escritura ? -1 : 0)); },
+    seguir: (p, escritura = false) => {
+      set(1, escritura ? 1 : 0, escritura ? { exito: null } : {});
+      if (!escritura) return p.finally(() => set(-1, 0));
+      return p.then(
+        (v) => { set(-1, -1, { exito: { id: ++nExito, msg: null, t: Date.now() } }); return v; },
+        (e) => { set(-1, -1, { exito: null }); throw e; },
+      );
+    },
+    /**
+     * Un toast de éxito justo después de guardar se muestra DENTRO del círculo verde (un solo aviso).
+     * Devuelve true si lo tomó; si no, el toast se muestra normal.
+     */
+    reclamarExito: (msg) => {
+      if (!estado.exito || Date.now() - estado.exito.t > 1500 || estado.exito.msg) return false;
+      estado = { ...estado, exito: { ...estado.exito, msg } };
+      emitir();
+      return true;
+    },
   };
 })();
 
@@ -113,6 +133,8 @@ const enVuelo = new Map();
 
 export function api(path, opciones = {}) {
   const { method = 'GET', signal } = opciones;
+  // silencioso: escrituras automáticas (suscripción push…) que no muestran la ventana de actividad
+  if (opciones.silencioso) return pedir(path, opciones);
   if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones), method !== 'GET');
   const clave = `${tokenStore.get() ?? ''}|${path}`;
   if (enVuelo.has(clave)) return enVuelo.get(clave);
@@ -380,7 +402,7 @@ export const Push = {
   /** { key: string | null } */
   clave: () => api('/push/vapid-public-key'),
   /** { endpoint, p256dh, auth } */
-  suscribir: (data) => api('/push/subscribe', { method: 'POST', body: data }),
+  suscribir: (data) => api('/push/subscribe', { method: 'POST', body: data, silencioso: true }),
   /** meseroId = usu_id o null (todos). Requiere caja:gestionar o pedidos:gestionar. */
   llamarMesero: (meseroId) => api('/tables/call-waiter', { method: 'POST', body: { meseroId: meseroId ?? undefined } }),
 };

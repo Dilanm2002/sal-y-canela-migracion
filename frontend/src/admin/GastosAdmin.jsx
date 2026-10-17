@@ -240,6 +240,7 @@ export default function GastosAdmin() {
               <tr>
                 <th scope="col">Descripción</th>
                 <th scope="col">Categoría</th>
+                <th scope="col">Método</th>
                 <th scope="col">Fecha</th>
                 <th scope="col">Hora</th>
                 <th scope="col" className="num">Monto</th>
@@ -248,7 +249,7 @@ export default function GastosAdmin() {
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan={6} className="gasto-vacio">
+                <tr><td colSpan={7} className="gasto-vacio">
                   <EmptyState icon={ReceiptText} title={fecha === hoy ? 'No hay gastos registrados hoy' : 'No hay gastos en este día'}>
                     {fecha === hoy ? 'Registra el primero con la barra de arriba.' : 'Usa las flechas para ver otros días.'}
                   </EmptyState>
@@ -259,6 +260,12 @@ export default function GastosAdmin() {
                   <tr key={g.gast_id}>
                     <td className="gasto-tabla__desc">{g.gast_descripcion}</td>
                     <td className="gasto-tabla__suave">{g.catgast_nombre ?? 'Sin categoría'}</td>
+                    <td>
+                      {(() => {
+                        const m = METODOS.find((x) => x.value === g.gast_metodo_pago) ?? METODOS[0];
+                        return <span className={`gasto-met-tag gasto-met--${m.value}`}><m.icono size={14} aria-hidden="true" /> {m.label}</span>;
+                      })()}
+                    </td>
                     <td className="gasto-tabla__suave nowrap">{fmtDate(soloFecha(g.gast_fecha))}</td>
                     <td className="gasto-tabla__suave nowrap">{String(g.gast_hora ?? '').slice(0, 5) || '—'}</td>
                     <td className="num gasto-tabla__monto">−{d2(g.gast_monto)}</td>

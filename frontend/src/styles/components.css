@@ -540,3 +540,12 @@
 .actividad-pop__txt span { max-width: 300px; font-size: 0.8rem; color: var(--text-muted); }
 @keyframes actividadPop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .actividad-pop { animation: none; } .actividad-pop__anillo { animation-duration: 2.4s; } }
+
+/* Éxito: el anillo se completa en verde con ✓ (un solo indicador: los botones ocultan su spinner) */
+.actividad-pop__anillo { display: grid; place-items: center; color: #fff; }
+.actividad-pop.ok { border-color: #BFE3CF; }
+.actividad-pop.ok .actividad-pop__anillo { border-color: #1E7A4C; background: #1E7A4C; animation: actividadOk 0.32s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.actividad-pop.ok strong { color: #1E6B4C; }
+@keyframes actividadOk { from { transform: scale(0.5); } to { transform: none; } }
+.actividad-on button .spinner { display: none; }
+@media (prefers-reduced-motion: reduce) { .actividad-pop.ok .actividad-pop__anillo { animation: none; } }

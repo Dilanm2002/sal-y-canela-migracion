@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { actividad } from '../api/client';
 
 const ToastCtx = createContext(null);
 const ICONS = { success: CheckCircle2, error: XCircle, warning: AlertTriangle, info: Info };
@@ -58,6 +59,8 @@ export function ToastProvider({ children }) {
   const dismiss = useCallback((tid) => setToasts((t) => t.filter((x) => x.id !== tid)), []);
 
   const toast = useCallback((message, type = 'info', { action, duration } = {}) => {
+    // Éxito de lo que se acaba de guardar: lo dice el círculo verde de la ventana de actividad
+    if (type === 'success' && !action && actividad.reclamarExito(message)) return;
     const tid = ++id.current;
     setToasts((t) => [...t.slice(-3), { id: tid, message, type, action, duration: duration ?? (type === 'error' ? 7000 : 5000) }]);
   }, []);

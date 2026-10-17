@@ -47,10 +47,14 @@ const SQL_COBRADOS = `
            LEFT JOIN categorias c ON c.cat_id = pl.cat_id
            WHERE d.ped_id = p.ped_id), '[]'::json) AS items,
          (SELECT f.fact_numero FROM facturas f WHERE f.ped_id = p.ped_id ORDER BY f.fact_fecha DESC LIMIT 1) AS fact_numero,
-         ${PAGOS_DE_PEDIDO} AS pagos
+         ${PAGOS_DE_PEDIDO} AS pagos,
+         p.ped_cobrado_por, ${nombreDe('uc')} AS cobrado_por_nombre,
+         (SELECT CASE WHEN bool_or(r.rol_nombre = 'cajero') THEN 'cajero' WHEN bool_or(r.rol_nombre = 'administrador') THEN 'administrador' END
+            FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id WHERE ur.usu_id = p.ped_cobrado_por) AS cobrado_por_rol
   FROM pedidos p
   LEFT JOIN mesas m ON m.mes_id = p.mes_id
   LEFT JOIN usuarios u ON u.usu_id = p.usu_id
+  LEFT JOIN usuarios uc ON uc.usu_id = p.ped_cobrado_por
   WHERE p.ped_estado = 'cobrado' AND p.ped_fecha BETWEEN $1 AND $2
   ORDER BY p.ped_cobrado_en DESC NULLS LAST, p.ped_id DESC`;
 

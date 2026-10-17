@@ -306,3 +306,9 @@
 @media (max-width: 900px) { .gasto-form2__fila { grid-template-columns: 1fr 1fr; } .gasto-form2__desc { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .gasto-form2__fila, .gasto-form2__met-grid { grid-template-columns: 1fr; } .gasto-form2__btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .gasto-met { transition: none; } }
+
+/* Tabla de gastos: método de pago con su color (efectivo verde, transferencia azul, externo morado) */
+.gasto-met-tag { --c: var(--metodo-efectivo); --c-bg: #E7F3EC; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--c-bg); color: var(--c); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.gasto-met-tag.gasto-met--transferencia { --c: var(--metodo-transferencia); --c-bg: #E8EEFC; }
+.gasto-met-tag.gasto-met--externo { --c: var(--metodo-externo); --c-bg: #F3E8FB; }
+.cobro-por { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }

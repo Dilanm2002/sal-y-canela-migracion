@@ -14,6 +14,7 @@ import {
   Max,
   MaxLength,
   Min,
+  IsIn,
   ValidateNested,
 } from 'class-validator';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
@@ -126,6 +127,11 @@ export class CrearPedidoDto {
   @IsString({ message: 'clienteNombre debe ser texto' })
   @MaxLength(60, { message: 'clienteNombre no puede superar 60 caracteres' })
   clienteNombre?: string;
+
+  @ApiPropertyOptional({ enum: ['mesero', 'cajero', 'administrador'], description: 'Rol con el que se toma (pantalla desde la que se pide). Debe ser uno de los roles del usuario; si no, se usa el rol activo.' })
+  @IsOptional()
+  @IsIn(['mesero', 'cajero', 'administrador'], { message: 'comoRol debe ser mesero, cajero o administrador' })
+  comoRol?: 'mesero' | 'cajero' | 'administrador';
 
   @ApiProperty({ type: [ItemPedidoDto] })
   @IsArray({ message: 'items debe ser una lista' })

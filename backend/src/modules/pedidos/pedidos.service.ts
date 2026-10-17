@@ -73,7 +73,10 @@ SELECT p.ped_id, p.mes_id, m.mes_numero, p.usu_id, u.usu_nombre AS nombre_usuari
        COALESCE((SELECT jsonb_agg(jsonb_build_object('metodo_id', pg.metodo_id, 'metodo_nombre', mp.metodo_nombre,
                                                      'pago_monto', pg.pago_monto, 'pago_cambio', pg.pago_cambio) ORDER BY pg.pago_fecha)
                    FROM pagos pg JOIN metodos_pago mp ON mp.metodo_id = pg.metodo_id WHERE pg.fact_id = f.fact_id), '[]'::jsonb) AS pagos,
-       ua.usu_nombre AS anulado_por_nombre`
+       ua.usu_nombre AS anulado_por_nombre,
+       trim(concat_ws(' ', uc.usu_nombre, uc.usu_apellido)) AS cobrado_por_nombre,
+       (SELECT CASE WHEN bool_or(r.rol_nombre = 'cajero') THEN 'cajero' WHEN bool_or(r.rol_nombre = 'administrador') THEN 'administrador' END
+          FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id WHERE ur.usu_id = p.ped_cobrado_por) AS cobrado_por_rol`
             : ''
         }
 FROM pedidos p
@@ -82,7 +85,8 @@ LEFT JOIN usuarios u ON u.usu_id = p.usu_id${
     extra
       ? `
 LEFT JOIN LATERAL (SELECT fact_id, fact_numero, fact_email FROM facturas WHERE ped_id = p.ped_id ORDER BY fact_fecha DESC LIMIT 1) f ON true
-LEFT JOIN usuarios ua ON ua.usu_id = p.ped_anulado_por`
+LEFT JOIN usuarios ua ON ua.usu_id = p.ped_anulado_por
+LEFT JOIN usuarios uc ON uc.usu_id = p.ped_cobrado_por`
       : ''
   }`;
 }
@@ -302,7 +306,8 @@ export class PedidosService {
           u?.sub ?? null,
           nombreGuardado,
           paraLlevar,
-          u?.rolActivo ?? 'invitado',
+          // «Tomado por»: el rol de la pantalla desde la que se pidió (si la persona lo tiene)
+          (dto.comoRol && u?.roles.includes(dto.comoRol as Rol) ? dto.comoRol : u?.rolActivo) ?? 'invitado',
           hoyEc(),
           horaEc(),
         ],

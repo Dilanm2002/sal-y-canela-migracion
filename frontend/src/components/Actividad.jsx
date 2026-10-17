@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { CloudOff, WifiOff } from 'lucide-react';
+import { Check, CloudOff, WifiOff } from 'lucide-react';
 import { actividad } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
@@ -12,6 +12,7 @@ const GUARDAR_MS = 300;
 const CARGAR_MS = 1200;
 const LENTO_MS = 4000;
 const CORTE_MS = 8000;
+const EXITO_MS = 1800;
 
 /** ¿Está el navegador con internet? (online/offline del sistema) */
 function useEnLinea() {
@@ -33,7 +34,8 @@ function useEnLinea() {
  * - Aviso sin internet y, para el personal, si la conexión en vivo lleva cortada más de unos segundos.
  */
 export default function Actividad() {
-  const { enCurso, escrituras, desde } = useSyncExternalStore(actividad.subscribe, actividad.get);
+  const { enCurso, escrituras, desde, exito } = useSyncExternalStore(actividad.subscribe, actividad.get);
+  const [verExito, setVerExito] = useState(null);
   const enLinea = useEnLinea();
   const { isStaff } = useAuth();
   const { estado } = useRealtime();
@@ -48,6 +50,20 @@ export default function Actividad() {
     const t2 = setTimeout(() => setLento(true), Math.max(0, LENTO_MS - transcurrido));
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [enCurso, escrituras, desde]);
+
+  // Al terminar bien una escritura: círculo verde con ✓ y el mensaje (o «Guardado»), un momento
+  useEffect(() => {
+    if (!exito) return undefined;
+    setVerExito(exito);
+    const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
+    return () => clearTimeout(t);
+  }, [exito]);
+  const trabajando = visible && enCurso > 0;
+  const enExito = !trabajando && !escrituras && verExito;
+  // Mientras se ve la ventana, los botones no muestran su propio spinner (un solo indicador)
+  useEffect(() => {
+    document.documentElement.classList.toggle('actividad-on', !!(trabajando || enExito));
+  }, [trabajando, enExito]);
 
   // Conexión en vivo del personal: solo se avisa si el corte dura (los de segundos se recuperan solos)
   const cortado = isStaff && enLinea && estado === 'desconectado';
@@ -67,12 +83,12 @@ export default function Actividad() {
     <>
       {/* Ventana con el círculo girando: qué se está haciendo y, si tarda, por qué */}
       <div className="actividad-pop-wrap" aria-live="polite">
-        {visible && (
-          <div className="actividad-pop" role="status">
-            <span className="actividad-pop__anillo" aria-hidden="true" />
+        {(trabajando || enExito) && (
+          <div className={`actividad-pop${enExito ? ' ok' : ''}`} role="status" key={enExito ? `ok-${verExito.id}` : 'trabajando'}>
+            <span className="actividad-pop__anillo" aria-hidden="true">{enExito && <Check size={16} strokeWidth={3.5} />}</span>
             <span className="actividad-pop__txt">
-              <strong>{escrituras ? 'Guardando…' : 'Cargando…'}</strong>
-              {lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
+              <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? 'Guardando…' : 'Cargando…'}</strong>
+              {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
             </span>
           </div>
         )}

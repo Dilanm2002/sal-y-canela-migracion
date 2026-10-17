@@ -100,6 +100,9 @@ export default function CartDrawer() {
         paraLlevar: llevar,
         ...(llevar ? {} : { mesa }),
         ...(esPersonal && !llevar ? { clienteNombre: n } : { nombre: n }),
+        // Desde la pantalla de Mesero se toma «como mesero» (aunque la persona también sea cajera)
+        ...(esPersonal && window.location.pathname.startsWith('/mesero') ? { comoRol: 'mesero' } : {}),
+        ...(esPersonal && window.location.pathname.startsWith('/caja') ? { comoRol: 'cajero' } : {}),
       }, idem.current);
       idem.current = null;
       vaciar();
