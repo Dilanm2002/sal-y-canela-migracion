@@ -4,7 +4,15 @@ import { AlarmClock, CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, Ute
 import { Asistencia } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { fmtDateLong, horaEc, todayEc } from '../utils/format';
+import { fmtDateLong, fmtHora, horaEc, todayEc } from '../utils/format';
+
+/** «3 h 05 min» / «45 min» entre la entrada y ahora. */
+const duracion = (desde) => {
+  const min = Math.max(0, Math.round((Date.now() - new Date(desde).getTime()) / 60000));
+  if (!Number.isFinite(min)) return '';
+  const h = Math.floor(min / 60);
+  return h ? `${h} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
+};
 import { INICIO_POR_ROL, SCOPES, STAFF_PANTALLAS } from '../utils/scopes';
 import { Spinner, useConfirm } from './ui';
 
@@ -78,7 +86,15 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
             <span className="asis-hora__val">{horaEc()}</span>
             <span className="asis-hora__fecha">{fmtDateLong(todayEc())}</span>
           </span>
-          {!entrada && propio?.entrada && <span className="asis-hora__nota">Entraste a las <strong>{propio.entrada}</strong></span>}
+          {/* Salida: entrada → salida y cuánto tiempo trabajó, cada dato en su lugar */}
+          {!entrada && propio?.entrada && (
+            <span className="asis-jornada">
+              <span className="asis-jornada__dato"><span>Entrada</span><strong>{fmtHora(propio.entrada)}</strong></span>
+              <span className="asis-jornada__flecha" aria-hidden="true">→</span>
+              <span className="asis-jornada__dato"><span>Salida</span><strong>{horaEc()}</strong></span>
+              <span className="asis-jornada__total">Jornada de {duracion(propio.entrada)}</span>
+            </span>
+          )}
         </>
       ),
       confirmText: 'Sí, registrar',
@@ -106,7 +122,7 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
   // Completa: etiqueta de estado con check verde (no un botón apagado que parece roto), como el estático
   if (completa) {
     return (
-      <span className={`${className} asis-completa`} role="status" aria-label={compacto ? texto : undefined} data-tip={compacto ? `Entrada ${propio.entrada} · salida ${propio.salida}` : undefined}>
+      <span className={`${className} asis-completa`} role="status" aria-label={compacto ? texto : undefined} data-tip={compacto ? `Entrada ${fmtHora(propio.entrada)} · salida ${fmtHora(propio.salida)}` : undefined}>
         <CheckCircle2 size={16} aria-hidden="true" />
         {!compacto && <span>{texto}</span>}
       </span>
