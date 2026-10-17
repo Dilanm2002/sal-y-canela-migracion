@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { CloudOff, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { CloudOff, RefreshCw, WifiOff } from 'lucide-react';
 import { actividad } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
@@ -7,6 +7,7 @@ import { useRealtime } from '../context/RealtimeContext';
 /** Tiempo antes de mostrar la barra (las peticiones rápidas no parpadean) y antes del aviso de servidor lento. */
 const MOSTRAR_MS = 400;
 const LENTO_MS = 4000;
+const CORTE_MS = 8000;
 
 /** ¿Está el navegador con internet? (online/offline del sistema) */
 function useEnLinea() {
@@ -25,7 +26,7 @@ function useEnLinea() {
  * Lo que está pasando, siempre a la vista:
  * - Barra fina arriba mientras hay peticiones en curso (cualquier pantalla).
  * - Aviso si una petición tarda: el servidor gratuito se «duerme» y la primera tarda hasta un minuto.
- * - Aviso sin internet, y para el personal, si se cortó la conexión en vivo (y cuando vuelve).
+ * - Aviso sin internet y, para el personal, si la conexión en vivo lleva cortada más de unos segundos.
  */
 export default function Actividad() {
   const { enCurso, desde } = useSyncExternalStore(actividad.subscribe, actividad.get);
@@ -34,8 +35,7 @@ export default function Actividad() {
   const { estado } = useRealtime();
   const [visible, setVisible] = useState(false);
   const [lento, setLento] = useState(false);
-  const [volvio, setVolvio] = useState(false);
-  const [huboCorte, setHuboCorte] = useState(false);
+  const [corteLargo, setCorteLargo] = useState(false);
 
   useEffect(() => {
     if (!enCurso) { setVisible(false); setLento(false); return undefined; }
@@ -45,26 +45,20 @@ export default function Actividad() {
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [enCurso, desde]);
 
-  // Conexión en vivo del personal: avisar del corte y, al volver, confirmarlo un momento
+  // Conexión en vivo del personal: solo se avisa si el corte dura (los cortes de segundos, p. ej. al
+  // volver a la pestaña, se recuperan solos sin molestar). Al volver, el aviso simplemente desaparece.
   const cortado = isStaff && enLinea && estado === 'desconectado';
   useEffect(() => {
-    if (cortado) { setHuboCorte(true); return undefined; }
-    if (huboCorte && estado === 'conectado') {
-      setHuboCorte(false);
-      setVolvio(true);
-      const t = setTimeout(() => setVolvio(false), 3000);
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [cortado, estado, huboCorte]);
+    if (!cortado) { setCorteLargo(false); return undefined; }
+    const t = setTimeout(() => setCorteLargo(true), CORTE_MS);
+    return () => clearTimeout(t);
+  }, [cortado]);
 
   const aviso = !enLinea
     ? { tono: 'mal', Icono: WifiOff, texto: 'Sin internet. Revisa tu conexión: lo que hagas se enviará cuando vuelva.' }
-    : cortado
+    : corteLargo
       ? { tono: 'warn', Icono: CloudOff, texto: 'Se cortó la conexión en vivo. Reconectando… mientras tanto la pantalla se actualiza sola.' }
-      : volvio
-        ? { tono: 'ok', Icono: Wifi, texto: 'Conexión en vivo restablecida.' }
-        : lento
+      : lento
           ? { tono: 'info', Icono: RefreshCw, texto: 'El servidor está respondiendo lento (puede estar despertando). Un momento…', gira: true }
           : null;
 
