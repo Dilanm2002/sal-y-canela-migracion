@@ -16,7 +16,7 @@ export function useCatalogo() {
   const q = useAsync(async () => {
     const [platos, categorias] = await Promise.all([Catalogo.platos(), Catalogo.categorias().catch(() => [])]);
     return { platos: (platos ?? []).map(normalizarPlato), categorias: categorias ?? [] };
-  }, []);
+  }, [], { clave: 'catalogo:publico' });
   // Stock y productos en vivo (el socket solo está abierto para el personal; el resto ve la carga inicial)
   useCanal('stock:changed', () => q.reload());
   useCanal('products:changed', () => q.reload());

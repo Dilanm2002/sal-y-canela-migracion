@@ -45,7 +45,7 @@ export default function MenuDiaAdmin() {
   }, [hoy, mesOffset]);
   const mesTexto = (() => { const t = parseDate(desde).toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
 
-  const registro = useAsync(() => MenuDia.rango(desde, hasta), [desde, hasta]);
+  const registro = useAsync(() => MenuDia.rango(desde, hasta), [desde, hasta], { clave: 'menudia:rango' });
   useCanal('menu:changed', () => registro.reload());
 
   // Datalists: platos activos; «Plato fuerte» solo de la categoría Almuerzos (05 §16.7)

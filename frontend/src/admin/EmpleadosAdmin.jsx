@@ -28,7 +28,7 @@ export default function EmpleadosAdmin() {
   const toast = useToast();
   const confirm = useConfirm();
   const puedeGestionar = hasScope(SCOPES.EMPLEADOS_GESTIONAR);
-  const { data, loading, error, reload } = useAsync(() => Empleados.list(), []);
+  const { data, loading, error, reload } = useAsync(() => Empleados.list(), [], { clave: 'empleados' });
   const [q, setQ] = useState('');
   const [estado, setEstado] = useState('todos');
   const [rol, setRol] = useState('');

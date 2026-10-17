@@ -79,7 +79,7 @@ export default function RecetasAdmin() {
   const confirm = useConfirm();
   const { hasScope } = useAuth();
   const puedeGestionar = hasScope(SCOPES.ADMIN); // crear y eliminar: admin:full (03 §17.2)
-  const { data, loading, error, reload, setData } = useAsync(() => Recetas.list(), []);
+  const { data, loading, error, reload, setData } = useAsync(() => Recetas.list(), [], { clave: 'recetas' });
   const [sel, setSel] = useState(null);
   const [q, setQ] = useState('');
   const [modal, setModal] = useState(null); // null | 'nueva' | receta base

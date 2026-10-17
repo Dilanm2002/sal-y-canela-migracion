@@ -63,6 +63,10 @@ services:
     # Cabeceras de seguridad de la web (auditoría B2): sin iframes ajenos (clickjacking) y CSP que
     # solo permite scripts propios y conexiones a la API.
     headers:
+      # JS/CSS/fuentes con huella en el nombre: nunca cambian, el navegador no vuelve a pedirlos
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://salycanela-api.onrender.com wss://salycanela-api.onrender.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"

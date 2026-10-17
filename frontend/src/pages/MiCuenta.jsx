@@ -153,7 +153,7 @@ export default function MiCuenta() {
   const { items: enOrden, agregar, cambiarCantidad, vaciar, abrir } = useCart();
   const toast = useToast();
   const confirm = useConfirm();
-  const { data, loading, error, reload } = useAsync(() => Pedidos.mios(), []);
+  const { data, loading, error, reload } = useAsync(() => Pedidos.mios(), [], { clave: 'pedidos:mios' });
   const [ocupado, setOcupado] = useState(null);
 
   const pendientes = data?.pendientes ?? [];

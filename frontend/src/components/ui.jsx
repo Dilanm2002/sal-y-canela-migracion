@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Info, Minus, Plus, Star, X, XCircle } from 'lucide-react';
 import { STATUS } from '../utils/format';
+import { tokenStore } from '../api/client';
 
 // ── Hooks utilitarios ───────────────────────────────────────────────────
 export function usePageTitle(title) {
@@ -27,8 +28,33 @@ export function useDebounce(value, ms = 350) {
  * Si una RECARGA (mismos deps) falla se CONSERVAN los datos anteriores (`error && data`): las vistas en vivo
  * (Caja, Cocina, Mesero…) solo muestran ErrorState cuando `!data`.
  */
-export function useAsync(fn, deps = []) {
-  const [state, setState] = useState({ loading: true, error: null, data: null });
+/** Última respuesta de cada consulta con `clave` (por sesión y deps). Acotada para no crecer sin límite. */
+const cacheAsync = new Map();
+const CACHE_MAX = 80;
+const claveCache = (clave, deps) => (clave ? `${tokenStore.get() ?? ''}|${clave}|${JSON.stringify(deps)}` : null);
+const guardarCache = (k, data) => {
+  if (!k) return;
+  cacheAsync.delete(k);
+  cacheAsync.set(k, data);
+  if (cacheAsync.size > CACHE_MAX) cacheAsync.delete(cacheAsync.keys().next().value);
+};
+
+/** Trae en segundo plano los datos de una pantalla aún no visitada (misma clave y deps que su useAsync). */
+export function precalentar(clave, deps, fn) {
+  const k = claveCache(clave, deps);
+  if (cacheAsync.has(k)) return;
+  fn().then((data) => { if (!cacheAsync.has(k)) guardarCache(k, data); }).catch(() => {});
+}
+
+/**
+ * Carga asíncrona con estado. Con `{ clave }` (p. ej. 'pedidos:activos') la pantalla arranca con la
+ * última respuesta conocida y se actualiza al llegar la nueva: navegar entre pantallas es instantáneo.
+ */
+export function useAsync(fn, deps = [], { clave } = {}) {
+  const kInicial = claveCache(clave, deps);
+  const [state, setState] = useState(() => ({ loading: true, error: null, data: kInicial && cacheAsync.has(kInicial) ? cacheAsync.get(kInicial) : null }));
+  const kRef = useRef(kInicial);
+  kRef.current = claveCache(clave, deps);
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
@@ -40,14 +66,24 @@ export function useAsync(fn, deps = []) {
     const previos = prevDeps.current;
     const otraConsulta = !previos || previos.length !== deps.length || deps.some((d, i) => !Object.is(d, previos[i]));
     prevDeps.current = deps;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    const k = kRef.current;
+    const enCache = k && cacheAsync.has(k);
+    setState((s) => ({ ...s, loading: true, error: null, ...(otraConsulta && enCache ? { data: cacheAsync.get(k) } : {}) }));
     fnRef.current()
-      .then((data) => alive && setState({ loading: false, error: null, data }))
+      .then((data) => { guardarCache(k, data); if (alive) setState({ loading: false, error: null, data }); })
       .catch((error) => alive && setState((s) => ({ loading: false, error, data: otraConsulta ? null : s.data })));
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
-  return { ...state, reload: () => setTick((t) => t + 1), setData: (d) => setState((s) => ({ ...s, data: typeof d === 'function' ? d(s.data) : d })) };
+  return {
+    ...state,
+    reload: () => setTick((t) => t + 1),
+    setData: (d) => setState((s) => {
+      const data = typeof d === 'function' ? d(s.data) : d;
+      guardarCache(kRef.current, data);
+      return { ...s, data };
+    }),
+  };
 }
 
 // ── Modal accesible ─────────────────────────────────────────────────────

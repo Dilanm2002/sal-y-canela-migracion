@@ -18,7 +18,7 @@ export default function MensajesAdmin() {
   const { refreshCounts } = useAdmin();
   const toast = useToast();
   const confirm = useConfirm();
-  const { data, loading, error, reload, setData } = useAsync(() => Mensajes.list(), []);
+  const { data, loading, error, reload, setData } = useAsync(() => Mensajes.list(), [], { clave: 'mensajes' });
   const [filtro, setFiltro] = useState('todos');
   const [q, setQ] = useState('');
   const [ocupado, setOcupado] = useState(null);

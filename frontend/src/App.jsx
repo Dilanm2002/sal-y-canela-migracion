@@ -2,10 +2,12 @@ import { Component, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PublicLayout from './components/PublicLayout';
 import { RequireAuth, RequireScope } from './components/Guards';
-import { Spinner } from './components/ui';
+import { Spinner, precalentar } from './components/ui';
+import { Catalogo, Pedidos } from './api/client';
 import { useAuth } from './context/AuthContext';
 import { NAV, primeraRutaAdmin, puedeVer } from './admin/nav';
 import { lazyRecarga } from './utils/lazyRecarga';
+import { enReposo, precargarRuta } from './utils/precarga';
 import { INICIO_POR_ROL, SCOPES, STAFF_PANTALLAS } from './utils/scopes';
 import Home from './pages/Home';
 import { NotFound } from './pages/MiscPages';
@@ -93,8 +95,30 @@ const Staff = ({ pantalla, children }) => (
   </RequireAuth>
 );
 
+/** Con sesión de personal: precarga en reposo el código de sus pantallas (Caja/Mesero/Cocina y panel). */
+function usePrecargaPorRol() {
+  const { user, hasScope } = useAuth();
+  useEffect(() => {
+    if (!user) return;
+    enReposo(() => {
+      const pantallas = Object.entries(STAFF_PANTALLAS).filter(([, p]) => p.puede({ hasScope, user }));
+      pantallas.forEach(([, p]) => precargarRuta(p.to));
+      // Datos que comparten Caja/Mesero/Cocina: la primera visita a cada una ya los tiene
+      if (pantallas.length) precalentar('pedidos:activos', [], () => Pedidos.activos());
+      if (pantallas.some(([k]) => k === 'mesero')) {
+        precalentar('platos:carta', [], () => Catalogo.platos());
+        precalentar('mesas:ocupadas', [], () => Catalogo.mesasOcupadas());
+      }
+      if (hasScope(SCOPES.ADMIN)) NAV.flatMap((g) => g.items ?? [g]).filter((i) => i?.to && puedeVer(i, hasScope)).forEach((i) => precargarRuta(i.to));
+      if (!hasScope(SCOPES.ADMIN)) precargarRuta('/mi-cuenta');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.rolActivo]);
+}
+
 export default function App() {
   useSearchShortcut();
+  usePrecargaPorRol();
   return (
     <ErrorPagina>
       <Suspense fallback={<Loading />}>

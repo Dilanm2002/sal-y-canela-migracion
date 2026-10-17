@@ -17,7 +17,7 @@ const VACIO = { descripcion: '', monto: '', categoriaId: '', metodoPago: 'efecti
 export default function GastosDelDia({ fecha, query, onCambio, soloLectura = false }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const categorias = useAsync(() => Gastos.categorias(), []);
+  const categorias = useAsync(() => Gastos.categorias(), [], { clave: 'gastos:categorias' });
   const [f, setF] = useState(VACIO);
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);

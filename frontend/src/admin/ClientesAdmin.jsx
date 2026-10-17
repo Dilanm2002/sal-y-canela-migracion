@@ -32,7 +32,7 @@ export default function ClientesAdmin() {
   const toast = useToast();
   const confirm = useConfirm();
   const puedeCambiar = hasScope(SCOPES.ADMIN);
-  const { data, loading, error, reload, setData } = useAsync(() => Clientes.list(), []);
+  const { data, loading, error, reload, setData } = useAsync(() => Clientes.list(), [], { clave: 'clientes' });
   const [q, setQ] = useState('');
   const [estado, setEstado] = useState('todos');
   const [orden, setOrden] = useState('recientes');

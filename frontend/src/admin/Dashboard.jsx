@@ -34,11 +34,11 @@ export default function Dashboard() {
   const desde = addDays(hoy, -6);
 
   // Cargas independientes: si una falla, el resto del panel sigue visible.
-  const semana = useAsync(() => Reportes.dashboard(desde, hoy), [desde, hoy]);
+  const semana = useAsync(() => Reportes.dashboard(desde, hoy), [desde, hoy], { clave: 'dash:semana' });
   // Ventas de hoy desde el resumen de caja (v_resultado_diario duplica las facturas con pago mixto, ver 05).
-  const caja = useAsync(() => Caja.resumen(hoy).catch(() => null), [hoy]);
-  const platos = useAsync(() => Platos.list(), []);
-  const menu = useAsync(() => MenuDia.dia(hoy), [hoy]);
+  const caja = useAsync(() => Caja.resumen(hoy).catch(() => null), [hoy], { clave: 'caja:resumen' });
+  const platos = useAsync(() => Platos.list(), [], { clave: 'platos:carta' });
+  const menu = useAsync(() => MenuDia.dia(hoy), [hoy], { clave: 'menudia:dia' });
 
   useCanal('orders:changed', () => { semana.reload(); caja.reload(); });
   useCanal('expenses:changed', () => { semana.reload(); caja.reload(); });

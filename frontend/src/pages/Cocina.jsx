@@ -19,7 +19,7 @@ import '../components/staff/staff.css';
 export default function Cocina() {
   usePageTitle('Cocina');
   const { conectado } = useRealtime();
-  const { data, loading, error, reload } = useAsync(() => Pedidos.activos(), []);
+  const { data, loading, error, reload } = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
   const [ahora, setAhora] = useState(() => Date.now());
   const vistos = useRef(null);
 

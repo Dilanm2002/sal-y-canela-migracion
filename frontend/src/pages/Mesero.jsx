@@ -33,9 +33,9 @@ export default function Mesero() {
   const cart = useCart();
   const { conectado } = useRealtime();
 
-  const activos = useAsync(() => Pedidos.activos(), []);
-  const ocupadasQ = useAsync(() => Catalogo.mesasOcupadas(), []);
-  const platosQ = useAsync(() => Catalogo.platos(), []);
+  const activos = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
+  const ocupadasQ = useAsync(() => Catalogo.mesasOcupadas(), [], { clave: 'mesas:ocupadas' });
+  const platosQ = useAsync(() => Catalogo.platos(), [], { clave: 'platos:carta' });
 
   const [infoDe, setInfoDe] = useState(null); // plato cuyos ingredientes se están viendo («i» de la carta)
   const [target, setTarget] = useState(null); // { pedId, original: items[], lineas: items[] }

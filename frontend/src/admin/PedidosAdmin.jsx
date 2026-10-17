@@ -67,7 +67,7 @@ function useRefrescar(tick, reload) {
 }
 
 function Activos({ tick }) {
-  const { data, loading, error, reload } = useAsync(() => Pedidos.activos(), []);
+  const { data, loading, error, reload } = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
   useCanal('orders:changed', reload);
   usePollingRespaldo(reload, 15000);
   useRefrescar(tick, reload);

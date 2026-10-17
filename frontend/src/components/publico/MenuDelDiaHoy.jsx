@@ -18,7 +18,7 @@ export const valorMenuDia = (fila, key) => fila?.[`${key}_nombre`] ?? fila?.[`me
 /** Menú del día de hoy en Inicio (ancla #menu-del-dia del footer). Si no hay menú cargado, no se muestra. */
 export default function MenuDelDiaHoy() {
   const hoy = todayEc();
-  const { data, reload } = useAsync(() => MenuDia.dia(hoy).catch(() => null), [hoy]);
+  const { data, reload } = useAsync(() => MenuDia.dia(hoy).catch(() => null), [hoy], { clave: 'menudia:dia' });
   useCanal('menu:changed', () => reload());
   const campos = CAMPOS_MENU_DIA.map((c) => ({ ...c, valor: valorMenuDia(data, c.key) })).filter((c) => c.valor);
   if (!campos.length) return null;

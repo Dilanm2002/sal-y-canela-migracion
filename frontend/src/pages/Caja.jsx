@@ -76,10 +76,10 @@ export default function Caja() {
   const fechaVer = diaVer > hoy ? hoy : diaVer;
   const esHoyVer = fechaVer === hoy;
 
-  const activos = useAsync(() => Pedidos.activos(), []);
-  const cobrados = useAsync(() => Pedidos.cobrados(fechaVer), [fechaVer]);
-  const resumen = useAsync(() => CajaApi.resumen(hoy), [hoy]);
-  const gastos = useAsync(() => Gastos.list(fechaVer, fechaVer), [fechaVer]);
+  const activos = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
+  const cobrados = useAsync(() => Pedidos.cobrados(fechaVer), [fechaVer], { clave: 'pedidos:cobrados' });
+  const resumen = useAsync(() => CajaApi.resumen(hoy), [hoy], { clave: 'caja:resumen' });
+  const gastos = useAsync(() => Gastos.list(fechaVer, fechaVer), [fechaVer], { clave: 'gastos:dia' });
 
   // Modales: pago = { pedido, division?: { seleccion, subtotal, items } }
   const [pago, setPago] = useState(null);

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Eye, EyeOff, Package, Pencil, Plus, Search, Sparkles, Star, Tag, Trash2, UtensilsCrossed } from 'lucide-react';
-import { Catalogo, Platos } from '../api/client';
+import { Catalogo, Platos, tokenStore } from '../api/client';
+
+/** Último catálogo visto en esta sesión: al volver a Productos se muestra al instante y se actualiza. */
+let ultimoCatalogo = null;
 import { EmptyState, ErrorState, Segmented, useConfirm, useDebounce } from '../components/ui';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
@@ -100,8 +103,9 @@ export default function ProductosAdmin({ onAjustarStock }) {
   const confirm = useConfirm();
   const { refreshCounts } = useAdmin();
   const [params, setParams] = useSearchParams();
-  const [platos, setPlatos] = useState(null);
-  const [categorias, setCategorias] = useState([]);
+  const previo = ultimoCatalogo?.token === tokenStore.get() ? ultimoCatalogo : null;
+  const [platos, setPlatos] = useState(previo?.platos ?? null);
+  const [categorias, setCategorias] = useState(previo?.categorias ?? []);
   const [error, setError] = useState(null);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
@@ -113,7 +117,11 @@ export default function ProductosAdmin({ onAjustarStock }) {
   const cargar = useCallback(() => {
     setError(null);
     return Promise.all([Platos.list(true), Catalogo.categorias()])
-      .then(([p, c]) => { setPlatos(p ?? []); setCategorias(c ?? []); })
+      .then(([p, c]) => {
+        ultimoCatalogo = { token: tokenStore.get(), platos: p ?? [], categorias: c ?? [] };
+        setPlatos(p ?? []);
+        setCategorias(c ?? []);
+      })
       .catch(setError);
   }, []);
   useEffect(() => { cargar(); }, [cargar]);

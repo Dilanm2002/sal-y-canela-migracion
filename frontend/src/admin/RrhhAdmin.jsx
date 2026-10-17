@@ -34,7 +34,7 @@ export default function RrhhAdmin() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'asistencia';
   const cambiarTab = (v) => setParams(v === 'asistencia' ? {} : { tab: v }, { replace: true });
-  const { data, loading, error, reload } = useAsync(() => Empleados.list(), []);
+  const { data, loading, error, reload } = useAsync(() => Empleados.list(), [], { clave: 'empleados' });
   // Asistencia arranca en hoy-hoy (como los demás filtros); Nómina en la semana laboral, que es lo que se paga
   const [rangoAsis, setRangoAsis] = useState(() => ({ desde: todayEc(), hasta: todayEc() }));
   const [rango, setRango] = useState(semanaLaboral);
