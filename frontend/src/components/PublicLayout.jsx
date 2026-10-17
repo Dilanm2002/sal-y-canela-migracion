@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from
 import {
   BookOpen, ChefHat, ClipboardList, Home, LayoutDashboard, LogIn, LogOut, Mail, Menu, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
 } from 'lucide-react';
-import { ROL_LABEL, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { AccesoLegacy, useAccesoLink } from './AuthModal';
 import { useCart } from '../context/CartContext';
 import { primeraRutaAdmin } from '../admin/nav';
@@ -99,11 +99,7 @@ function UserMenu() {
       </button>
       {open && (
         <div className="dropdown-menu" id={panelId} onClick={(e) => e.target.closest('a') && setOpen(false)}>
-          <div className="dropdown-head">
-            <strong>{nombre}</strong>
-            <span className="muted small">{user.email ? `${user.email} · ` : ''}{ROL_LABEL[user.rolActivo] ?? user.rolActivo}</span>
-          </div>
-          <hr aria-hidden="true" />
+          {/* Sin cabecera con nombre y correo: el nombre ya está en el botón que abre el menú */}
           <ul className="dropdown-list">
             {accesos.map((a) => (
               // Pantallas del personal (Caja, Mesero, Cocina, panel): en el menú de la cuenta, no en la barra

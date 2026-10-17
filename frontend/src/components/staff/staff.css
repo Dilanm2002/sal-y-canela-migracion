@@ -279,3 +279,29 @@
 .mes-info__ings li { padding: 6px 12px; border-radius: 999px; background: #FFF4E8; border: 1px solid #F0D9BF; font-size: 0.9rem; font-weight: 600; color: var(--brown-dark); }
 .mes-info__grupo p { margin: 0 0 12px; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .mesero-plato__info { transition: none; } }
+
+/* ── Cobro: método con ícono y pago mixto en dos tarjetas (efectivo verde, transferencia azul) ── */
+.pago-met { display: inline-flex; align-items: center; gap: 6px; }
+.pago-mixto { display: flex; flex-direction: column; gap: 10px; }
+.pago-mixto__partes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.pago-parte { --c: #1E7A4C; --c-bg: #EAF6F0; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 12px 14px; border: 1.5px solid color-mix(in srgb, var(--c) 30%, #fff); border-radius: 14px; background: var(--c-bg); }
+.pago-parte--transf { --c: #1D5F8A; --c-bg: #E8F2F9; }
+.pago-parte__ico { grid-row: 1 / 3; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #fff; color: var(--c); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.pago-parte dt { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c); }
+.pago-parte dd { margin: 0; font-size: 1.35rem; font-weight: 800; line-height: 1.2; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
+.pago-mixto__barra { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #EDE6DF; }
+.pago-mixto__barra .ef { background: #2E9A62; transition: width 0.2s; }
+.pago-mixto__barra .tr { background: #2F7DB5; transition: width 0.2s; }
+.pago-listo { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px; align-self: flex-start; border-radius: 999px; background: #EAF6F0; color: #1E7A4C; font-weight: 700; }
+@media (max-width: 420px) { .pago-mixto__partes { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pago-mixto__barra span { transition: none; } }
+
+/* Cobro por transferencia: tarjeta con banco, monto y los dos pasos a verificar */
+.pago-transf { --c: #1D5F8A; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1.5px solid #C9DFEE; border-radius: 14px; background: #F2F8FC; }
+.pago-transf__head { display: flex; align-items: center; gap: 12px; }
+.pago-transf .pago-parte__ico { --c: #1D5F8A; width: 46px; height: 46px; }
+.pago-transf__lbl { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #1D5F8A; }
+.pago-transf__monto { font-size: 1.5rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
+.pago-transf__pasos { list-style: none; margin: 0; padding: 12px 0 0; display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed #C9DFEE; }
+.pago-transf__pasos li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.92rem; line-height: 1.45; color: var(--text); }
+.pago-transf__pasos svg { flex-shrink: 0; margin-top: 2px; color: #1D5F8A; }

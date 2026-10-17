@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
+import { Banknote, CheckCircle2, Landmark, ShieldCheck, Smartphone, Split } from 'lucide-react';
 import { Alert, Field, Modal, Segmented, Spinner, Switch } from '../../components/ui';
 import { METODO_ID, dinero, num, round2, textoMesa } from '../../utils/format';
 import { CAJA_MAX, correo, mascaraCorreo, mascaraNumero } from '../../utils/validation';
 
+// Ícono por método: billete = efectivo, banco = transferencia (se reconoce sin leer)
 const METODOS = [
-  { value: 'efectivo', label: 'Efectivo' },
-  { value: 'transferencia', label: 'Transferencia' },
-  { value: 'mixto', label: 'Mixto' },
+  { value: 'efectivo', label: <span className="pago-met"><Banknote size={17} aria-hidden="true" /> Efectivo</span> },
+  { value: 'transferencia', label: <span className="pago-met"><Landmark size={17} aria-hidden="true" /> Transferencia</span> },
+  { value: 'mixto', label: <span className="pago-met"><Split size={17} aria-hidden="true" /> Mixto</span> },
 ];
 
 /** Texto del método para la nota de venta y el recibo. */
@@ -140,7 +142,19 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
         )}
 
         {metodo === 'transferencia' && (
-          <Alert tone="info">Confirma que la transferencia de <strong>{dinero(total)}</strong> llegó a la cuenta del negocio antes de cobrar.</Alert>
+          <div className="pago-transf">
+            <div className="pago-transf__head">
+              <span className="pago-parte__ico" aria-hidden="true"><Landmark size={24} /></span>
+              <div>
+                <span className="pago-transf__lbl">Transferencia bancaria</span>
+                <strong className="pago-transf__monto">{dinero(total)}</strong>
+              </div>
+            </div>
+            <ol className="pago-transf__pasos">
+              <li><Smartphone size={16} aria-hidden="true" /> <span>Pide al cliente el comprobante de la transferencia.</span></li>
+              <li><ShieldCheck size={16} aria-hidden="true" /> <span>Verifica que llegaron <strong>{dinero(total)}</strong> a la cuenta del negocio antes de cobrar.</span></li>
+            </ol>
+          </div>
         )}
 
         {metodo === 'mixto' && (
@@ -159,11 +173,35 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
                 />
               )}
             </Field>
-            <dl className="pago-desglose" aria-live="polite">
-              <dt>Efectivo</dt><dd>{dinero(efectivoMixto === '' ? 0 : ef)}</dd>
-              <dt>Transferencia</dt><dd>{dinero(transferenciaMixto ?? total)}</dd>
-            </dl>
-            {efectivoMixto !== '' && !mixtoCubreTodo && ef > 0 && <p className="pago-cambio ok">Listo para cobrar</p>}
+            {/* Cuánto va por cada medio, en dos tarjetas con su ícono y la proporción del total */}
+            {(() => {
+              const efV = efectivoMixto === '' ? 0 : Math.max(0, Math.min(ef, total));
+              const trV = transferenciaMixto ?? total;
+              const pct = total > 0 ? Math.round((efV / total) * 100) : 0;
+              return (
+                <div className="pago-mixto" aria-live="polite">
+                  <dl className="pago-mixto__partes">
+                    <div className="pago-parte pago-parte--efectivo">
+                      <span className="pago-parte__ico" aria-hidden="true"><Banknote size={22} /></span>
+                      <dt>Efectivo</dt>
+                      <dd>{dinero(efectivoMixto === '' ? 0 : ef)}</dd>
+                    </div>
+                    <div className="pago-parte pago-parte--transf">
+                      <span className="pago-parte__ico" aria-hidden="true"><Landmark size={22} /></span>
+                      <dt>Transferencia</dt>
+                      <dd>{dinero(trV)}</dd>
+                    </div>
+                  </dl>
+                  <div className="pago-mixto__barra" aria-hidden="true">
+                    <span className="ef" style={{ width: `${pct}%` }} />
+                    <span className="tr" style={{ width: `${100 - pct}%` }} />
+                  </div>
+                </div>
+              );
+            })()}
+            {efectivoMixto !== '' && !mixtoCubreTodo && ef > 0 && (
+              <p className="pago-listo"><CheckCircle2 size={18} aria-hidden="true" /> Listo para cobrar</p>
+            )}
           </>
         )}
 
