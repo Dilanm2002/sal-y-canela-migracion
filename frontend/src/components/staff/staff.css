@@ -346,3 +346,13 @@
 .modal-cobro .pago-total { display: flex; align-items: baseline; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid #EEDCC6; border-radius: 12px; background: #FDF5EC; }
 .modal-cobro .pago-total span { display: inline; font-size: 1.15rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--brown-dark); }
 .modal-cobro .pago-total strong { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
+
+/* Globo de ingredientes del «i» (como el estático): oscuro, sobre el botón, con flecha */
+.mesero-plato-wrap.info-abierta { z-index: 5; }
+.mesero-ing-pop { position: absolute; right: 0; bottom: calc(50% + 24px); z-index: 30; display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: min(280px, 80vw); padding: 12px 16px; border-radius: 12px; background: #3B1A08; color: #fff; box-shadow: 0 8px 24px rgba(20, 8, 2, 0.3); animation: ingPop 0.15s ease-out; }
+.mesero-ing-pop::after { content: ""; position: absolute; right: 18px; bottom: -7px; width: 14px; height: 14px; background: #3B1A08; transform: rotate(45deg); border-radius: 2px; }
+.mesero-ing-pop__titulo { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #F0884A; }
+.mesero-ing-pop__lista { font-size: 0.95rem; font-weight: 700; line-height: 1.4; }
+.mesero-plato__info[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+@keyframes ingPop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mesero-ing-pop { animation: none; } }

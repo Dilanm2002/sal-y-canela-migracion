@@ -6,7 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { DetalleLinea } from '../components/CartDrawer';
-import { EmptyState, ErrorState, Modal, Spinner, useAsync, useDebounce, usePageTitle } from '../components/ui';
+import { EmptyState, ErrorState, Spinner, useAsync, useDebounce, usePageTitle } from '../components/ui';
 import ModalCambiarMesa from '../components/staff/ModalCambiarMesa';
 import ModalOpcionesPlato from '../components/staff/ModalOpcionesPlato';
 import {
@@ -37,7 +37,16 @@ export default function Mesero() {
   const ocupadasQ = useAsync(() => Catalogo.mesasOcupadas(), [], { clave: 'mesas:ocupadas' });
   const platosQ = useAsync(() => Catalogo.platos(), [], { clave: 'platos:carta' });
 
-  const [infoDe, setInfoDe] = useState(null); // plato cuyos ingredientes se están viendo («i» de la carta)
+  const [infoDe, setInfoDe] = useState(null); // plat_id cuyo globo de ingredientes está abierto («i» de la carta)
+  // El globo se cierra al tocar fuera o con Escape
+  useEffect(() => {
+    if (!infoDe) return undefined;
+    const fuera = (e) => { if (!e.target.closest?.('.mesero-plato-wrap.info-abierta')) setInfoDe(null); };
+    const esc = (e) => { if (e.key === 'Escape') setInfoDe(null); };
+    document.addEventListener('pointerdown', fuera);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', esc); };
+  }, [infoDe]);
   const [target, setTarget] = useState(null); // { pedId, original: items[], lineas: items[] }
   const [llevarProximos, setLlevarProximos] = useState(false);
   const [opcionesDe, setOpcionesDe] = useState(null); // { plato, idx?: número de línea que se edita }
@@ -396,7 +405,7 @@ export default function Mesero() {
                     const bajo = !agotado && stock <= STOCK_BAJO;
                     const ings = (p.ingredientes ?? []).filter((i) => i?.ing_nombre);
                     return (
-                      <div key={p.plat_id} className={`mesero-plato-wrap${ings.length ? ' con-info' : ''}`}>
+                      <div key={p.plat_id} className={`mesero-plato-wrap${ings.length ? ' con-info' : ''}${infoDe === p.plat_id ? ' info-abierta' : ''}`}>
                       <button
                         type="button"
                         className="mesero-plato"
@@ -413,9 +422,25 @@ export default function Mesero() {
                         )}
                       </button>
                       {ings.length > 0 && (
-                        <button type="button" className="mesero-plato__info" onClick={() => setInfoDe(p)} aria-label={`Ver ingredientes de ${p.plat_nombre}`} data-tip="Ingredientes">
-                          <Info size={16} aria-hidden="true" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="mesero-plato__info"
+                            onClick={() => setInfoDe((x) => (x === p.plat_id ? null : p.plat_id))}
+                            aria-label={`Ingredientes de ${p.plat_nombre}`}
+                            aria-expanded={infoDe === p.plat_id}
+                            aria-controls={`ing-${p.plat_id}`}
+                          >
+                            <Info size={16} aria-hidden="true" />
+                          </button>
+                          {/* Globo como el estático: «INGREDIENTES» y la lista separada por «·» */}
+                          {infoDe === p.plat_id && (
+                            <div id={`ing-${p.plat_id}`} className="mesero-ing-pop" role="status">
+                              <span className="mesero-ing-pop__titulo">Ingredientes</span>
+                              <span className="mesero-ing-pop__lista">{ings.map((i) => i.ing_nombre).join(' · ')}</span>
+                            </div>
+                          )}
+                        </>
                       )}
                       </div>
                     );
@@ -434,36 +459,6 @@ export default function Mesero() {
         </section>
       </div>
 
-      {infoDe && (
-        <Modal
-          open
-          onClose={() => setInfoDe(null)}
-          title={infoDe.plat_nombre}
-          description={`${infoDe.cat_nombre ?? ''}${infoDe.cat_nombre ? ' · ' : ''}${dinero(infoDe.plat_precio)}`}
-          footer={
-            <>
-              <button type="button" className="btn" onClick={() => setInfoDe(null)}>Cerrar</button>
-              {!(infoDe.disponible === false || num(infoDe.stock) <= 0) && (
-                <button type="button" className="btn btn-primary" onClick={() => { const p = infoDe; setInfoDe(null); tocarPlato(p); }}>
-                  <Plus size={16} aria-hidden="true" /> Agregar
-                </button>
-              )}
-            </>
-          }
-        >
-          {infoDe.plat_descripcion && <p className="mes-info__desc">{infoDe.plat_descripcion}</p>}
-          <h3 className="mes-info__titulo">Ingredientes</h3>
-          <ul className="mes-info__ings">
-            {(infoDe.ingredientes ?? []).filter((i) => i?.ing_nombre).map((i) => <li key={i.ing_id ?? i.ing_nombre}>{i.ing_nombre}</li>)}
-          </ul>
-          {(infoDe.grupos_opciones ?? []).map((g) => (
-            <div key={g.grupo_id} className="mes-info__grupo">
-              <h3 className="mes-info__titulo">{g.grupo_nombre} <span>· elige 1</span></h3>
-              <p>{(g.opciones ?? []).map((o) => o.opcion_nombre).join(' · ')}</p>
-            </div>
-          ))}
-        </Modal>
-      )}
       {opcionesDe && (
         <ModalOpcionesPlato
           plato={opcionesDe.plato}
