@@ -549,3 +549,24 @@
 @keyframes actividadOk { from { transform: scale(0.5); } to { transform: none; } }
 .actividad-on button .spinner { display: none; }
 @media (prefers-reduced-motion: reduce) { .actividad-pop.ok .actividad-pop__anillo { animation: none; } }
+
+/* ── Selector de día «‹ Hoy ›» (Caja, Pedidos, Gastos, Reportes, Menú del Día): una sola pieza visible ──
+   Píldora blanca con borde y sombra, flechas como botones redondos de 40 px y el día en canela. */
+.staff-date-nav, .ped-dia, .date-nav {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px;
+  background: #fff; border: 1.5px solid #E2CDB4; border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(59, 26, 8, 0.08);
+}
+.staff-date-nav > button, .ped-dia > button, .date-nav > button, .date-nav .icon-btn {
+  display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0;
+  border: 0; border-radius: 50%; background: #F7EBDD; color: var(--brown-dark); cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.staff-date-nav > button:hover:not(:disabled), .ped-dia > button:hover:not(:disabled), .date-nav > button:hover:not(:disabled) { background: var(--primary); color: #fff; }
+.staff-date-nav > button:focus-visible, .ped-dia > button:focus-visible, .date-nav > button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.staff-date-nav > button:disabled, .ped-dia > button:disabled, .date-nav > button:disabled { opacity: 0.35; cursor: not-allowed; background: #F4EFEA; }
+.staff-date-nav > strong, .ped-dia > span, .date-nav > span {
+  min-width: 96px; padding: 0 10px; text-align: center; font-size: 1.02rem; font-weight: 800;
+  color: var(--primary); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .staff-date-nav > button, .ped-dia > button, .date-nav > button { transition: none; } }
