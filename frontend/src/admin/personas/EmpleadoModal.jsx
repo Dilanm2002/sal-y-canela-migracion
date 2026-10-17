@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BriefcaseBusiness, Check, ChefHat, Eye, EyeOff, KeyRound, Receipt, Save, ShieldCheck, UserRound, UtensilsCrossed, X } from 'lucide-react';
 import { Empleados } from '../../api/client';
-import { Alert, Field, Modal, RequiredLegend, Spinner, Switch } from '../../components/ui';
+import { Alert, Field, Modal, RequiredLegend, Spinner, Switch, useConfirm } from '../../components/ui';
 import { ROL_LABEL } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { todayEc } from '../../utils/format';
@@ -62,6 +62,7 @@ function Seccion({ icono: Icono, titulo, sub, children }) {
 /** Alta (POST /employees) y edición (PATCH /employees/:emp_id) de un empleado. */
 export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const editando = !!empleado;
   const [f, setF] = useState(() => vacio(empleado));
   const [err, setErr] = useState({});
@@ -106,15 +107,29 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
         await Empleados.update(empleado.emp_id, { ...comun, ...(esSelf ? {} : { activo: f.activo }) });
         toast('Empleado actualizado', 'success');
       } else {
-        await Empleados.create({
+        const datos = {
           ...comun,
           usuario: f.usuario.trim(),
           password: f.password,
           email: f.email.trim() || undefined,
           telefono: f.telefono.trim() || undefined,
           fechaIngreso: f.fechaIngreso,
-        });
-        toast('Empleado creado', 'success');
+        };
+        try {
+          await Empleados.create(datos);
+          toast('Empleado creado', 'success');
+        } catch (e1) {
+          // La cuenta ya existía sin ficha (se eliminó con historial): ofrecer reactivarla
+          if (e1.code !== 'CUENTA_REACTIVABLE') throw e1;
+          const ok = await confirm({
+            title: '¿Reactivar esta cuenta?',
+            message: <>{e1.message} Se le asignarán la contraseña, los roles y los datos que escribiste.</>,
+            confirmText: 'Reactivar cuenta',
+          });
+          if (!ok) { setErr({ usuario: 'Ese usuario ya existe. Elige otro o reactiva la cuenta.' }); return; }
+          await Empleados.create({ ...datos, reactivar: true });
+          toast('Cuenta reactivada como empleado (conserva su historial)', 'success');
+        }
       }
       onSaved();
     } catch (e2) {
@@ -132,9 +147,9 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
     <Modal
       open
       onClose={onClose}
-      size="modal-lg"
+      size="modal-lg modal-empleado"
       title={editando ? 'Editar empleado' : 'Nuevo empleado'}
-      description={editando ? `@${empleado.usu_usuario}` : 'Crea la cuenta con la que el empleado iniciará sesión.'}
+      description={editando ? `@${empleado.usu_usuario}` : undefined}
       closeOnBackdrop={false}
       footer={
         <>

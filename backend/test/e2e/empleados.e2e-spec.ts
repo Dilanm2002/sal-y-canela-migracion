@@ -1,7 +1,7 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { randomBytes } from 'crypto';
 import { Rol } from '../../src/common/auth/scopes';
-import { bearer, createTestApp, describeDb, fechaEc, http, idem, limpiarQa, login, registrarQa, usuarioConToken } from './helpers';
+import { bearer, createTestApp, db, describeDb, fechaEc, http, idem, limpiarQa, login, registrarQa, usuarioConToken } from './helpers';
 
 /** Empleados, asistencia, RRHH (adelantos, descuentos, nómina) y clientes (03 §8, §17.9). */
 describeDb('Empleados, asistencia y nómina (E2E)', () => {
@@ -174,6 +174,23 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
     const lista = await http(app).get('/employees').set(bearer(admin));
     expect((lista.body as { emp_id: string; emp_activo: boolean; usu_activo: boolean }[]).find((x) => x.emp_id === emp.empId))
       .toMatchObject({ emp_activo: false, usu_activo: false });
+    // Crear otro empleado con ese usuario: la cuenta existe (inactiva) → no se duplica
+    // (la ficha sigue, así que no es reactivable y responde 409 normal)
+    const dup = await http(app).post('/employees').set(bearer(admin)).send({ usuario: emp.usuario, password: 'OtraClave123', nombre: 'QA', roles: ['mesero'] });
+    expect(dup.status).toBe(409);
+    // Cuenta del personal que quedó SIN ficha (como dejaba el borrado anterior): 409 CUENTA_REACTIVABLE
+    // y, con reactivar: true, vuelve como empleado activo con la misma cuenta (conserva su historial)
+    await db(app).exec('DELETE FROM empleados WHERE emp_id = $1', [emp.empId]);
+    const cuerpoR = { usuario: emp.usuario, password: 'OtraClave123', nombre: 'QA', apellido: 'Mesero', roles: ['mesero'], pagoDia: 20 };
+    const r409 = await http(app).post('/employees').set(bearer(admin)).send(cuerpoR);
+    expect({ s: r409.status, code: r409.body.code }).toEqual({ s: 409, code: 'CUENTA_REACTIVABLE' });
+    const re = await http(app).post('/employees').set(bearer(admin)).send({ ...cuerpoR, reactivar: true });
+    expect(re.status).toBe(201);
+    expect(re.body.usuId).toBe(emp.usuId);
+    emp.empId = re.body.empId;
+    const tras = (await http(app).get('/employees').set(bearer(admin))).body as { emp_id: string; emp_activo: boolean; usu_activo: boolean }[];
+    expect(tras.find((x) => x.emp_id === emp.empId)).toMatchObject({ emp_activo: true, usu_activo: true });
+    expect((await http(app).post('/auth/login').send({ usuario: emp.usuario, password: 'OtraClave123' })).status).toBe(200);
     // Repetir el DELETE es idempotente → 204 (03 §8.1)
     expect((await http(app).delete(`/employees/${emp.empId}`).set(bearer(admin))).status).toBe(204);
   });

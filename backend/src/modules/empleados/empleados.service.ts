@@ -1,3 +1,4 @@
+import { tipoError } from '../../common/errors/problem-types';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { AuthUser } from '../../common/auth/scopes';
@@ -136,12 +137,31 @@ export class EmpleadosService {
     const roles = normalizarRoles(dto.roles);
     this.validarRoles(roles);
     // Tampoco puede coincidir con el correo de otra cuenta: el login por correo quedaría ambiguo
-    if (await this.db.one('SELECT 1 FROM usuarios WHERE usu_usuario = $1 OR lower(usu_email) = lower($1)', [dto.usuario])) {
-      throw new ConflictException('El nombre de usuario ya existe.');
+    const existente = await this.db.one<{ usu_id: string; nombre: string; con_ficha: boolean; personal: boolean }>(
+      `SELECT u.usu_id, trim(concat_ws(' ', u.usu_nombre, u.usu_apellido)) AS nombre,
+              EXISTS (SELECT 1 FROM empleados e WHERE e.usu_id = u.usu_id) AS con_ficha,
+              EXISTS (SELECT 1 FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id
+                       WHERE ur.usu_id = u.usu_id AND r.rol_nombre <> 'usuario') AS personal
+         FROM usuarios u WHERE u.usu_usuario = $1 OR lower(u.usu_email) = lower($1) LIMIT 1`,
+      [dto.usuario],
+    );
+    const hash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    if (existente) {
+      // Cuenta del personal que perdió su ficha (borrada con historial): se puede reactivar tal cual
+      const reactivable = !existente.con_ficha && existente.personal;
+      if (!reactivable) throw new ConflictException('El nombre de usuario ya existe.');
+      if (!dto.reactivar) {
+        throw new ConflictException({
+          type: tipoError('cuenta-reactivable'),
+          title: 'La cuenta ya existe',
+          detail: `El usuario «${dto.usuario}» ya pertenece a ${existente.nombre || 'una cuenta del personal'}, que quedó inactiva con su historial. Puedes reactivarla como empleado: conserva sus pedidos y registros.`,
+          code: 'CUENTA_REACTIVABLE',
+        });
+      }
+      return this.reactivar(existente.usu_id, dto, roles, hash);
     }
     if (dto.email && (await this.emailOcupado(dto.email, null))) throw new ConflictException('El correo ya está registrado.');
 
-    const hash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     try {
       return await this.db.tx(async (tx) => {
         const u = await tx.one<{ usu_id: string }>(
@@ -166,6 +186,27 @@ export class EmpleadosService {
       }
       throw e;
     }
+  }
+
+  /** Reactiva una cuenta del personal sin ficha: datos y contraseña nuevos, roles, ficha nueva y activa. */
+  private async reactivar(usuId: string, dto: CrearEmpleadoDto, roles: string[], hash: string): Promise<{ empId: string; usuId: string }> {
+    if (dto.email && (await this.emailOcupado(dto.email, usuId))) throw new ConflictException('El correo ya está registrado.');
+    return this.db.tx(async (tx) => {
+      await tx.exec(
+        `UPDATE usuarios SET usu_nombre = $2, usu_apellido = $3, usu_email = COALESCE($4, usu_email),
+                usu_telefono = COALESCE($5, usu_telefono), usu_password = $6, usu_activo = true
+          WHERE usu_id = $1`,
+        [usuId, dto.nombre, dto.apellido ?? '', dto.email ?? null, dto.telefono ?? null, hash],
+      );
+      await this.asignarRoles(tx, usuId, roles, true);
+      const empId = await genId(tx, 'seq_emp', 'emp');
+      await tx.exec(
+        `INSERT INTO empleados (emp_id, usu_id, emp_cargo, emp_fecha_ingreso, emp_observaciones, emp_pago_dia)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [empId, usuId, dto.cargo ?? '', dto.fechaIngreso ?? null, dto.observaciones ?? '', dto.pagoDia ?? null],
+      );
+      return { empId, usuId };
+    });
   }
 
   /** PATCH /employees/:id (03 §8.3) en una transacción; desactivar revoca las sesiones. */

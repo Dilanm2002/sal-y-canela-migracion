@@ -232,3 +232,5 @@
 @media (max-width: 560px) { .emp-roles__grid { grid-template-columns: 1fr; } .emp-sec__body { padding: 14px 12px; } }
 @media (prefers-reduced-motion: reduce) { .emp-rol, .emp-rol__ico { transition: none; } }
 .emp-pw-reqs { margin-top: 8px; }
+/* Título del modal de empleado con la letra de la marca, grande */
+.modal-empleado .modal-head h2 { font-family: var(--font-brand); font-size: 2rem; font-weight: 700; line-height: 1.1; letter-spacing: 0; }

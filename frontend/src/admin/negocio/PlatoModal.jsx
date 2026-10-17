@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Eye, ImagePlus, ListChecks, Plus, Sparkles, Star, Trash2, UtensilsCrossed, X } from 'lucide-react';
 import { Catalogo, Platos } from '../../api/client';
-import { Alert, Field, Modal, Spinner } from '../../components/ui';
+import { Alert, Field, Modal, Spinner, Switch } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { num } from '../../utils/format';
 import { LIMITES, PRECIO_MAX, limpiar, mascaraNumero, numero, soloDigitos, texto } from '../../utils/validation';
@@ -15,14 +15,13 @@ const NUEVA_CATEGORIA = '__nueva__';
 
 const clave = () => Math.random().toString(36).slice(2);
 const grupoVacio = () => ({ key: clave(), nombre: '', opciones: '' });
-const ingredienteVacio = () => ({ key: clave(), nombre: '' });
 
 function formDesde(plato) {
   if (!plato) {
     return {
       catId: '', nombre: '', descripcion: '', precio: '', imagen: '', tag: '',
       destacado: false, permiteExcluir: true, activo: true, stockInicial: STOCK_INICIAL,
-      ingredientes: [ingredienteVacio()], grupos: [],
+      ingredientes: [], grupos: [],
     };
   }
   return {
@@ -84,6 +83,23 @@ function comprimirImagen(file, maxW = 600, maxH = 450, calidad = 0.75) {
   });
 }
 
+/** Sección del formulario en tarjeta con encabezado (fuera del componente: si no, cada tecla remonta los campos). */
+function Seccion({ icono: Icono, titulo, sub, extra, children }) {
+  return (
+    <section className="fsec">
+      <header className="fsec__head">
+        <span className="fsec__ico" aria-hidden="true"><Icono size={18} /></span>
+        <div className="fsec__tit">
+          <h3>{titulo}</h3>
+          {sub && <p>{sub}</p>}
+        </div>
+        {extra}
+      </header>
+      <div className="fsec__body">{children}</div>
+    </section>
+  );
+}
+
 /**
  * Crear / editar plato con la misma estructura que el formulario de producto del sitio estático:
  * nombre · categoría y precio · descripción · ingredientes uno por fila · etiqueta y stock · foto
@@ -103,6 +119,7 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
   const [sugIng, setSugIng] = useState([]);
   const archivoRef = useRef(null);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
+  const [nuevoIng, setNuevoIng] = useState('');
 
   // Sugerencias de ingredientes existentes (no bloquea el formulario si falla)
   useEffect(() => {
@@ -215,7 +232,18 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
     }
   };
 
-  const setIngrediente = (i, v) => set('ingredientes', f.ingredientes.map((x, j) => (j === i ? { ...x, nombre: v } : x)));
+  // Ingredientes como fichas: se escribe y Enter (o coma) agrega; varios a la vez separados por coma
+  const agregarIngredientes = (txt) => {
+    const nuevos = String(txt).split(',').map((x) => x.replace(/\s{2,}/g, ' ').trim().slice(0, LIMITES.ingrediente)).filter(Boolean);
+    if (!nuevos.length) return;
+    setF((st) => {
+      const ya = new Set(st.ingredientes.map((x) => sinAcentos(x.nombre)));
+      const add = nuevos.filter((n) => !ya.has(sinAcentos(n)) && ya.add(sinAcentos(n))).map((n) => ({ key: clave(), nombre: n }));
+      return { ...st, ingredientes: [...st.ingredientes.filter((x) => x.nombre.trim()), ...add] };
+    });
+    setNuevoIng('');
+  };
+  const listaIng = f.ingredientes.filter((x) => x.nombre.trim());
   const setGrupo = (i, k, v) => set('grupos', f.grupos.map((g, j) => (j === i ? { ...g, [k]: v } : g)));
 
   return (
@@ -223,139 +251,193 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
       <Modal
         open
         onClose={onClose}
-        size="plato-form"
         closeOnBackdrop={false}
-        title={editando ? 'Editar Producto' : 'Agregar Producto'}
+        size="plato-form modal-producto"
+        title={editando ? 'Editar producto' : 'Nuevo producto'}
         footer={
           <>
             <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-            <button className="btn btn-primary" form="plato-form" disabled={!!saving}>{saving && <Spinner />} {saving === 'foto' ? 'Subiendo foto…' : saving ? 'Guardando…' : 'Guardar'}</button>
+            <button className="btn btn-primary" form="plato-form" disabled={!!saving}>{saving && <Spinner />} {saving === 'foto' ? 'Subiendo foto…' : saving ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear producto'}</button>
           </>
         }
       >
-        <form id="plato-form" className="plato-form" onSubmit={submit} noValidate>
+        <form id="plato-form" className="plato-form fform" onSubmit={submit} noValidate>
           {err.api && <Alert tone="danger" title="No se pudo guardar">{err.api}</Alert>}
 
-          <div className="plato-form__grid">
-            <Field label="Nombre del plato" required error={err.nombre} className="span-2">
-              {(p) => <input {...p} className="input" maxLength={LIMITES.nombrePlato} value={f.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="off" placeholder="Ej: Ceviche de Camarón" />}
-            </Field>
-
-            <Field label="Categoría" required error={err.catId} hint={!f.catId && faltantes.length ? `¿No está? Elige «+ Agregar categoría nueva…»` : undefined}>
-              {(p) => (
-                <select
-                  {...p}
-                  className="select"
-                  value={f.catId}
-                  onChange={(e) => (e.target.value === NUEVA_CATEGORIA ? setCatOpen(true) : set('catId', e.target.value))}
-                >
-                  <option value="">Elige una categoría…</option>
-                  {catsOrdenadas.map((c) => <option key={c.cat_id} value={c.cat_id}>{c.cat_nombre}</option>)}
-                  <option value={NUEVA_CATEGORIA}>+ Agregar categoría nueva…</option>
-                </select>
-              )}
-            </Field>
-            <Field label="Precio (USD)" required error={err.precio}>
-              {(p) => (
-                <input {...p} className="input" inputMode="decimal" value={f.precio} placeholder="0.00"
-                  onChange={(e) => set('precio', mascaraNumero(e.target.value, { enteros: 3, decimales: 2 }))} />
-              )}
-            </Field>
-
-            <Field label="Descripción" error={err.descripcion} className="span-2">
-              {(p) => <textarea {...p} className="textarea" rows={3} maxLength={LIMITES.descripcion} value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Breve descripción del plato..." />}
-            </Field>
-
-            {/* Ingredientes: uno por fila con su «×», como #pf-ingredientes-lista */}
-            <fieldset className="field span-2 plato-form__lista">
-              <legend className="label">Ingredientes</legend>
-              <datalist id={`${uid}-ing`}>{sugIng.map((s) => <option key={s} value={s} />)}</datalist>
-              {f.ingredientes.map((ing, i) => (
-                <div key={ing.key} className="plato-form__fila">
-                  <input
-                    className="input"
-                    list={`${uid}-ing`}
-                    maxLength={LIMITES.ingrediente}
-                    value={ing.nombre}
-                    onChange={(e) => setIngrediente(i, e.target.value)}
-                    placeholder="Ej: Arroz"
-                    aria-label={`Ingrediente ${i + 1}`}
-                  />
-                  <button type="button" className="plato-form__quitar" onClick={() => set('ingredientes', f.ingredientes.filter((_, j) => j !== i))} aria-label={`Quitar ${ing.nombre || `ingrediente ${i + 1}`}`}>
-                    <X size={18} aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-              <button type="button" className="plato-form__agregar" onClick={() => set('ingredientes', [...f.ingredientes, ingredienteVacio()])}>+ Agregar ingrediente</button>
-            </fieldset>
-
-            <Field label="Etiqueta" error={err.tag}>
-              {(p) => (
-                <select {...p} className="select" value={f.tag} onChange={(e) => set('tag', e.target.value)}>
-                  <option value="">— Sin etiqueta —</option>
-                  {etiquetas.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              )}
-            </Field>
-            {!editando ? (
-              <Field label="Stock inicial" required error={err.stockInicial}>
-                {(p) => <input {...p} className="input" inputMode="numeric" value={f.stockInicial} placeholder="20" onChange={(e) => set('stockInicial', soloDigitos(e.target.value).slice(0, 4))} />}
+          <Seccion icono={UtensilsCrossed} titulo="Información del plato" sub="Lo que verán los clientes en la carta">
+            <div className="plato-form__grid">
+              <Field label="Nombre del plato" required error={err.nombre} className="span-2">
+                {(p) => <input {...p} className="input" maxLength={LIMITES.nombrePlato} value={f.nombre} onChange={(e) => set('nombre', e.target.value)} autoComplete="off" placeholder="Ej: Ceviche de camarón" />}
               </Field>
-            ) : (
-              <Field label="Stock actual" hint="Se ajusta desde el módulo Stock.">
-                {(p) => <input {...p} className="input" value={num(plato.stock)} readOnly />}
+              <Field label="Categoría" required error={err.catId} hint={!f.catId && faltantes.length ? '¿No está? Elige «+ Agregar categoría nueva…»' : undefined}>
+                {(p) => (
+                  <select {...p} className="select" value={f.catId} onChange={(e) => (e.target.value === NUEVA_CATEGORIA ? setCatOpen(true) : set('catId', e.target.value))}>
+                    <option value="">Elige una categoría…</option>
+                    {catsOrdenadas.map((c) => <option key={c.cat_id} value={c.cat_id}>{c.cat_nombre}</option>)}
+                    <option value={NUEVA_CATEGORIA}>+ Agregar categoría nueva…</option>
+                  </select>
+                )}
               </Field>
-            )}
+              <Field label="Precio (USD)" required error={err.precio}>
+                {(p) => (
+                  <div className="fform-dinero">
+                    <span aria-hidden="true">$</span>
+                    <input {...p} className="input" inputMode="decimal" value={f.precio} placeholder="0.00"
+                      onChange={(e) => set('precio', mascaraNumero(e.target.value, { enteros: 3, decimales: 2 }))} />
+                  </div>
+                )}
+              </Field>
+              <Field label="Descripción" error={err.descripcion} className="span-2" hint={`${f.descripcion.length}/${LIMITES.descripcion} caracteres`}>
+                {(p) => <textarea {...p} className="textarea" rows={2} maxLength={LIMITES.descripcion} value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Ej: Camarones frescos en limón con cebolla, tomate y cilantro" />}
+              </Field>
+            </div>
+          </Seccion>
 
-            {/* Foto: arrastrar o elegir del dispositivo (#pf-img-preview + #btn-elegir-imagen) */}
-            <div className="field span-2">
-              <span className="label" id={`${uid}-img`}>Imagen del plato <small className="plato-form__opcional">(opcional)</small></span>
-              <div
-                className={`plato-form__img ${arrastrando ? 'arrastrando' : ''}`}
-                role="img"
-                aria-labelledby={`${uid}-img`}
+          {/* Foto: toda la zona es un botón (tocar o arrastrar); se sube a Supabase Storage al guardar */}
+          <Seccion icono={ImagePlus} titulo="Foto" sub="Opcional · se ve en la carta y en el detalle del plato">
+            <div className="fform-foto">
+              <button
+                type="button"
+                className={`fform-foto__zona${arrastrando ? ' arrastrando' : ''}${vistaPrevia ? ' con-foto' : ''}`}
+                onClick={() => archivoRef.current?.click()}
                 onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
                 onDragLeave={() => setArrastrando(false)}
                 onDrop={(e) => { e.preventDefault(); setArrastrando(false); elegirFoto(e.dataTransfer.files?.[0]); }}
+                aria-describedby={err.imagen ? `${uid}-img-err` : undefined}
               >
-                {vistaPrevia ? <img src={vistaPrevia} alt="" /> : <span>Arrastra una imagen aquí</span>}
-              </div>
-              <button type="button" className="plato-form__elegir" onClick={() => archivoRef.current?.click()} aria-describedby={err.imagen ? `${uid}-img-err` : undefined}>
-                📁 Elegir imagen desde el dispositivo
+                {vistaPrevia ? (
+                  <>
+                    <img src={vistaPrevia} alt={`Foto de ${f.nombre || 'el plato'}`} />
+                    <span className="fform-foto__cambiar"><ImagePlus size={16} aria-hidden="true" /> Cambiar foto</span>
+                  </>
+                ) : (
+                  <span className="fform-foto__vacia">
+                    <ImagePlus size={30} aria-hidden="true" />
+                    <strong>Toca para elegir una foto</strong>
+                    <span>o arrástrala aquí · JPG o PNG</span>
+                  </span>
+                )}
               </button>
               {vistaPrevia && (
-                <button type="button" className="plato-form__quitar-img" onClick={() => { setFotoNueva(null); set('imagen', ''); }}>Quitar imagen</button>
+                <button type="button" className="fform-foto__quitar" onClick={() => { setFotoNueva(null); set('imagen', ''); }}>
+                  <Trash2 size={15} aria-hidden="true" /> Quitar foto
+                </button>
               )}
               <input ref={archivoRef} type="file" accept="image/*" hidden onChange={(e) => { elegirFoto(e.target.files?.[0]); e.target.value = ''; }} />
               {err.imagen && <span className="error-text" id={`${uid}-img-err`} role="alert">{err.imagen}</span>}
             </div>
+          </Seccion>
 
-            <div className="span-2 plato-form__checks">
-              <label className="plato-form__check"><input type="checkbox" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} /> Visible en el menú y para meseros</label>
-              <label className="plato-form__check"><input type="checkbox" checked={f.destacado} onChange={(e) => set('destacado', e.target.checked)} /> Mostrar en "Destacados"</label>
-              <label className="plato-form__check"><input type="checkbox" checked={f.permiteExcluir} onChange={(e) => set('permiteExcluir', e.target.checked)} /> Permitir que el cliente excluya ingredientes al ordenar</label>
+          <Seccion
+            icono={ListChecks}
+            titulo="Ingredientes"
+            sub="Escribe uno y presiona Enter (o sepáralos con coma)"
+            extra={listaIng.length > 0 && <span className="fsec__cuenta">{listaIng.length}</span>}
+          >
+            <datalist id={`${uid}-ing`}>{sugIng.map((x) => <option key={x} value={x} />)}</datalist>
+            <div className="fform-ing">
+              <input
+                className="input"
+                list={`${uid}-ing`}
+                maxLength={LIMITES.ingrediente * 4}
+                value={nuevoIng}
+                onChange={(e) => (e.target.value.includes(',') ? agregarIngredientes(e.target.value) : setNuevoIng(e.target.value))}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarIngredientes(nuevoIng); } }}
+                placeholder="Ej: Arroz"
+                aria-label="Nuevo ingrediente"
+              />
+              <button type="button" className="btn" onClick={() => agregarIngredientes(nuevoIng)} disabled={!nuevoIng.trim()}>
+                <Plus size={16} aria-hidden="true" /> Agregar
+              </button>
             </div>
+            {listaIng.length ? (
+              <ul className="fform-chips" aria-label="Ingredientes del plato">
+                {listaIng.map((ing) => (
+                  <li key={ing.key}>
+                    {ing.nombre}
+                    <button type="button" onClick={() => set('ingredientes', f.ingredientes.filter((x) => x.key !== ing.key))} aria-label={`Quitar ${ing.nombre}`}>
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="fform-vacio">Sin ingredientes todavía.</p>
+            )}
+            <div className="fform-switch">
+              <Switch checked={f.permiteExcluir} onChange={(v) => set('permiteExcluir', v)} label="El cliente puede quitar ingredientes al pedir (ej. «sin cebolla»)" />
+            </div>
+          </Seccion>
 
-            {/* Grupos de opciones: nombre + opciones por coma, como #pf-grupos-lista */}
-            <fieldset className="field span-2 plato-form__lista">
-              <legend className="label">Grupos de opciones <small className="plato-form__opcional">(el cliente elige una opción de cada grupo — ej. "Elige tu bebida")</small></legend>
-              {f.grupos.map((g, i) => (
-                <div key={g.key}>
-                  <div className="plato-form__fila plato-form__fila--grupo">
-                    <input className="input" maxLength={LIMITES.opcion} value={g.nombre} onChange={(e) => setGrupo(i, 'nombre', e.target.value)} placeholder="Ej: Bebida" aria-label={`Nombre del grupo ${i + 1}`} aria-invalid={!!err[`grupo-${i}-nombre`]} />
-                    <input className="input" maxLength={600} value={g.opciones} onChange={(e) => setGrupo(i, 'opciones', e.target.value)} placeholder="Ej: Café, Té, Jugo" aria-label={`Opciones del grupo ${i + 1}, separadas por coma`} aria-invalid={!!err[`grupo-${i}-opciones`]} />
-                    <button type="button" className="plato-form__quitar" onClick={() => set('grupos', f.grupos.filter((_, j) => j !== i))} aria-label={`Quitar el grupo ${g.nombre || i + 1}`}>
-                      <X size={18} aria-hidden="true" />
+          {/* Grupos de opciones: el cliente elige UNA opción de cada grupo */}
+          <Seccion
+            icono={Sparkles}
+            titulo="Opciones para elegir"
+            sub="Opcional · el cliente elige una de cada grupo (ej. Bebida: Café, Té, Jugo)"
+            extra={f.grupos.length > 0 && <span className="fsec__cuenta">{f.grupos.length}</span>}
+          >
+            {f.grupos.map((g, i) => {
+              const ops = opcionesDe(g.opciones);
+              return (
+                <div key={g.key} className="fform-grupo">
+                  <div className="fform-grupo__fila">
+                    <input className="input" maxLength={LIMITES.opcion} value={g.nombre} onChange={(e) => setGrupo(i, 'nombre', e.target.value)} placeholder="Nombre del grupo (ej. Bebida)" aria-label={`Nombre del grupo ${i + 1}`} aria-invalid={!!err[`grupo-${i}-nombre`]} />
+                    <button type="button" className="fform-grupo__quitar" onClick={() => set('grupos', f.grupos.filter((_, j) => j !== i))} aria-label={`Quitar el grupo ${g.nombre || i + 1}`}>
+                      <Trash2 size={17} aria-hidden="true" />
                     </button>
                   </div>
+                  <input className="input" maxLength={600} value={g.opciones} onChange={(e) => setGrupo(i, 'opciones', e.target.value)} placeholder="Opciones separadas por coma: Café, Té, Jugo" aria-label={`Opciones del grupo ${i + 1}, separadas por coma`} aria-invalid={!!err[`grupo-${i}-opciones`]} />
+                  {ops.length > 0 && (
+                    <div className="fform-grupo__vista" aria-hidden="true">
+                      {ops.map((o, k) => <span key={o} className={k === 0 ? 'on' : ''}>{o}</span>)}
+                    </div>
+                  )}
                   {(err[`grupo-${i}-nombre`] || err[`grupo-${i}-opciones`]) && (
                     <span className="error-text" role="alert">{err[`grupo-${i}-nombre`] || err[`grupo-${i}-opciones`]}</span>
                   )}
                 </div>
-              ))}
-              <button type="button" className="plato-form__agregar" onClick={() => set('grupos', [...f.grupos, grupoVacio()])}>+ Agregar grupo de opciones</button>
-            </fieldset>
-          </div>
+              );
+            })}
+            <button type="button" className="plato-form__agregar" onClick={() => set('grupos', [...f.grupos, grupoVacio()])}>
+              <Plus size={16} aria-hidden="true" /> Agregar grupo de opciones
+            </button>
+          </Seccion>
+
+          <Seccion icono={Eye} titulo="Publicación y stock">
+            <div className="plato-form__grid">
+              <Field label="Etiqueta" error={err.tag} hint="Aparece sobre la foto en la carta">
+                {(p) => (
+                  <select {...p} className="select" value={f.tag} onChange={(e) => set('tag', e.target.value)}>
+                    <option value="">— Sin etiqueta —</option>
+                    {etiquetas.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                )}
+              </Field>
+              {!editando ? (
+                <Field label="Stock inicial" required error={err.stockInicial} hint="Porciones disponibles para vender">
+                  {(p) => <input {...p} className="input" inputMode="numeric" value={f.stockInicial} placeholder="20" onChange={(e) => set('stockInicial', soloDigitos(e.target.value).slice(0, 4))} />}
+                </Field>
+              ) : (
+                <Field label="Stock actual" hint="Se ajusta desde el módulo Stock.">
+                  {(p) => <input {...p} className="input" value={num(plato.stock)} readOnly />}
+                </Field>
+              )}
+            </div>
+            <div className="fform-toggles">
+              <label className={`fform-toggle${f.activo ? ' on' : ''}`}>
+                <input type="checkbox" className="sr-only" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} />
+                <span className="fform-toggle__ico" aria-hidden="true"><Eye size={18} /></span>
+                <span className="fform-toggle__txt"><strong>Visible</strong><span>{f.activo ? 'Aparece en la carta y para los meseros' : 'Oculto: nadie lo ve ni lo puede pedir'}</span></span>
+                <span className="fform-toggle__sw" aria-hidden="true" />
+              </label>
+              <label className={`fform-toggle${f.destacado ? ' on' : ''}`}>
+                <input type="checkbox" className="sr-only" checked={f.destacado} onChange={(e) => set('destacado', e.target.checked)} />
+                <span className="fform-toggle__ico" aria-hidden="true"><Star size={18} /></span>
+                <span className="fform-toggle__txt"><strong>Destacado</strong><span>{f.destacado ? 'Se muestra en «Destacados» de la portada' : 'No sale en «Destacados»'}</span></span>
+                <span className="fform-toggle__sw" aria-hidden="true" />
+              </label>
+            </div>
+          </Seccion>
         </form>
       </Modal>
 

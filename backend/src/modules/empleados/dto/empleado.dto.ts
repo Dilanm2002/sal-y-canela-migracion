@@ -62,13 +62,21 @@ export class CrearEmpleadoDto {
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'pagoDia debe ser un número con hasta 2 decimales' })
   @Min(0, { message: 'pagoDia no puede ser negativo' }) @Max(9999.99, { message: 'pagoDia no puede superar 9999.99' })
   pagoDia?: number | null;
+
+  /**
+   * true = el usuario ya existe como cuenta del personal SIN ficha de empleado (p. ej. se «borró» con
+   * historial): se reactiva esa misma cuenta (conserva sus pedidos) con los datos y la contraseña nuevos.
+   */
+  @ApiPropertyOptional({ default: false })
+  @IsOptional() @IsBoolean({ message: 'reactivar debe ser true o false' })
+  reactivar?: boolean;
 }
 
 /**
  * PATCH /employees/:id (emp_id). Parcial; `activo=false` desactiva la cuenta y revoca sus sesiones.
  * Usuario y contraseña no se editan aquí.
  */
-export class ActualizarEmpleadoDto extends PartialType(OmitType(CrearEmpleadoDto, ['usuario', 'password', 'fechaIngreso'] as const)) {
+export class ActualizarEmpleadoDto extends PartialType(OmitType(CrearEmpleadoDto, ['reactivar', 'usuario', 'password', 'fechaIngreso'] as const)) {
   @ApiPropertyOptional({ example: true })
   @IsOptional() @IsBoolean({ message: 'activo debe ser verdadero o falso' })
   activo?: boolean;

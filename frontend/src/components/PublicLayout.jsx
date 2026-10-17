@@ -61,7 +61,9 @@ function useAccesosStaff() {
  */
 function UserMenu() {
   const { user, isStaff, logout } = useAuth();
-  const accesos = useAccesosStaff();
+  const { pathname } = useLocation();
+  // Sin la pantalla en la que ya está (en Mesero no se ofrece «Mesero»)
+  const accesos = useAccesosStaff().filter((a) => !(a.to === '/admin' ? pathname.startsWith('/admin') : pathname.startsWith(a.to)));
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const btnRef = useRef(null);

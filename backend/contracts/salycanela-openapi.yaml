@@ -2672,6 +2672,10 @@ components:
           example: 25
           nullable: true
           description: Pago por día trabajado; null = sin definir
+        reactivar:
+          type: boolean
+          default: false
+          description: true = reactivar la cuenta del personal existente sin ficha (409 CUENTA_REACTIVABLE)
       required:
         - usuario
         - password

@@ -164,3 +164,65 @@
 
 /* Rendimiento: las tarjetas fuera de pantalla no se pintan hasta acercarse (catálogo de 100+ platos) */
 .adm-card { content-visibility: auto; contain-intrinsic-size: auto 380px; }
+
+/* ── Formulario de producto: secciones en tarjeta, foto tocable, ingredientes como fichas ── */
+.modal-producto .modal-head h2 { font-family: var(--font-brand); font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.fform { display: flex; flex-direction: column; gap: 14px; }
+.fsec { border: 1.5px solid #EADBC8; border-radius: 14px; background: #fff; overflow: hidden; }
+.fsec__head { display: flex; align-items: center; gap: 12px; padding: 11px 16px; background: #F7EBDD; border-bottom: 1px solid #EADBC8; }
+.fsec__ico { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brown-dark); color: #F5B78C; }
+.fsec__tit { flex: 1; min-width: 0; }
+.fsec__tit h3 { margin: 0; font-family: var(--font-body); font-size: 1rem; font-weight: 800; color: var(--brown-dark); }
+.fsec__tit p { margin: 1px 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.fsec__cuenta { flex-shrink: 0; min-width: 26px; padding: 2px 9px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.78rem; font-weight: 800; text-align: center; }
+.fsec__body { padding: 16px; }
+.fform-dinero { position: relative; }
+.fform-dinero > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--text-muted); pointer-events: none; }
+.fform-dinero .input { padding-left: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fform-foto { display: flex; flex-direction: column; gap: 8px; }
+.fform-foto__zona { position: relative; display: grid; place-items: center; width: 100%; min-height: 170px; padding: 0; border: 2px dashed #D9C3A8; border-radius: 12px; background: #FBF5EE; color: var(--text-muted); font: inherit; cursor: pointer; overflow: hidden; transition: border-color 0.15s, background 0.15s; }
+.fform-foto__zona:hover, .fform-foto__zona.arrastrando { border-color: var(--primary); background: #FEF1E4; }
+.fform-foto__zona:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.fform-foto__zona.con-foto { border-style: solid; min-height: 0; }
+.fform-foto__zona img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+.fform-foto__vacia { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px; text-align: center; }
+.fform-foto__vacia svg { color: var(--primary); margin-bottom: 4px; }
+.fform-foto__vacia strong { color: var(--brown-dark); font-size: 0.98rem; }
+.fform-foto__vacia span { font-size: 0.84rem; }
+.fform-foto__cambiar { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: rgba(42, 16, 6, 0.85); color: #fff; font-size: 0.84rem; font-weight: 700; }
+.fform-foto__quitar { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1.5px solid #F2C4BE; border-radius: 10px; background: #fff; color: #B42318; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.fform-foto__quitar:hover { background: #FDF0EE; }
+.fform-ing { display: flex; gap: 8px; }
+.fform-ing .input { flex: 1; min-width: 0; }
+.fform-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fform-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1.5px solid #F0D9BF; border-radius: 999px; background: #FFF4E8; font-size: 0.9rem; font-weight: 600; color: var(--brown-dark); }
+.fform-chips button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; }
+.fform-chips button:hover { background: #F6DCDA; color: #B42318; }
+.fform-chips button:focus-visible { outline: 2px solid var(--primary); }
+.fform-vacio { margin: 10px 0 0; font-size: 0.86rem; color: var(--text-muted); }
+.fform-switch { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #EADBC8; }
+.fform-grupo { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 10px; border: 1px solid #EADBC8; border-radius: 12px; background: #FDFAF6; }
+.fform-grupo__fila { display: flex; gap: 8px; }
+.fform-grupo__fila .input { flex: 1; min-width: 0; font-weight: 700; }
+.fform-grupo__quitar { flex-shrink: 0; display: grid; place-items: center; width: 44px; border: 1.5px solid #F2C4BE; border-radius: 10px; background: #fff; color: #B42318; cursor: pointer; }
+.fform-grupo__quitar:hover { background: #FDF0EE; }
+.fform-grupo__vista { display: flex; flex-wrap: wrap; gap: 6px; }
+.fform-grupo__vista span { padding: 4px 12px; border: 1.5px solid #D9C3A8; border-radius: 999px; background: #fff; font-size: 0.84rem; font-weight: 600; color: var(--text); }
+.fform-grupo__vista span.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.fform-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.fform-toggle { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border: 1.5px solid #E2D2BF; border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.fform-toggle:hover { border-color: var(--primary); }
+.fform-toggle:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.fform-toggle.on { border-color: var(--primary); background: #FEF5EC; }
+.fform-toggle__ico { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #F4E8D6; color: var(--brown-dark); }
+.fform-toggle.on .fform-toggle__ico { background: var(--primary); color: #fff; }
+.fform-toggle__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.fform-toggle__txt strong { color: var(--brown-dark); }
+.fform-toggle__txt span { font-size: 0.8rem; color: var(--text-muted); }
+.fform-toggle__sw { position: relative; flex-shrink: 0; width: 42px; height: 24px; border-radius: 999px; background: #A89C92; transition: background 0.2s; }
+.fform-toggle__sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
+.fform-toggle.on .fform-toggle__sw { background: var(--primary); }
+.fform-toggle.on .fform-toggle__sw::after { transform: translateX(18px); }
+.fform .input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px #FBF6EF inset; -webkit-text-fill-color: var(--text); }
+@media (max-width: 560px) { .fform-toggles { grid-template-columns: 1fr; } .fsec__body { padding: 14px 12px; } }
+@media (prefers-reduced-motion: reduce) { .fform-foto__zona, .fform-toggle, .fform-toggle__sw, .fform-toggle__sw::after { transition: none; } }
