@@ -333,7 +333,7 @@ export default function Caja() {
         <ModalPago
           pedido={pago.pedido}
           total={pago.division ? pago.division.subtotal : undefined}
-          titulo={pago.division ? 'Cobrar parte de la cuenta' : 'Cobrar pedido'}
+          titulo={pago.division ? 'Cobrar Parte de la Cuenta' : 'Cobrar Pedido'}
           descripcion={pago.division ? `${textoMesa(pago.pedido)} · cuenta dividida` : undefined}
           onClose={cerrarPago}
           onCobrar={cobrar}

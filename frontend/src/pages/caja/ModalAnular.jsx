@@ -1,18 +1,27 @@
-import { useRef, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Ban } from 'lucide-react';
 import { Pedidos, descartarClaveIdem, newIdempotencyKey } from '../../api/client';
-import { Alert, Field, Modal, Spinner } from '../../components/ui';
+import { Alert, Spinner, useFocusTrap } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { dinero, nombrePedido, textoMesa } from '../../utils/format';
 import { LIMITES } from '../../utils/validation';
 
-/** Anular un pedido con motivo opcional (05 §7.1). Repone el stock. Idempotency-Key obligatoria. */
+/**
+ * Anular un pedido con motivo opcional (05 §7.1). Repone el stock. Idempotency-Key obligatoria.
+ * Ventana centrada como el estático (ícono, pregunta, mesa y monto resaltados, motivo y «Sí, anular»).
+ */
 export default function ModalAnular({ pedido, onClose, onDone }) {
   const toast = useToast();
   const [motivo, setMotivo] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const idem = useRef(null);
+  const ref = useRef(null);
+  const titleId = useId();
+  const motivoId = useId();
+  const cerrar = () => { if (!busy) onClose(); };
+  useFocusTrap(ref, true, cerrar);
 
   const anular = async () => {
     setBusy(true);
@@ -30,32 +39,34 @@ export default function ModalAnular({ pedido, onClose, onDone }) {
     }
   };
 
-  return (
-    <Modal
-      open
-      onClose={busy ? undefined : onClose}
-      title="¿Anular pedido?"
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancelar</button>
-          <button type="button" className="btn btn-danger" onClick={anular} disabled={busy}>
+  return createPortal(
+    <div className="modal-backdrop confirm-c-backdrop" onMouseDown={(e) => e.target === e.currentTarget && cerrar()}>
+      <div ref={ref} className="confirm-c confirm-c--anular" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="confirm-c__icono confirm-c__icono--svg" aria-hidden="true"><Ban size={34} strokeWidth={2.2} /></div>
+        <h2 id={titleId} className="confirm-c__titulo">¿Anular pedido?</h2>
+        <p className="confirm-c__texto">
+          Se anulará el pedido de <strong>{textoMesa(pedido)}</strong> ({nombrePedido(pedido)}) por <strong>{dinero(pedido.ped_total)}</strong> y se repondrá el stock. Esta acción no se puede deshacer.
+        </p>
+        {error && <Alert tone="danger">{error}</Alert>}
+        <label htmlFor={motivoId} className="sr-only">Motivo de la anulación (opcional)</label>
+        <textarea
+          id={motivoId}
+          className="textarea confirm-c__motivo"
+          rows={3}
+          maxLength={LIMITES.motivo}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Motivo (opcional)"
+          data-autofocus
+        />
+        <div className="confirm-c__acciones">
+          <button type="button" className="confirm-c__cancelar" onClick={cerrar} disabled={busy}>Cancelar</button>
+          <button type="button" className="confirm-c__ok peligro" onClick={anular} disabled={busy}>
             {busy && <Spinner />} Sí, anular
           </button>
-        </>
-      }
-    >
-      <div className="stack">
-        <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-          <AlertTriangle size={24} color="var(--danger)" style={{ flexShrink: 0 }} aria-hidden="true" />
-          <p style={{ margin: 0 }}>
-            Se anulará el pedido de <strong>{textoMesa(pedido)}</strong> ({nombrePedido(pedido)}) por <strong>{dinero(pedido.ped_total)}</strong> y se repondrá el stock. Esta acción no se puede deshacer.
-          </p>
         </div>
-        {error && <Alert tone="danger">{error}</Alert>}
-        <Field label="Motivo (opcional)" hint={`${motivo.length}/${LIMITES.motivo}`}>
-          {(p) => <textarea {...p} className="textarea" rows={3} maxLength={LIMITES.motivo} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. el cliente se fue sin consumir" />}
-        </Field>
       </div>
-    </Modal>
+    </div>,
+    document.body,
   );
 }

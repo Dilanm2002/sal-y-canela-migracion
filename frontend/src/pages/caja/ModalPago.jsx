@@ -20,7 +20,7 @@ export const textoMetodo = (metodo, { efectivo = 0, transferencia = 0 } = {}) =>
  * efectivo; la transferencia se calcula sola). Correo opcional para enviar la Nota de Venta.
  * Se monta solo cuando está abierto. `onCobrar(body, info)` hace la llamada y lanza ApiError si falla.
  */
-export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar pedido', descripcion, onClose, onCobrar }) {
+export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar Pedido', descripcion, onClose, onCobrar }) {
   const formId = useId();
   const total = round2(totalProp ?? num(pedido?.ped_total));
   const emailCliente = pedido?.rol === 'usuario' ? (pedido?.email_usuario ?? '') : '';
@@ -99,6 +99,7 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
       open
       onClose={busy ? undefined : onClose}
       title={titulo}
+      size="modal-cobro"
       description={descripcion ?? (pedido ? textoMesa(pedido) : undefined)}
       closeOnBackdrop={false}
       footer={
@@ -111,7 +112,7 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
       }
     >
       <form id={formId} onSubmit={confirmar} noValidate className="stack">
-        <div className="pago-total"><span>Total a cobrar</span><strong>{dinero(total)}</strong></div>
+        <div className="pago-total"><span>Total a cobrar:</span><strong>{dinero(total)}</strong></div>
         {error && <Alert tone="danger">{error}</Alert>}
         <Segmented label="Método de pago" options={METODOS} value={metodo} onChange={(v) => { setMetodo(v); setErrors({}); }} />
 

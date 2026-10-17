@@ -503,3 +503,10 @@
 /* Asistencia de hoy completa: etiqueta de estado (no botón), check verde */
 .asis-completa { display: inline-flex; align-items: center; gap: 6px; cursor: default; opacity: 1 !important; pointer-events: auto; }
 .asis-completa svg { color: #2FB36D; flex-shrink: 0; }
+
+/* Anular pedido: ícono en círculo rojo y motivo dentro de la ventana centrada */
+.confirm-c--anular .confirm-c__icono--svg { background: #FDECEC; color: #C62828; box-shadow: 0 0 0 8px #FEF5F5; }
+.confirm-c--anular .confirm-c__ok.peligro { background: #D32F2F; }
+.confirm-c--anular .confirm-c__ok.peligro:hover:not(:disabled) { filter: none; background: #B71C1C; }
+.confirm-c__motivo { width: 100%; margin-top: 18px; resize: vertical; text-align: left; }
+.confirm-c__acciones button:disabled { opacity: 0.6; cursor: not-allowed; }

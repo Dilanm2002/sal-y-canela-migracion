@@ -338,3 +338,11 @@
 .caja .staff-pedido-mesa { color: #fff; }
 .caja .staff-pedido-mesa svg { color: #F5B78C; }
 .caja .staff-pedido-head .staff-hora { color: #F4E8D6; }
+
+/* Modal de cobro como el estático: título en letra de marca, cerrar redondo y total en recuadro crema */
+.modal-cobro .modal-head h2 { font-family: var(--font-brand); font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+.modal-cobro .modal-head .icon-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.modal-cobro .modal-head .icon-btn:hover { background: rgba(255, 255, 255, 0.26); }
+.modal-cobro .pago-total { display: flex; align-items: baseline; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid #EEDCC6; border-radius: 12px; background: #FDF5EC; }
+.modal-cobro .pago-total span { display: inline; font-size: 1.15rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--brown-dark); }
+.modal-cobro .pago-total strong { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
