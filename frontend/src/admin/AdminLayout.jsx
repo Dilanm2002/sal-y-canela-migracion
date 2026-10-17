@@ -1,6 +1,7 @@
 import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import '../styles/admin.css';
+import Actividad from '../components/Actividad';
 import { ExternalLink, Home, KeyRound, LogOut, Menu, X } from 'lucide-react';
 import { Auth, Catalogo, Mensajes, Pedidos } from '../api/client';
 import { Field, Modal, RequiredLegend, Spinner, useFocusTrap } from '../components/ui';
@@ -182,6 +183,7 @@ export default function AdminLayout() {
               <Link to="/" className="icon-btn" aria-label="Ir al sitio público" data-tip="Ver sitio público"><ExternalLink size={19} /></Link>
             </div>
           </header>
+          <Actividad />
           <main className="adm-content" id="adm-content" tabIndex={-1}>
             <Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}><Spinner label="Cargando…" /></div>}>
               <Outlet />

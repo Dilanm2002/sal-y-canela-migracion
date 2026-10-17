@@ -43,7 +43,7 @@ export function ChartCard({ title, subtitle, table, children, className = '' }) 
     <section className={`card chart-card ${className}`} aria-label={title}>
       <div className="row-between" style={{ alignItems: 'flex-start' }}>
         <div>
-          <h3>{title}</h3>
+          <h2>{title}</h2>
           {subtitle && <p className="chart-sub">{subtitle}</p>}
         </div>
         {table && (
@@ -53,7 +53,7 @@ export function ChartCard({ title, subtitle, table, children, className = '' }) 
         )}
       </div>
       {asTable ? (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable" style={{ margin: '4px 0 12px' }}>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable: datos del gráfico" style={{ margin: '4px 0 12px' }}>
           <table className="table">
             <caption className="sr-only">{title}</caption>
             <thead><tr>{table.columns.map((c) => <th scope="col" key={c.key} className={c.num ? 'num' : ''}>{c.label}</th>)}</tr></thead>

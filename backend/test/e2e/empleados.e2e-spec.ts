@@ -170,7 +170,11 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
     expect({ s: on.status, b: on.body }).toMatchObject({ s: 200, b: { emp_activo: true, usu_activo: true } });
 
     expect((await http(app).delete(`/employees/${emp.empId}`).set(bearer(admin))).status).toBe(204);
-    // Idempotente: la ficha ya no existe → 204 de nuevo (03 §8.1)
+    // Con historial (asistencia, pago) NO se borra la ficha: queda inactiva y sigue en la lista
+    const lista = await http(app).get('/employees').set(bearer(admin));
+    expect((lista.body as { emp_id: string; emp_activo: boolean; usu_activo: boolean }[]).find((x) => x.emp_id === emp.empId))
+      .toMatchObject({ emp_activo: false, usu_activo: false });
+    // Repetir el DELETE es idempotente → 204 (03 §8.1)
     expect((await http(app).delete(`/employees/${emp.empId}`).set(bearer(admin))).status).toBe(204);
   });
 });

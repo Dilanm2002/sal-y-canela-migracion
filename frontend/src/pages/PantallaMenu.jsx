@@ -71,7 +71,8 @@ export default function PantallaMenu() {
   const almuerzos = (datos?.platos ?? []).filter((p) => p.categoria === CATEGORIA_ALMUERZOS);
 
   return (
-    <section className="pantalla-menu" aria-label="Menú del día">
+    // tabIndex + role=region: si el contenido desborda (muchos platos), también se desplaza con el teclado
+    <section className="pantalla-menu" aria-label="Menú del día" role="region" tabIndex={0}>
       <div className="pantalla-menu__reloj" aria-label={`Hora: ${hora}`}>{hora}</div>
       <div className="pantalla-menu__logo">Sal <span>y</span> Canela</div>
       <h1 className="pantalla-menu__titulo">Menú del Día</h1>

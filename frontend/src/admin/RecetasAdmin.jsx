@@ -22,7 +22,7 @@ function DetalleReceta({ r, puedeGestionar, onEliminar, onDuplicar }) {
     <article className="card sc-rec-detalle" aria-labelledby="rec-titulo">
       <div className="row-between" style={{ alignItems: 'flex-start', marginBottom: 16 }}>
         <div>
-          <h3 id="rec-titulo" className="sc-rec-titulo">{r.rec_titulo}</h3>
+          <h2 id="rec-titulo" className="sc-rec-titulo">{r.rec_titulo}</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
             {plural(secciones.length, 'sección', 'secciones')} · {plural(contarIngredientes(r), 'ingrediente', 'ingredientes')}
           </p>
@@ -44,11 +44,11 @@ function DetalleReceta({ r, puedeGestionar, onEliminar, onDuplicar }) {
           const ings = [...(s.ingredientes ?? [])].sort(porOrden('ingrec_orden'));
           return (
             <section key={s.seccion_id} className="sc-rec-seccion" aria-label={s.seccion_nombre}>
-              <h4>{s.seccion_nombre}</h4>
+              <h3>{s.seccion_nombre}</h3>
               {ings.length === 0 ? (
                 <p className="muted small">Sin ingredientes.</p>
               ) : (
-                <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable">
+                <div className="table-wrap" tabIndex={0} role="region" aria-label={`Tabla desplazable: ingredientes de ${s.seccion_nombre}`}>
                   <table className="table">
                     <caption className="sr-only">Ingredientes de {s.seccion_nombre}</caption>
                     <thead>

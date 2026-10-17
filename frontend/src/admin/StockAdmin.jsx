@@ -159,7 +159,7 @@ export default function StockAdmin() {
           action={(q || cat || filtro !== 'todos') && <button type="button" className="btn" onClick={() => { setQ(''); setCat(''); setFiltro('todos'); }}>Limpiar filtros</button>}
         />
       ) : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable: stock de platos">
           <table className="table">
             <caption className="sr-only">Stock por plato. Las filas resaltadas tienen stock bajo o están agotadas.</caption>
             <thead>

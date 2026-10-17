@@ -168,7 +168,7 @@ export default function CuadreCaja({ fecha, labelDia, cobrados, version }) {
       </div>
 
       {todos.length ? (
-        <div className="table-wrap table-wrap-alta" tabIndex={0} role="region" aria-label="Tabla desplazable">
+        <div className="table-wrap table-wrap-alta" tabIndex={0} role="region" aria-label="Tabla desplazable: cobros del día">
           <table className="table">
             <caption className="sr-only">Pedidos del día con su recorrido: quién los creó, cobró o anuló</caption>
             <thead>
@@ -209,7 +209,7 @@ export default function CuadreCaja({ fecha, labelDia, cobrados, version }) {
                     <td>{p.ped_estado === 'cobrado' ? <RolPill rol={p.cobrado_por_rol ?? 'cajero'} nombre={p.cobrado_por_nombre ?? p.ped_cobrado_por} /> : '—'}</td>
                     <td>
                       {p.ped_estado === 'cobrado' && metodo ? (
-                        <strong style={{ color: mixto ? '#a8441a' : METODO_COLOR[metodo] ?? 'var(--muted)' }} title={metodo}>
+                        <strong style={{ color: mixto ? 'var(--metodo-mixto)' : METODO_COLOR[metodo] ?? 'var(--muted)' }} title={metodo}>
                           {mixto ? 'Mixto' : metodo}
                         </strong>
                       ) : '—'}

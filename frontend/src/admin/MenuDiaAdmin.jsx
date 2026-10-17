@@ -142,7 +142,7 @@ export default function MenuDiaAdmin() {
           <header className="sc-md-editor__head">
             <span className="sc-md-editor__icono" aria-hidden="true">{editandoFecha ? <Pencil size={20} /> : <CalendarDays size={20} />}</span>
             <div>
-              <h3 id="md-editor-title">{editandoFecha ? 'Editar menú' : 'Registrar menú'}</h3>
+              <h2 id="md-editor-title">{editandoFecha ? 'Editar menú' : 'Registrar menú'}</h2>
               <p>Si escribes el nombre exacto de un plato del catálogo, queda enlazado a ese plato.</p>
             </div>
           </header>
@@ -208,11 +208,11 @@ export default function MenuDiaAdmin() {
           ) : (
             semanas.map(([lunes, dias]) => (
               <div key={lunes} className="sc-semana">
-                <h4 className="sc-semana-title">
+                <h3 className="sc-semana-title">
                   <CalendarDays size={16} aria-hidden="true" />
                   Semana del {fmtDate(lunes, { day: '2-digit', month: 'short' })} al {fmtDate(addDays(lunes, 5), { day: '2-digit', month: 'short' })}
-                </h4>
-                <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable">
+                </h3>
+                <div className="table-wrap" tabIndex={0} role="region" aria-label={`Tabla desplazable: menús de la semana del ${fmtDate(lunes, { day: '2-digit', month: 'short' })}`}>
                   <table className="table">
                     <caption className="sr-only">Menús de la semana del {fmtDateLong(lunes)}</caption>
                     <thead>

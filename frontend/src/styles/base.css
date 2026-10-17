@@ -3,6 +3,11 @@
    Tipografía: Inter (texto y títulos) + Dancing Script (marca)
    ========================================================================== */
 :root {
+  /* Métodos de pago (insignias, cuadre, gastos): oscuros para ≥4.5:1 también sobre su fondo tintado */
+  --metodo-efectivo: #1E6B4C;
+  --metodo-transferencia: #1D4ED8;
+  --metodo-externo: #7E22CE;
+  --metodo-mixto: #A8441A;
   /* Marca funcional (02 §15.1). #C8561A (canela) sobre blanco da ≈4.4:1, por eso el primario
      de botones/enlaces/foco es la canela oscura #A9481A (≈5.9:1) y la canela pura queda de acento. */
   --primary: #A9481A;

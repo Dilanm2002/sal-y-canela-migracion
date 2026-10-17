@@ -283,7 +283,7 @@ export default function ConsultasAdmin() {
       ) : error ? (
         <p className="consultas-estado error" role="alert">Error al cargar la consulta.</p>
       ) : (
-        <div className="table-wrap consultas-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable">
+        <div className="table-wrap consultas-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable: ventas consultadas">
           <table className="table consultas-tabla">
             <caption className="sr-only">Ventas {porCat ? 'por categoría' : 'por producto'}{angosto ? `, ordenadas por ${ORDENES.find(([v]) => v === `${ordenCol}-${ordenDir}`)?.[1]}` : ''}</caption>
             <colgroup><col className="c1" /><col className="c2" /><col className="c3" /><col className="c4" /></colgroup>

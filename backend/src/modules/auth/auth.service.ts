@@ -58,6 +58,14 @@ const SQL_ROL_USUARIO = `
   INSERT INTO usuario_rol (usrol_id, usu_id, rol_id)
   SELECT 'usrol' || substr(md5(random()::text), 1, 12), $1, rol_id FROM roles WHERE rol_nombre = 'usuario'`;
 
+/** Lo que se usa de GET {SUPABASE_URL}/auth/v1/user (el resto de la respuesta se ignora). */
+interface UsuarioSupabase {
+  email?: string;
+  email_confirmed_at?: string | null;
+  app_metadata?: { provider?: string; providers?: string[] };
+  user_metadata?: { full_name?: string; name?: string };
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -148,13 +156,13 @@ export class AuthService {
     const url = this.config.get<string>('SUPABASE_URL')?.replace(/\/$/, '');
     const key = this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY');
     if (!url || !key) throw new BadRequestException('El inicio de sesión con Google no está configurado.');
-    const g: any = await fetch(`${url}/auth/v1/user`, {
+    const g: UsuarioSupabase | null = await fetch(`${url}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
       signal: AbortSignal.timeout(8000),
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? (r.json() as Promise<UsuarioSupabase>) : null))
       .catch(() => null);
-    const proveedores: string[] = g?.app_metadata?.providers ?? [g?.app_metadata?.provider];
+    const proveedores: string[] = g?.app_metadata?.providers ?? (g?.app_metadata?.provider ? [g.app_metadata.provider] : []);
     const email: string | undefined = g?.email?.trim().toLowerCase();
     if (!g || !email || !g.email_confirmed_at || !proveedores.includes('google')) {
       throw new UnauthorizedException('No se pudo validar tu cuenta de Google. Intenta de nuevo.');

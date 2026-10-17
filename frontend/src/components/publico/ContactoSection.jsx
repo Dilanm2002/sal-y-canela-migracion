@@ -67,7 +67,7 @@ export default function ContactoSection({ titulo: TituloTag = 'h2' }) {
         <TituloTag className="section-title" id="contacto-titulo">Contáctanos</TituloTag>
         <p className="contacto-desc">¿Tienes sugerencias, reservas o algún comentario? Escríbenos y te responderemos a la brevedad.</p>
         <div className="contacto-grid">
-          <aside className="contacto-info" aria-label="Datos del restaurante">
+          <section className="contacto-info" aria-label="Datos del restaurante">
             <div className="ci-logo" aria-hidden="true">Sal <span>y</span> Canela</div>
             <div className="ci-tagline">Restaurante · Quito, Ecuador</div>
             <ul className="ci-items">
@@ -90,7 +90,7 @@ export default function ContactoSection({ titulo: TituloTag = 'h2' }) {
             </ul>
             <div className="ci-sep" aria-hidden="true" />
             <p className="ci-quote">"{LEMA_NEGOCIO}"</p>
-          </aside>
+          </section>
 
           <div className="contacto-card">
             <form className="stack" onSubmit={submit} noValidate aria-label="Formulario de contacto">

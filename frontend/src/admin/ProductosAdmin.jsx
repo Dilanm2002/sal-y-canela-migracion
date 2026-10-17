@@ -253,11 +253,11 @@ export default function ProductosAdmin({ onAjustarStock }) {
       ) : (
         grupos.map(([nombre, items]) => (
           <section key={nombre} className="adm-group" aria-label={`${nombre}: ${items.length} platos`}>
-            <h3 className="adm-group-title cat-franja" style={{ '--cat-c': colorDeCategoria(nombre, colores[nombre]) }}>
+            <h2 className="adm-group-title cat-franja" style={{ '--cat-c': colorDeCategoria(nombre, colores[nombre]) }}>
               <CategoryIcon categoria={nombre} size={16} />
               {nombre}
               <span className="adm-group-count">{items.length}</span>
-            </h3>
+            </h2>
             <div className="adm-card-grid">
               {items.map((p) => (
                 <PlatoCard key={p.plat_id} p={p} onEdit={() => setEditando(p)} onEliminar={() => eliminar(p)} onMostrar={() => cambiarVisible(p, true)} onAjustarStock={onAjustarStock && (() => onAjustarStock(p))} />

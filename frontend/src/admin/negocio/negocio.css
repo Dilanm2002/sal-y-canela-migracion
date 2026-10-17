@@ -71,7 +71,7 @@
 .sc-md-editor { padding: 0; position: sticky; top: 0; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(59, 26, 8, 0.08); }
 .sc-md-editor__head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; background: linear-gradient(135deg, var(--brown-dark), #5a2a10); color: #fff; }
 .sc-md-editor__icono { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); color: #F5B78C; }
-.sc-md-editor__head h3 { margin: 0 0 3px; font-size: 1.12rem; font-weight: 800; color: #fff; }
+.sc-md-editor__head h2, .sc-md-editor__head h3 { margin: 0 0 3px; font-size: 1.12rem; font-weight: 800; color: #fff; }
 .sc-md-editor__head p { margin: 0; font-size: 0.84rem; line-height: 1.45; color: #F4E8D6; }
 .sc-md-editor__body { padding: 18px 20px 20px; }
 .sc-md-editor.flash { animation: sc-flash 1.2s ease; }
@@ -98,10 +98,10 @@
 .sc-rec-item[aria-pressed='true'] .sc-rec-icon { background: rgba(255, 255, 255, 0.18); color: #fff; }
 .sc-rec-item strong { display: block; line-height: 1.3; overflow-wrap: anywhere; }
 .sc-rec-detalle { padding: 22px; }
-.sc-rec-detalle h3.sc-rec-titulo { margin: 0; font-family: var(--font-brand); font-size: 2rem; font-weight: 700; color: var(--adm-dark); line-height: 1.1; }
+.sc-rec-detalle .sc-rec-titulo { margin: 0; font-family: var(--font-brand); font-size: 2rem; font-weight: 700; color: var(--adm-dark); line-height: 1.1; }
 .sc-rec-seccion + .sc-rec-seccion { margin-top: 20px; }
-.sc-rec-seccion h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary-strong); }
-.sc-rec-seccion h4::after { content: ''; flex: 1; height: 1px; background: var(--adm-line); }
+.sc-rec-seccion h3, .sc-rec-seccion h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary-strong); }
+.sc-rec-seccion h3::after, .sc-rec-seccion h4::after { content: ''; flex: 1; height: 1px; background: var(--adm-line); }
 .sc-rec-sec-form { padding: 14px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--bg); }
 .sc-rec-sec-form + .sc-rec-sec-form { margin-top: 12px; }
 .sc-rec-ing { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 6px; align-items: center; }

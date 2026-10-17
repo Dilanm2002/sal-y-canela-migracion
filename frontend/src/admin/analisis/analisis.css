@@ -179,7 +179,7 @@
 }
 
 /* ── Gastos (04 §7.13, 05 §12) ───────────────────────────────────────── */
-.gasto-metodo { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; color: var(--m-c); background: color-mix(in srgb, var(--m-c) 13%, #fff); white-space: nowrap; }
+.gasto-metodo { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; color: var(--m-c); background: color-mix(in srgb, var(--m-c) 8%, #fff); border: 1px solid color-mix(in srgb, var(--m-c) 25%, #fff); white-space: nowrap; }
 .gasto-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
 .gasto-form { align-items: flex-end; }
 .gasto-form .field { margin: 0; }

@@ -88,15 +88,33 @@ async function errorDe(res, token) {
  * @param {string} path  ruta relativa a /api/v1
  * @param {{method?:string, body?:any, idempotencyKey?:string, signal?:AbortSignal, form?:FormData}} opts
  */
+/**
+ * Peticiones en curso, para la barra de actividad de la interfaz (components/Actividad.jsx):
+ * { enCurso: número, desde: ms en que empezó la tanda actual }.
+ */
+export const actividad = (() => {
+  let estado = { enCurso: 0, desde: 0 };
+  const subs = new Set();
+  const set = (n) => {
+    estado = { enCurso: n, desde: n > 0 && estado.enCurso === 0 ? Date.now() : estado.desde };
+    subs.forEach((f) => f());
+  };
+  return {
+    get: () => estado,
+    subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    seguir: (p) => { set(estado.enCurso + 1); return p.finally(() => set(Math.max(0, estado.enCurso - 1))); },
+  };
+})();
+
 /** GET en curso por (sesión, ruta): si otra parte de la pantalla pide lo mismo a la vez, espera la misma respuesta. */
 const enVuelo = new Map();
 
 export function api(path, opciones = {}) {
   const { method = 'GET', signal } = opciones;
-  if (method !== 'GET' || signal) return pedir(path, opciones);
+  if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones));
   const clave = `${tokenStore.get() ?? ''}|${path}`;
   if (enVuelo.has(clave)) return enVuelo.get(clave);
-  const p = pedir(path, opciones).finally(() => enVuelo.delete(clave));
+  const p = actividad.seguir(pedir(path, opciones)).finally(() => enVuelo.delete(clave));
   enVuelo.set(clave, p);
   return p;
 }

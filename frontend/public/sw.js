@@ -21,12 +21,19 @@ self.addEventListener('push', event => {
   }));
 });
 
+// Tocar el aviso lleva a la pantalla de Mesero (el único rol que recibe este push)
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-      for (const c of list) { if ('focus' in c) return c.focus(); }
-      if (self.clients.openWindow) return self.clients.openWindow('/');
+      for (const c of list) {
+        if ('focus' in c) {
+          const enMesero = new URL(c.url).pathname.startsWith('/mesero');
+          const ir = enMesero || !('navigate' in c) ? Promise.resolve(c) : c.navigate('/mesero').catch(() => c);
+          return ir.then(w => (w || c).focus());
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('/mesero');
     })
   );
 });

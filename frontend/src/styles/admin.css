@@ -337,7 +337,7 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 .date-nav .icon-btn:hover { background: var(--adm-brand); color: #fff; }
 
 .chart-card { padding: 18px 18px 8px; }
-.chart-card h3 { font-size: 0.98rem; margin: 0 0 2px; }
+.chart-card h2, .chart-card h3 { font-size: 0.98rem; margin: 0 0 2px; }
 .chart-card .chart-sub { font-size: 0.82rem; color: var(--muted); margin: 0 0 12px; }
 .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 22px; }
 .charts-grid .wide { grid-column: 1 / -1; }

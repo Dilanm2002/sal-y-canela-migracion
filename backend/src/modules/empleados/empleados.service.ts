@@ -39,7 +39,9 @@ const SQL_USUARIO_REFERENCIADO = `
       OR EXISTS (SELECT 1 FROM saldos_pendientes_empleado WHERE usu_id = $1 OR sp_registrado_por = $1)
       OR EXISTS (SELECT 1 FROM descuentos_empleado WHERE usu_id = $1 OR desc_registrado_por = $1)
       OR EXISTS (SELECT 1 FROM bonificaciones_empleado WHERE usu_id = $1 OR bonif_registrado_por = $1)
-      OR EXISTS (SELECT 1 FROM pagos_empleado WHERE usu_id = $1 OR pago_registrado_por = $1) AS referenciado`;
+      OR EXISTS (SELECT 1 FROM pagos_empleado WHERE usu_id = $1 OR pago_registrado_por = $1)
+      OR EXISTS (SELECT 1 FROM inventario_movimientos WHERE usu_id = $1)
+      OR EXISTS (SELECT 1 FROM reservas WHERE reserva_cancelado_por = $1) AS referenciado`;
 
 /** Administradores excluidos del listado (mismo criterio que listar_empleados). */
 const SIN_ADMINISTRADORES = `
@@ -207,8 +209,10 @@ export class EmpleadosService {
   }
 
   /**
-   * DELETE /employees/:id (03 §8.4). Si la cuenta dejó cualquier rastro (SQL_USUARIO_REFERENCIADO)
-   * solo se desactiva y se revocan sus sesiones; si no, se borra el usuario. Si aun así el DELETE
+   * DELETE /employees/:id (03 §8.4). Primero se revisa el historial: si la persona dejó cualquier
+   * rastro (pedidos, cobros, gastos, asistencia, nómina… SQL_USUARIO_REFERENCIADO) NO se borra nada:
+   * la ficha y la cuenta quedan inactivas, para conservar quién hizo cada registro. Solo una cuenta
+   * sin ningún historial se borra del todo. Si aun así el DELETE
    * choca con una FK que no se previó (23503), se vuelve al SAVEPOINT y se desactiva igual.
    * No existe → 204 igual.
    */
@@ -217,12 +221,12 @@ export class EmpleadosService {
       const row = await tx.one<{ usu_id: string }>('SELECT usu_id FROM empleados WHERE emp_id = $1 FOR UPDATE', [empId]);
       if (!row) return null;
       if (row.usu_id === actor.sub) throw new BadRequestException('No puedes eliminar tu propia cuenta.');
-      await tx.exec('DELETE FROM empleados WHERE emp_id = $1', [empId]);
       const ref = await tx.one<{ referenciado: boolean }>(SQL_USUARIO_REFERENCIADO, [row.usu_id]);
       let borrado = false;
       if (!ref?.referenciado) {
         await tx.exec('SAVEPOINT borrar_usuario');
         try {
+          await tx.exec('DELETE FROM empleados WHERE emp_id = $1', [empId]);
           await tx.exec('DELETE FROM usuarios WHERE usu_id = $1', [row.usu_id]);
           await tx.exec('RELEASE SAVEPOINT borrar_usuario');
           borrado = true;
@@ -232,6 +236,8 @@ export class EmpleadosService {
         }
       }
       if (!borrado) {
+        // Con historial: se conserva la ficha (cargo, pago/día, ingreso) y queda inactiva
+        await tx.exec('UPDATE empleados SET emp_activo = false WHERE emp_id = $1', [empId]);
         await tx.exec('UPDATE usuarios SET usu_activo = false WHERE usu_id = $1', [row.usu_id]);
         await this.sesiones.revocarTodas(row.usu_id, undefined, tx);
       }

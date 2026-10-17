@@ -75,15 +75,24 @@ export default function EmpleadosAdmin() {
     const nombre = nombreCompleto(e);
     const ok = await confirm({
       title: 'Eliminar empleado',
-      message: <>¿Eliminar al empleado <strong>"{nombre}"</strong>? Si tiene historial asociado, quedará inactivo en su lugar.</>,
-      confirmText: 'Eliminar',
+      message: (
+        <>
+          ¿Eliminar a <strong>{nombre}</strong>? Primero se revisa su historial: si registró pedidos, cobros, gastos,
+          asistencia o nómina, <strong>no se borra</strong> y queda <strong>inactivo</strong> para conservar quién hizo cada registro.
+          Solo se borra del todo si nunca hizo nada en el sistema.
+        </>
+      ),
+      confirmText: 'Continuar',
       danger: true,
     });
     if (!ok) return;
     setOcupado(e.emp_id);
     try {
       await Empleados.remove(e.emp_id);
-      toast(`"${nombre}" eliminado`, 'success');
+      // ¿Se borró o quedó inactivo por tener historial? Se comprueba con la lista nueva
+      const lista = (await Empleados.list()) ?? [];
+      const sigue = lista.some((x) => x.emp_id === e.emp_id);
+      toast(sigue ? `${nombre} tiene historial: quedó inactivo, no se borró` : `${nombre} eliminado (no tenía historial)`, sigue ? 'info' : 'success');
       reload();
     } catch (err) {
       toast(err.message, 'error');
@@ -150,7 +159,6 @@ export default function EmpleadosAdmin() {
             <tr>
               <th scope="col">Nombre</th>
               <th scope="col">Usuario</th>
-              <th scope="col">Cargo</th>
               <th scope="col">Roles</th>
               <th scope="col">Teléfono</th>
               <th scope="col" className="num">Pago/día</th>
@@ -176,7 +184,6 @@ export default function EmpleadosAdmin() {
                     </div>
                   </td>
                   <td className="nowrap">@{e.usu_usuario}</td>
-                  <td>{e.emp_cargo || '—'}</td>
                   <td>{(e.roles ?? []).map((r) => <span key={r} className={`rol-badge rol-${r}`}>{rolTexto(r)}</span>)}</td>
                   <td className="nowrap">{e.usu_telefono || '—'}</td>
                   <td className="num">{e.emp_pago_dia != null ? dinero(e.emp_pago_dia) : <span className="muted">Sin definir</span>}</td>

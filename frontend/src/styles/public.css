@@ -51,7 +51,7 @@
 .footer-grid ul a { display: inline-flex; align-items: center; min-height: 28px; }
 .site-footer a:hover { color: #fff; text-decoration: underline; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; }
-.footer-grid h3 { color: #fff; font-size: 0.95rem; margin-bottom: 14px; }
+.footer-grid h2, .footer-grid h3 { color: #fff; font-family: var(--font-body); font-size: 0.95rem; margin: 0 0 14px; }
 .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.93rem; }
 .footer-grid .brand { color: #fff; }
 .footer-bottom { border-top: 1px solid rgba(255,255,255,0.12); margin-top: 40px; padding-top: 20px; font-size: 0.84rem; color: var(--sidebar-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }

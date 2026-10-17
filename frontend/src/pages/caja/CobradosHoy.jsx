@@ -64,7 +64,7 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
       </div>
 
       <div className="staff-solo-desktop">
-        <div className="table-wrap card" tabIndex={0} role="region" aria-label="Tabla desplazable">
+        <div className="table-wrap card" tabIndex={0} role="region" aria-label="Tabla desplazable: pedidos cobrados">
           <table className="table">
             <caption className="sr-only">{esHoy ? 'Pedidos cobrados hoy' : `Pedidos cobrados el ${fmtDateLong(fecha)}`}</caption>
             <thead>

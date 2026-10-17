@@ -127,12 +127,13 @@ export const STATUS = {
 export const METODO_PAGO = { met001: 'Efectivo', met002: 'Tarjeta de crédito', met003: 'Tarjeta de débito', met004: 'Transferencia' };
 export const METODO_ID = { efectivo: 'met001', credito: 'met002', debito: 'met003', transferencia: 'met004' };
 // Colores de texto con contraste ≥ 4.5:1 sobre blanco (MASTER.md): --success y un azul oscurecido
-export const METODO_COLOR = { Efectivo: '#2E7A5B', Transferencia: '#3F6185', 'Tarjeta de crédito': 'var(--brown-dark)', 'Tarjeta de débito': 'var(--brown-dark)', Mixto: '#a8441a' };
+// Colores en tokens CSS (base.css → --metodo-*): un solo lugar y contraste AA verificado
+export const METODO_COLOR = { Efectivo: 'var(--metodo-efectivo)', Transferencia: 'var(--metodo-transferencia)', 'Tarjeta de crédito': 'var(--brown-dark)', 'Tarjeta de débito': 'var(--brown-dark)', Mixto: 'var(--metodo-mixto)' };
 /** gastos.gast_metodo_pago → etiqueta y color */
 export const GASTO_METODO = {
-  efectivo: { label: 'Efectivo', color: '#2E7A5B' },
-  transferencia: { label: 'Transferencia', color: '#2563eb' },
-  externo: { label: 'Externo', color: '#9333ea' },
+  efectivo: { label: 'Efectivo', color: 'var(--metodo-efectivo)' },
+  transferencia: { label: 'Transferencia', color: 'var(--metodo-transferencia)' },
+  externo: { label: 'Externo', color: 'var(--metodo-externo)' },
 };
 
 /** Texto del método de un pedido cobrado a partir de pagos[] (pago mixto: neto = monto − cambio). */

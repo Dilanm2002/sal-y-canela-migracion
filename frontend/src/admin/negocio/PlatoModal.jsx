@@ -98,7 +98,7 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
   const [fotoNueva, setFotoNueva] = useState(null); // data URL comprimida, pendiente de subir
   const [arrastrando, setArrastrando] = useState(false);
   const [err, setErr] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false); // false | 'foto' | 'datos'
   const [catOpen, setCatOpen] = useState(false);
   const [sugIng, setSugIng] = useState([]);
   const archivoRef = useRef(null);
@@ -175,13 +175,14 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
       toast('Revisa los campos marcados.', 'warning');
       return;
     }
-    setSaving(true);
+    setSaving(fotoNueva ? 'foto' : 'datos');
     try {
       // La foto elegida se sube primero (como subirImagenStorage del estático) y se guarda su URL
       let imagen = f.imagen.trim();
       if (fotoNueva) {
         try {
           imagen = (await Platos.subirImagen(fotoNueva)).url;
+          setSaving('datos');
         } catch (e3) {
           setErr({ imagen: e3.message });
           return;
@@ -228,7 +229,7 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
         footer={
           <>
             <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-            <button className="btn btn-primary" form="plato-form" disabled={saving}>{saving && <Spinner />} Guardar</button>
+            <button className="btn btn-primary" form="plato-form" disabled={!!saving}>{saving && <Spinner />} {saving === 'foto' ? 'Subiendo foto…' : saving ? 'Guardando…' : 'Guardar'}</button>
           </>
         }
       >

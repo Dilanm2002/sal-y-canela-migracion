@@ -269,7 +269,7 @@ export default function ReportesAdmin() {
                 <span className="an-chip cin">Total vendido <strong>{d2(calc.ingresos)}</strong></span>
               </div>
             </div>
-            <div className="table-wrap table-wrap-alta" tabIndex={0} role="region" aria-label="Tabla desplazable">
+            <div className="table-wrap table-wrap-alta" tabIndex={0} role="region" aria-label="Tabla desplazable: pedidos del reporte">
               <table className="table">
                 <caption className="sr-only">{tituloTabla}</caption>
                 <thead>

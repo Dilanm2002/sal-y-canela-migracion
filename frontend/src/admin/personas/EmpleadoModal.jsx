@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Save } from 'lucide-react';
+import { BriefcaseBusiness, Check, ChefHat, Eye, EyeOff, KeyRound, Receipt, Save, ShieldCheck, UserRound, UtensilsCrossed, X } from 'lucide-react';
 import { Empleados } from '../../api/client';
 import { Alert, Field, Modal, RequiredLegend, Spinner, Switch } from '../../components/ui';
 import { ROL_LABEL } from '../../context/AuthContext';
@@ -7,13 +7,20 @@ import { useToast } from '../../context/ToastContext';
 import { todayEc } from '../../utils/format';
 import {
   LIMITES, correo, fecha, limpiar, mascaraCorreo, mascaraNumero, mascaraUsuario, nombrePersona, numero, password, soloDigitos, soloNombre,
-  PASSWORD_MIN, telefono, usuario,
+  PASSWORD_MIN, requisitosPassword, telefono, usuario,
 } from '../../utils/validation';
 
 /** Roles que se asignan desde Empleados (04 §7.9). `cocinero` es excluyente. */
 export const ROLES_EMPLEADO = ['cajero', 'mesero', 'cocinero', 'administrador'];
 const ROL_TEXTO = { ...ROL_LABEL, cocinero: 'Cocinero' };
 export const rolTexto = (r) => ROL_TEXTO[r] ?? r;
+/** Tarjeta de cada rol: ícono y qué puede hacer (para elegir sin dudar). */
+const ROL_INFO = {
+  cajero: { icono: Receipt, desc: 'Cobra, registra gastos, productos y stock' },
+  mesero: { icono: UtensilsCrossed, desc: 'Toma y edita pedidos de las mesas' },
+  cocinero: { icono: ChefHat, desc: 'Ve las comandas en cocina (rol único)' },
+  administrador: { icono: ShieldCheck, desc: 'Acceso completo al panel del negocio' },
+};
 
 /** Regla de roles: marcar cocinero deja solo ['cocinero']; marcar otro rol quita cocinero. */
 export function alternarRol(roles, rol, marcado) {
@@ -29,13 +36,28 @@ const vacio = (emp) => ({
   apellido: emp?.usu_apellido ?? '',
   email: emp?.usu_email ?? '',
   telefono: emp?.usu_telefono ?? '',
-  cargo: emp?.emp_cargo ?? '',
   fechaIngreso: emp?.emp_fecha_ingreso?.slice(0, 10) ?? todayEc(),
   pagoDia: emp?.emp_pago_dia != null ? String(emp.emp_pago_dia) : '',
   observaciones: emp?.emp_observaciones ?? '',
   roles: emp?.roles?.filter((r) => ROLES_EMPLEADO.includes(r)) ?? ['cajero'],
   activo: emp ? emp.emp_activo !== false && emp.usu_activo !== false : true,
 });
+
+/** Sección del formulario en tarjeta con encabezado (fuera del componente: si no, cada tecla remonta los campos). */
+function Seccion({ icono: Icono, titulo, sub, children }) {
+  return (
+    <section className="emp-sec">
+      <header className="emp-sec__head">
+        <span className="emp-sec__ico" aria-hidden="true"><Icono size={18} /></span>
+        <div>
+          <h3>{titulo}</h3>
+          {sub && <p>{sub}</p>}
+        </div>
+      </header>
+      <div className="emp-sec__body">{children}</div>
+    </section>
+  );
+}
 
 /** Alta (POST /employees) y edición (PATCH /employees/:emp_id) de un empleado. */
 export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
@@ -57,7 +79,6 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
       apellido: nombrePersona(f.apellido, { que: 'El apellido', requerido: false }),
       email: editando ? null : correo(f.email, { requerido: false }),
       telefono: editando ? null : telefono(f.telefono),
-      cargo: f.cargo.trim().length > LIMITES.cargo ? `El cargo puede tener hasta ${LIMITES.cargo} caracteres` : null,
       fechaIngreso: editando ? null : fecha(f.fechaIngreso, { max: todayEc(), que: 'La fecha de ingreso' }),
       pagoDia: numero(f.pagoDia, { min: 0, max: 999.99, requerido: false, que: 'El pago por día' }),
       roles: f.roles.length ? null : 'Selecciona al menos un rol.',
@@ -68,7 +89,8 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
     const errs = validar();
     setErr(errs);
     if (Object.keys(errs).length) return;
-    const cargo = f.cargo.trim() || f.roles.map(rolTexto).join(' + ');
+    // Sin campo «Cargo»: se guarda el texto de los roles (lo que ya muestran Empleados y Nómina)
+    const cargo = f.roles.map(rolTexto).join(' + ');
     const comun = {
       nombre: f.nombre.trim(),
       apellido: f.apellido.trim() || undefined,
@@ -104,6 +126,7 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
 
   const hayCocinero = f.roles.includes('cocinero');
   const hayOtros = f.roles.some((r) => r !== 'cocinero');
+  const [verPw, setVerPw] = useState(false);
 
   return (
     <Modal
@@ -122,26 +145,39 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
         </>
       }
     >
-      <form id="empleado-form" onSubmit={submit} noValidate className="stack">
+      <form id="empleado-form" onSubmit={submit} noValidate className="emp-form">
         <RequiredLegend />
         {err.api && <Alert tone="danger">{err.api}</Alert>}
 
         {!editando && (
-          <div className="form-section">
-            <h3>Cuenta de acceso</h3>
+          <Seccion icono={KeyRound} titulo="Cuenta de acceso" sub="Con esto inicia sesión el empleado">
             <div className="form-grid">
               <Field label="Usuario" required error={err.usuario} hint="3-30 caracteres: letras, números, punto o guion">
                 {(p) => <input {...p} className="input" autoComplete="off" maxLength={LIMITES.usuario} value={f.usuario} onChange={(e) => set('usuario')(mascaraUsuario(e.target.value))} />}
               </Field>
-              <Field label="Contraseña" required error={err.password} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números`}>
-                {(p) => <input {...p} type="password" className="input" autoComplete="new-password" maxLength={LIMITES.password} value={f.password} onChange={(e) => set('password')(e.target.value)} />}
+              <Field label="Contraseña" required error={err.password}>
+                {(p) => (
+                  <>
+                  <div className="emp-pw">
+                    <input {...p} aria-describedby={[p['aria-describedby'], 'emp-pw-reqs'].filter(Boolean).join(' ')} placeholder={`Mín. ${PASSWORD_MIN} caracteres`} type={verPw ? 'text' : 'password'} className="input" autoComplete="new-password" maxLength={LIMITES.password} value={f.password} onChange={(e) => set('password')(e.target.value)} />
+                    <button type="button" className="emp-pw__ver" onClick={() => setVerPw((v) => !v)} aria-label={verPw ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={verPw}>
+                      {verPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  {/* Requisitos en vivo (como el registro): se marcan en verde al cumplirse */}
+                  <ul className="pw-rules emp-pw-reqs" id="emp-pw-reqs" aria-label="Requisitos de la contraseña">
+                    {requisitosPassword(f.password).map(([ok, t]) => (
+                      <li key={t} className={ok ? 'ok' : ''}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {t}<span className="sr-only">{ok ? ' (cumplido)' : ' (pendiente)'}</span></li>
+                    ))}
+                  </ul>
+                  </>
+                )}
               </Field>
             </div>
-          </div>
+          </Seccion>
         )}
 
-        <div className="form-section">
-          <h3>Datos personales</h3>
+        <Seccion icono={UserRound} titulo="Datos personales">
           <div className="form-grid">
             <Field label="Nombre" required error={err.nombre}>
               {(p) => <input {...p} className="input" autoComplete="off" maxLength={LIMITES.nombrePersona} value={f.nombre} onChange={(e) => set('nombre')(soloNombre(e.target.value))} />}
@@ -160,42 +196,56 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
               </>
             )}
           </div>
-        </div>
+        </Seccion>
 
-        <div className="form-section">
-          <h3>Trabajo</h3>
-          <div className="stack">
-            <fieldset className="roles-picker" aria-describedby="roles-nota">
-              <legend>Roles <span className="req" aria-hidden="true">*</span></legend>
-              {ROLES_EMPLEADO.map((r) => (
-                <label key={r} className="check">
-                  <input
-                    type="checkbox"
-                    checked={f.roles.includes(r)}
-                    disabled={r === 'cocinero' ? hayOtros : hayCocinero}
-                    onChange={(e) => set('roles')(alternarRol(f.roles, r, e.target.checked))}
-                  />
-                  <span>{rolTexto(r)}</span>
-                </label>
-              ))}
-            </fieldset>
-            <p id="roles-nota" className="hint" style={{ margin: 0 }}>El rol cocinero es excluyente: no se combina con otros roles.</p>
+        <Seccion icono={BriefcaseBusiness} titulo="Trabajo" sub="Los roles definen qué pantallas ve el empleado">
+          <fieldset className="emp-roles" aria-describedby="roles-nota">
+            <legend>Roles <span className="req" aria-hidden="true">*</span></legend>
+            <div className="emp-roles__grid">
+              {ROLES_EMPLEADO.map((r) => {
+                const { icono: Icono, desc } = ROL_INFO[r];
+                const bloqueado = r === 'cocinero' ? hayOtros : hayCocinero;
+                return (
+                  <label key={r} className={`emp-rol${f.roles.includes(r) ? ' on' : ''}${bloqueado ? ' off' : ''}`}>
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={f.roles.includes(r)}
+                      disabled={bloqueado}
+                      onChange={(e) => set('roles')(alternarRol(f.roles, r, e.target.checked))}
+                    />
+                    <span className="emp-rol__ico" aria-hidden="true"><Icono size={20} /></span>
+                    <span className="emp-rol__txt">
+                      <strong>{rolTexto(r)}</strong>
+                      <span>{desc}</span>
+                    </span>
+                    <span className="emp-rol__check" aria-hidden="true" />
+                  </label>
+                );
+              })}
+            </div>
+            <p id="roles-nota" className="emp-roles__nota">
+              {hayCocinero ? 'Cocinero es un rol único: desmárcalo para elegir otros.' : 'Puedes combinar cajero, mesero y administrador. Cocinero no se combina.'}
+            </p>
             {err.roles && <span className="error-text" role="alert">{err.roles}</span>}
-          </div>
+          </fieldset>
+
           <div className="form-grid" style={{ marginTop: 16 }}>
-            <Field label="Cargo" error={err.cargo} hint="Si lo dejas vacío se usan los roles (ej. Cajero + Mesero)">
-              {(p) => <input {...p} className="input" maxLength={LIMITES.cargo} value={f.cargo} onChange={(e) => set('cargo')(e.target.value)} />}
-            </Field>
             <Field label="Pago por día (USD)" error={err.pagoDia} hint="Se usa para calcular la nómina">
-              {(p) => <input {...p} className="input" inputMode="decimal" placeholder="0.00" value={f.pagoDia} onChange={(e) => set('pagoDia')(mascaraNumero(e.target.value, { enteros: 3 }))} />}
+              {(p) => (
+                <div className="emp-dinero">
+                  <span aria-hidden="true">$</span>
+                  <input {...p} className="input" inputMode="decimal" placeholder="0.00" value={f.pagoDia} onChange={(e) => set('pagoDia')(mascaraNumero(e.target.value, { enteros: 3 }))} />
+                </div>
+              )}
             </Field>
             {!editando && (
               <Field label="Fecha de ingreso" required error={err.fechaIngreso}>
                 {(p) => <input {...p} type="date" className="input" max={todayEc()} value={f.fechaIngreso} onChange={(e) => set('fechaIngreso')(e.target.value)} />}
               </Field>
             )}
-            <Field label="Observaciones" className="span-2" error={err.observaciones} hint={`Hasta ${LIMITES.notas} caracteres`}>
-              {(p) => <textarea {...p} className="textarea" rows={2} maxLength={LIMITES.notas} value={f.observaciones} onChange={(e) => set('observaciones')(e.target.value)} />}
+            <Field label="Observaciones" className="span-2" error={err.observaciones} hint={`${f.observaciones.length}/${LIMITES.notas} caracteres`}>
+              {(p) => <textarea {...p} className="textarea" rows={2} maxLength={LIMITES.notas} value={f.observaciones} onChange={(e) => set('observaciones')(e.target.value)} placeholder="Ej. horario de tarde, cubre fines de semana…" />}
             </Field>
           </div>
           {editando && !esSelf && (
@@ -203,7 +253,7 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
               <Switch checked={f.activo} onChange={set('activo')} label={f.activo ? 'Activo: puede iniciar sesión' : 'Inactivo: no puede iniciar sesión'} />
             </div>
           )}
-        </div>
+        </Seccion>
       </form>
     </Modal>
   );

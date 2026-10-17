@@ -6,6 +6,9 @@ import { useToast } from '../../context/ToastContext';
 import { addDays, dinero, fmtHora, num, round2 } from '../../utils/format';
 import { CAJA_MAX, LIMITES, mascaraNumero, numero } from '../../utils/validation';
 
+// localStorage (no sessionStorage) a propósito: el fondo con que se abrió la caja debe seguir ahí
+// si el cajero cierra la pestaña, recarga o vuelve más tarde el mismo día en ese equipo. Se guarda
+// junto con la fecha y se ignora al día siguiente (leerFondoGuardado). No es dato sensible.
 const LS_FONDO = 'sc_fondo_inicial_hoy';
 
 function leerFondoGuardado(fecha) {

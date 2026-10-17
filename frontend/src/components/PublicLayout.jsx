@@ -11,6 +11,7 @@ import { initials } from '../utils/format';
 import { CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, RUC_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
 import { STAFF_PANTALLAS } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
+import Actividad from './Actividad';
 import CartDrawer from './CartDrawer';
 import { AsistenciaButton, CambiarRolButtons } from './StaffTools';
 import { Drawer, Spinner } from './ui';
@@ -245,14 +246,14 @@ export function Footer() {
             <p style={{ marginTop: 14, maxWidth: 320, fontSize: '0.93rem' }}>{LEMA_NEGOCIO}</p>
           </div>
           <div>
-            <h3>Menú</h3>
+            <h2>Menú</h2>
             <ul>
               <li><Link to="/">Inicio</Link></li>
               <li><Link to="/menu">Carta</Link></li>
             </ul>
           </div>
           <div>
-            <h3>Contacto</h3>
+            <h2>Contacto</h2>
             <ul>
               <li>{DIRECCION_NEGOCIO}</li>
               <li><a href={`tel:${TELEFONO_NEGOCIO.replace(/\s/g, '')}`}>{TELEFONO_NEGOCIO}</a></li>
@@ -261,7 +262,7 @@ export function Footer() {
             </ul>
           </div>
           <div>
-            <h3>Legal</h3>
+            <h2>Legal</h2>
             <ul>
               <li><Link to="/privacidad">Política de privacidad</Link></li>
               <li><Link to="/contacto">Escríbenos</Link></li>
@@ -327,6 +328,7 @@ export default function PublicLayout() {
     <div className="site-shell">
       <a href="#main" className="skip-link">Saltar al contenido</a>
       <Header />
+      <Actividad />
       <main ref={mainRef} id="main" tabIndex={-1} className="site-main">
         {/* Suspense aquí: al cargar una página diferida, cabecera y pie siguen visibles */}
         <Suspense fallback={<div className="container" style={{ padding: '60px 0', textAlign: 'center' }}><Spinner label="Cargando…" /></div>}>

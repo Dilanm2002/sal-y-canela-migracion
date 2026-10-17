@@ -510,3 +510,22 @@
 .confirm-c--anular .confirm-c__ok.peligro:hover:not(:disabled) { filter: none; background: #B71C1C; }
 .confirm-c__motivo { width: 100%; margin-top: 18px; resize: vertical; text-align: left; }
 .confirm-c__acciones button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Actividad: barra de carga fina arriba + avisos de conexión/servidor lento ── */
+.actividad-barra { position: fixed; top: 0; left: 0; right: 0; z-index: 9999; height: 3px; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.actividad-barra.on { opacity: 1; }
+.actividad-barra span { position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #F0884A, #F5C46B); box-shadow: 0 0 8px rgba(240, 136, 74, 0.7); animation: actividadCorre 1.1s ease-in-out infinite; }
+@keyframes actividadCorre { 0% { left: -40%; } 100% { left: 100%; } }
+.actividad-aviso-wrap { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9998; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+.actividad-aviso { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #2A1006; color: #fff; font-size: 0.88rem; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 24px rgba(20, 8, 2, 0.3); animation: actividadEntra 0.2s ease-out; pointer-events: auto; }
+.actividad-aviso.mal { background: #8E1B12; }
+.actividad-aviso.warn { background: #7A4A00; }
+.actividad-aviso.ok { background: #1E6B4C; }
+.actividad-aviso svg { flex-shrink: 0; }
+.actividad-aviso .gira { animation: actividadGira 1s linear infinite; }
+@keyframes actividadEntra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes actividadGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .actividad-barra span { animation: none; left: 0; width: 100%; opacity: 0.8; }
+  .actividad-aviso, .actividad-aviso .gira { animation: none; }
+}
