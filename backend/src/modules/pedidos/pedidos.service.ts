@@ -255,7 +255,7 @@ export class PedidosService {
       if (mesa) {
         const pendientes = await tx.query<{ ped_id: string; usu_id: string | null; ped_nombre_invitado: string | null; ped_creado_rol: string | null }>(
           `SELECT ped_id, usu_id, ped_nombre_invitado, ped_creado_rol FROM pedidos
-            WHERE mes_id = $1 AND ped_estado = 'pendiente' ORDER BY ped_id FOR UPDATE`,
+            WHERE mes_id = $1 AND ped_estado = 'pendiente' AND ped_fecha >= ${HOY_EC} ORDER BY ped_id FOR UPDATE`,
           [mesa.mes_id],
         );
         const quien = { esPersonal, usuId: u?.sub, nombreInvitado: nombreGuardado };
@@ -377,7 +377,7 @@ export class PedidosService {
       if (!mesa) throw new BadRequestException(`No se encontró la mesa ${numero}.`);
       if (mesa.mes_id === ped.mes_id) return ped.usu_id;
       const ocupada = await tx.one(
-        `SELECT 1 FROM pedidos WHERE mes_id = $1 AND ped_estado = 'pendiente' AND ped_id <> $2 LIMIT 1`,
+        `SELECT 1 FROM pedidos WHERE mes_id = $1 AND ped_estado = 'pendiente' AND ped_fecha >= ${HOY_EC} AND ped_id <> $2 LIMIT 1`,
         [mesa.mes_id, id],
       );
       if (ocupada) throw new ConflictException(`La mesa ${numero} ya tiene un pedido activo.`);

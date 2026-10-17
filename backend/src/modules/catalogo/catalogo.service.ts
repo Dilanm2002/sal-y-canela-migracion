@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthUser, SCOPES } from '../../common/auth/scopes';
-import { DbService, Params, Sql } from '../../common/db/db.service';
+import { DbService, HOY_EC, Params, Sql } from '../../common/db/db.service';
 import { titleCase } from '../../common/utils/transform';
 import { RealtimeService } from '../realtime/realtime.service';
 import {
@@ -103,8 +103,10 @@ export class CatalogoService {
   /** Números de mesa con al menos un pedido pendiente (05 §4.3). */
   async mesasOcupadas(): Promise<number[]> {
     const filas = await this.db.query<{ mes_numero: number }>(
+      // Solo los pendientes de HOY, igual que «Pedidos activos» y el estático: un pendiente olvidado
+      // de otro día no deja la mesa ocupada para siempre
       `SELECT DISTINCT m.mes_numero FROM pedidos p JOIN mesas m ON m.mes_id = p.mes_id
-        WHERE p.ped_estado = 'pendiente' ORDER BY 1`,
+        WHERE p.ped_estado = 'pendiente' AND p.ped_fecha >= ${HOY_EC} ORDER BY 1`,
     );
     return filas.map((f) => Number(f.mes_numero));
   }
