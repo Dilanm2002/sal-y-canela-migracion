@@ -130,6 +130,7 @@ button.a-card-link { background: none; border: 0; padding: 0; margin: 0; cursor:
 .ped-toggle svg { transition: transform var(--t-fast); }
 .ped-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 .ped-items { list-style: none; margin: 0; padding: 0 16px 8px; display: grid; gap: 8px; }
+.ped-items[hidden] { display: none; }
 .ped-items li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px dashed var(--border); font-size: 0.9rem; }
 .ped-items .qty-x { font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
 .ped-items .sub { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -165,3 +166,7 @@ button.a-card-link { background: none; border: 0; padding: 0; margin: 0; cursor:
 .cuenta-pw-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
 .cuenta-pw-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.6); }
 .cuenta-pw-btn:focus-visible { outline: 3px solid #F5C46B; outline-offset: 2px; }
+
+/* Historial del personal sin precios: cantidad y plato */
+.ped-items li:not(:has(.sub)) { grid-template-columns: auto 1fr; }
+.ped-card__quien { margin: 0 0 2px; font-weight: 700; color: var(--brown-dark); }

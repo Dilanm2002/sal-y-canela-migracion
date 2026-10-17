@@ -8,7 +8,6 @@ import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
-import { AsistenciaButton } from '../components/StaffTools';
 import LineasPedido from '../components/staff/LineasPedido';
 import LlamarMesero from '../components/staff/LlamarMesero';
 import { esActivo, porLlegada, prioridadPrimero } from '../components/staff/pedidoUtils';
@@ -193,7 +192,6 @@ export default function Caja() {
           <button type="button" className="icon-btn" onClick={() => { recargarPedidos(); gastos.reload(); }} aria-label="Actualizar caja" data-tip="Actualizar">
             <RefreshCw size={18} aria-hidden="true" />
           </button>
-          {hasScope(SCOPES.ASISTENCIA_PROPIA) && <AsistenciaButton />}
           <LlamarMesero />
         </div>
       </div>

@@ -178,8 +178,6 @@ export default function AdminLayout() {
             {/* Título completo como en el panel estático (_MOD_TITLES); la barra lateral usa el nombre corto */}
             <h1>{current.titulo ?? current.label}</h1>
             <div className="adm-topbar-right">
-              <AsistenciaButton className="btn btn-sm hide-mobile" />
-              <CambiarRolButtons className="btn btn-sm hide-mobile" />
               <span className="adm-topbar-user hide-mobile">{user.nombre.split(' ')[0]} · {rolLabel}</span>
               <Link to="/" className="icon-btn" aria-label="Ir al sitio público" data-tip="Ver sitio público"><ExternalLink size={19} /></Link>
             </div>

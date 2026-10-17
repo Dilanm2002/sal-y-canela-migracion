@@ -180,14 +180,17 @@ export class PedidosService {
 
   /** Perfil del cliente: sus pedidos pendientes y los últimos 50 cobrados. */
   async mios(u: AuthUser): Promise<{ pendientes: Pedido[]; cobrados: Pedido[] }> {
+    // El personal (mesero, cajero…) ve también los que registró y se anularon: es su constancia de trabajo
+    const cerrados = u.rolActivo === Rol.USUARIO ? ['cobrado'] : ['cobrado', 'anulado'];
     const [pendientes, cobrados] = await Promise.all([
       this.db.query<PedidoFila>(
         `${SELECT_PEDIDO} WHERE p.usu_id = $1 AND p.ped_estado = ANY($2::text[]) ORDER BY p.ped_created_at DESC`,
         [u.sub, ACTIVOS],
       ),
       this.db.query<PedidoFila>(
-        `${SELECT_PEDIDO} WHERE p.usu_id = $1 AND p.ped_estado = 'cobrado' ORDER BY p.ped_cobrado_en DESC NULLS LAST LIMIT 50`,
-        [u.sub],
+        `${SELECT_PEDIDO} WHERE p.usu_id = $1 AND p.ped_estado = ANY($2::text[])
+          ORDER BY COALESCE(p.ped_cobrado_en, p.ped_anulado_en) DESC NULLS LAST, p.ped_created_at DESC LIMIT 50`,
+        [u.sub, cerrados],
       ),
     ]);
     return { pendientes: aPedidos(pendientes), cobrados: aPedidos(cobrados) };

@@ -19,14 +19,20 @@ const opcionesDe = (item) => (item.opciones ?? []).map((o) => ({
   grupoId: o.grupo_id ?? o.grupoId, grupoNombre: o.grupo_nombre ?? o.grupoNombre, opcionId: o.opcion_id ?? o.opcionId, opcionNombre: o.opcion_nombre ?? o.opcionNombre,
 }));
 
-function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar }) {
+/** `sinPrecios`: cuenta del personal (cajero, mesero…): solo qué se pidió y cuándo, sin montos ni «Pedir de nuevo». */
+function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar, sinPrecios = false }) {
   const [abierto, setAbierto] = useState(false);
   const detId = useId();
   const items = ped.items ?? [];
   const fotos = items.filter((i) => i.plat_imagen).slice(0, 3);
   const meta = pendiente
     ? `${textoMesa(ped)}${ped.ped_hora ? ` · ${fmtHora(ped.ped_hora)}` : ''}`
-    : `${fmtDate(ped.ped_fecha)}${ped.ped_cobrado_en ? ` · ${fmtHora(ped.ped_cobrado_en)}` : ped.ped_hora ? ` · ${fmtHora(ped.ped_hora)}` : ''}`;
+    : sinPrecios
+      // Personal: la hora en que tomó el pedido
+      ? `${fmtDate(ped.ped_fecha)}${ped.ped_hora ? ` · ${fmtHora(ped.ped_hora)}` : ''}`
+      : `${fmtDate(ped.ped_fecha)}${ped.ped_cobrado_en ? ` · ${fmtHora(ped.ped_cobrado_en)}` : ped.ped_hora ? ` · ${fmtHora(ped.ped_hora)}` : ''}`;
+  // Personal: a qué mesa y para quién fue el pedido (constancia de lo que registró)
+  const paraQuien = sinPrecios && !pendiente ? [textoMesa(ped), ped.cliente_nombre].filter(Boolean).join(' · ') : '';
   return (
     <li className={`ped-card ${pendiente ? 'pend' : ''}`}>
       <div className="ped-card__head">
@@ -39,6 +45,7 @@ function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar 
             : <span className="ped-thumb-ph"><UtensilsCrossed size={18} /></span>}
         </div>
         <div className="grow-min">
+          {paraQuien && <p className="ped-card__quien">{paraQuien}</p>}
           <p className="ped-card__nombres">{items.map((i) => `${i.cantidad}× ${i.plat_nombre}`).join(' · ')}</p>
           <button type="button" className="ped-toggle" aria-expanded={abierto} aria-controls={detId} onClick={() => setAbierto((v) => !v)}>
             <ChevronDown size={16} aria-hidden="true" /> {abierto ? 'Ocultar detalle' : 'Ver detalle'}
@@ -53,10 +60,11 @@ function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar 
               <div>{i.plat_nombre}</div>
               <DetalleLinea exclusiones={i.exclusiones ?? []} opciones={i.opciones ?? []} paraLlevar={!!i.para_llevar} pedidoParaLlevar={!!ped.es_para_llevar} />
             </div>
-            <span className="sub">{dinero(i.subtotal ?? num(i.precio_unit) * i.cantidad)}</span>
+            {!sinPrecios && <span className="sub">{dinero(i.subtotal ?? num(i.precio_unit) * i.cantidad)}</span>}
           </li>
         ))}
       </ul>
+      {!sinPrecios && (
       <div className="ped-card__foot">
         <span className="ped-card__total">Total<strong>{dinero(ped.ped_total)}</strong></span>
         {pendiente ? (
@@ -71,6 +79,7 @@ function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar 
           </button>
         )}
       </div>
+      )}
     </li>
   );
 }
@@ -231,10 +240,13 @@ export default function MiCuenta() {
               </button>
             </div>
           </div>
-          <dl className="cuenta-stats">
-            <div className="cuenta-stat"><dt><span>Pedidos</span></dt><dd><strong>{data ? pendientes.length + cobrados.length : '—'}</strong></dd></div>
-            <div className="cuenta-stat"><dt><span>Total gastado</span></dt><dd><strong>{data ? dinero(gastado) : '—'}</strong></dd></div>
-          </dl>
+          {/* Pedidos y total gastado: solo para clientes (en una cuenta del personal no aportan) */}
+          {esCliente && (
+            <dl className="cuenta-stats">
+              <div className="cuenta-stat"><dt><span>Pedidos</span></dt><dd><strong>{data ? pendientes.length + cobrados.length : '—'}</strong></dd></div>
+              <div className="cuenta-stat"><dt><span>Total gastado</span></dt><dd><strong>{data ? dinero(gastado) : '—'}</strong></dd></div>
+            </dl>
+          )}
         </header>
 
         <div>
@@ -246,9 +258,13 @@ export default function MiCuenta() {
                 {[0, 1, 2].map((i) => <div key={i} className="skeleton cuenta-skel" />)}
               </div>
             ) : !pendientes.length && !cobrados.length ? (
-              <EmptyState icon={Receipt} title="Sin pedidos aún" action={<Link to="/" className="btn btn-primary">Ver el menú</Link>}>
-                ¡Haz tu primer pedido y aparecerá aquí!
-              </EmptyState>
+              esCliente ? (
+                <EmptyState icon={Receipt} title="Sin pedidos aún" action={<Link to="/" className="btn btn-primary">Ver el menú</Link>}>
+                  ¡Haz tu primer pedido y aparecerá aquí!
+                </EmptyState>
+              ) : (
+                <EmptyState icon={Receipt} title="Sin pedidos registrados">Aquí verás los pedidos que registres con tu cuenta.</EmptyState>
+              )
             ) : (
               <>
                 {pendientes.length > 0 && (
@@ -256,7 +272,7 @@ export default function MiCuenta() {
                     <h2 id="ped-pend"><span className="ped-dot" aria-hidden="true" /> En proceso ({pendientes.length})</h2>
                     <ul className="ped-list">
                       {pendientes.map((p) => (
-                        <PedidoCard key={p.ped_id} ped={p} pendiente ocupado={ocupado === p.ped_id}
+                        <PedidoCard key={p.ped_id} ped={p} pendiente ocupado={ocupado === p.ped_id} sinPrecios={!esCliente}
                           puedeEditar={esCliente && p.ped_estado === 'pendiente' && !p.mes_numero}
                           onEditar={(x) => cargarEnOrden(x, true)} />
                       ))}
@@ -265,10 +281,10 @@ export default function MiCuenta() {
                 )}
                 {cobrados.length > 0 && (
                   <section className="ped-section" aria-labelledby="ped-hist">
-                    <h2 id="ped-hist"><span className="ped-dot done" aria-hidden="true" /> Historial de pedidos ({cobrados.length})</h2>
+                    <h2 id="ped-hist"><span className="ped-dot done" aria-hidden="true" /> {esCliente ? 'Historial de pedidos' : 'Pedidos que registraste'} ({cobrados.length})</h2>
                     <ul className="ped-list">
                       {cobrados.map((p) => (
-                        <PedidoCard key={p.ped_id} ped={p} ocupado={ocupado === p.ped_id} onRepetir={(x) => cargarEnOrden(x, false)} />
+                        <PedidoCard key={p.ped_id} ped={p} ocupado={ocupado === p.ped_id} onRepetir={(x) => cargarEnOrden(x, false)} sinPrecios={!esCliente} />
                       ))}
                     </ul>
                   </section>
