@@ -45,7 +45,7 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
       open
       onClose={onClose}
       title={plato.plat_nombre}
-      description={`Precio: ${dinero(precio)}`}
+      size="modal-opciones"
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>

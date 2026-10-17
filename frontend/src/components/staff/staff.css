@@ -370,3 +370,7 @@
   .mes-card__desp { gap: 3px; font-size: 0.8rem; }
   .mes-card__desp svg { flex-shrink: 0; }
 }
+
+/* Modal de opciones: solo el nombre del plato, grande (el precio ya está en «Agregar · $X») */
+.modal-opciones .modal-head { align-items: center; }
+.modal-opciones .modal-head h2 { font-size: 1.45rem; font-weight: 800; line-height: 1.25; color: #fff; }
