@@ -56,9 +56,14 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
       }
     >
       <div className="opc">
-        {grupos.map((g) => (
-          <fieldset key={g.grupo_id} className="opc-sec">
-            <legend className="opc-sec__titulo">{g.grupo_nombre}</legend>
+        {grupos.map((g, gi) => (
+          <fieldset key={g.grupo_id} className="opc-sec opc-sec--card">
+            <legend className="sr-only">{g.grupo_nombre}</legend>
+            <div className="opc-sec__head" aria-hidden="true">
+              <span className="opc-sec__num">{gi + 1}</span>
+              <span className="opc-sec__nombre">{g.grupo_nombre}</span>
+              <span className="opc-sec__regla">Elige 1</span>
+            </div>
             {/* Opciones excluyentes como pastillas: se ve de un vistazo cuál está elegida */}
             <div className="opc-pills">
               {(g.opciones ?? []).map((o) => (
@@ -78,11 +83,15 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
         ))}
 
         {ingredientes.length > 0 && (
-          <fieldset className="opc-sec">
-            <legend className="opc-sec__titulo">
-              Ingredientes
-              {exclusiones.length > 0 && <span className="opc-sec__cuenta">{exclusiones.length} sin incluir</span>}
-            </legend>
+          <fieldset className="opc-sec opc-sec--card">
+            <legend className="sr-only">Ingredientes</legend>
+            <div className="opc-sec__head" aria-hidden="true">
+              <span className="opc-sec__num">{grupos.length + 1}</span>
+              <span className="opc-sec__nombre">Ingredientes</span>
+              {exclusiones.length > 0
+                ? <span className="opc-sec__cuenta">{exclusiones.length} sin incluir</span>
+                : <span className="opc-sec__regla opc-sec__regla--opc">Opcional</span>}
+            </div>
             <p className="opc-sec__ayuda">Toca lo que el cliente <strong>no</strong> quiere.</p>
             <div className="opc-ings">
               {ingredientes.map((i) => {

@@ -177,7 +177,8 @@ export function Header() {
             ))}
           </nav>
         )}
-        <HeaderSearch />
+        {/* El buscador de la carta es para clientes (y visitantes); el personal usa el de cada pantalla */}
+        {!isStaff && <HeaderSearch />}
         <div className="header-actions">
           {accesos.length > 0 && (
             <nav className="staff-links" aria-label="Personal">

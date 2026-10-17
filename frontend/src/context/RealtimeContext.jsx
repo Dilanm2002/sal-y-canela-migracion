@@ -59,10 +59,14 @@ export function usePollingRespaldo(fn, ms) {
   const ref = useRef(fn);
   ref.current = fn;
   const previo = useRef(conectado);
+  const yaConecto = useRef(conectado);
   useEffect(() => {
     const antes = previo.current;
     previo.current = conectado;
-    if (conectado && !antes) ref.current?.();
+    // Solo al RE-conectar tras un corte: en la primera conexión la pantalla acaba de cargar sus datos
+    // (antes recargaba igual y cada pantalla pedía todo dos veces)
+    if (conectado && !antes && yaConecto.current) ref.current?.();
+    if (conectado) yaConecto.current = true;
   }, [conectado]);
   useEffect(() => {
     if (!ms) return undefined;

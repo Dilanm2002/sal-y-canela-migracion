@@ -162,9 +162,6 @@
 .adm-module-head p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; max-width: 75ch; }
 .adm-module-head > div:first-child:empty { display: none; }
 /* Resumen del módulo: pastillas blancas con el número en canela (o una nota con ícono) */
-.adm-resumen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.adm-resumen__chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(59, 26, 8, 0.06); font-size: 0.9rem; color: var(--text-2); white-space: nowrap; }
-.adm-resumen__chip strong { font-size: 1rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
 .adm-resumen-nota { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 14px; max-width: 75ch; border-left: 3px solid var(--primary); border-radius: 0 10px 10px 0; background: rgba(255, 255, 255, 0.7); color: var(--text-2); font-size: 0.92rem; line-height: 1.5; }
 .adm-resumen-nota svg { flex-shrink: 0; margin-top: 3px; color: var(--primary); }
 .adm-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
@@ -391,3 +388,21 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 
 /* Tooltips de la barra superior: hacia abajo y alineados a la derecha (arriba quedaban fuera de la pantalla) */
 .adm-topbar [data-tip]:hover::after, .adm-topbar [data-tip]:focus-visible::after { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; transform: none; }
+
+/* Resumen de módulo («108 platos · 13 categorías · …»): mini tarjetas con ícono y color por tipo de dato */
+.adm-resumen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.adm-resumen__chip { --t: var(--primary); --t-bg: #FBEBDD; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border: 1.5px solid color-mix(in srgb, var(--t) 28%, #fff); border-radius: 14px; background: #fff; box-shadow: 0 2px 8px rgba(59, 26, 8, 0.07); white-space: nowrap; }
+.adm-resumen__ico { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--t-bg); color: var(--t); }
+.adm-resumen__txt { display: inline-flex; align-items: baseline; gap: 6px; font-size: 0.92rem; font-weight: 600; color: var(--text-2); }
+.adm-resumen__txt strong { font-size: 1.3rem; font-weight: 800; line-height: 1; color: var(--t); font-variant-numeric: tabular-nums; }
+.adm-resumen__chip.tono-info { --t: #1D5F8A; --t-bg: #E3F0F8; }
+.adm-resumen__chip.tono-ok { --t: #1E7A4C; --t-bg: #E2F3EA; }
+.adm-resumen__chip.tono-warn { --t: #9A5B00; --t-bg: #FFF1D6; }
+.adm-resumen__chip.tono-danger { --t: #B42318; --t-bg: #FDECEC; }
+.adm-resumen__chip.tono-neutral { --t: #5E554E; --t-bg: #EFEBE7; }
+@media (max-width: 640px) {
+  .adm-resumen { gap: 8px; }
+  .adm-resumen__chip { padding: 6px 12px 6px 6px; gap: 8px; }
+  .adm-resumen__ico { width: 28px; height: 28px; }
+  .adm-resumen__txt strong { font-size: 1.1rem; }
+}

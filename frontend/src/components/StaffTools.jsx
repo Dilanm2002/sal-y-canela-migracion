@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
+import { AlarmClock, CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
 import { Asistencia } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { horaEc, todayEc } from '../utils/format';
+import { fmtDateLong, horaEc, todayEc } from '../utils/format';
 import { INICIO_POR_ROL, SCOPES } from '../utils/scopes';
 import { Spinner, useConfirm } from './ui';
 
@@ -66,9 +66,21 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
   const tipo = propio?.entrada ? 'salida' : 'entrada';
 
   const marcar = async () => {
+    const entrada = tipo === 'entrada';
     const ok = await confirm({
       title: `¿Deseas registrar tu hora de ${tipo}?`,
-      message: <>Se registrará la hora actual: <strong>{horaEc()}</strong>.</>,
+      icono: entrada ? <AlarmClock size={34} strokeWidth={2.2} /> : <Salida size={32} strokeWidth={2.2} />,
+      tono: tipo,
+      message: (
+        <>
+          <span className="asis-hora" aria-label={`Se registrará la hora actual: ${horaEc()}`}>
+            <span className="asis-hora__lbl">{entrada ? 'Hora de entrada' : 'Hora de salida'}</span>
+            <span className="asis-hora__val">{horaEc()}</span>
+            <span className="asis-hora__fecha">{fmtDateLong(todayEc())}</span>
+          </span>
+          {!entrada && propio?.entrada && <span className="asis-hora__nota">Entraste a las <strong>{propio.entrada}</strong></span>}
+        </>
+      ),
       confirmText: 'Sí, registrar',
     });
     // Otra instancia pudo marcar mientras el diálogo estaba abierto
@@ -91,6 +103,15 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
 
   const Icon = completa ? CheckCircle2 : tipo === 'salida' ? Salida : Clock;
   const texto = completa ? 'Asistencia de hoy completa' : tipo === 'salida' ? 'Marcar salida' : 'Marcar entrada';
+  // Completa: etiqueta de estado con check verde (no un botón apagado que parece roto), como el estático
+  if (completa) {
+    return (
+      <span className={`${className} asis-completa`} role="status" aria-label={compacto ? texto : undefined} data-tip={compacto ? `Entrada ${propio.entrada} · salida ${propio.salida}` : undefined}>
+        <CheckCircle2 size={16} aria-hidden="true" />
+        {!compacto && <span>{texto}</span>}
+      </span>
+    );
+  }
   return (
     <button type="button" className={className} onClick={marcar} disabled={propio === undefined || completa || busy || bloqueado} aria-label={compacto ? texto : undefined} data-tip={compacto ? texto : undefined}>
       {busy ? <Spinner /> : <Icon size={16} aria-hidden="true" />}

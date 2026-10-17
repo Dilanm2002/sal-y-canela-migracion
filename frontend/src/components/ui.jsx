@@ -163,8 +163,8 @@ function ConfirmCentrado({ opts, onClose }) {
   useFocusTrap(ref, true, () => onClose(false));
   return createPortal(
     <div className="modal-backdrop confirm-c-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose(false)}>
-      <div ref={ref} className="confirm-c" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="confirm-c__icono" aria-hidden="true">{opts.icono}</div>
+      <div ref={ref} className={`confirm-c${opts.tono ? ` confirm-c--${opts.tono}` : ''}`} role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className={`confirm-c__icono${typeof opts.icono === 'string' ? '' : ' confirm-c__icono--svg'}`} aria-hidden="true">{opts.icono}</div>
         <h2 id={titleId} className="confirm-c__titulo">{opts.title}</h2>
         <div className="confirm-c__texto">{opts.message}</div>
         <div className="confirm-c__acciones">
@@ -179,7 +179,11 @@ function ConfirmCentrado({ opts, onClose }) {
   );
 }
 
-/** const ok = await confirm({ title, message, confirmText, danger, icono? }) — con `icono`, la variante centrada. */
+/**
+ * const ok = await confirm({ title, message, confirmText, danger, icono?, tono? }) — con `icono`, la variante
+ * centrada. `icono` puede ser un emoji o un ícono SVG (va en un círculo de color); `tono` = 'entrada' | 'salida'
+ * colorea ese círculo y pone el botón de confirmar en verde.
+ */
 export function ConfirmProvider({ children }) {
   const [opts, setOpts] = useState(null);
   const resolver = useRef(null);

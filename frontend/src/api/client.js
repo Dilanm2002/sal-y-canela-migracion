@@ -88,7 +88,20 @@ async function errorDe(res, token) {
  * @param {string} path  ruta relativa a /api/v1
  * @param {{method?:string, body?:any, idempotencyKey?:string, signal?:AbortSignal, form?:FormData}} opts
  */
-export async function api(path, { method = 'GET', body, idempotencyKey, signal, form } = {}) {
+/** GET en curso por (sesión, ruta): si otra parte de la pantalla pide lo mismo a la vez, espera la misma respuesta. */
+const enVuelo = new Map();
+
+export function api(path, opciones = {}) {
+  const { method = 'GET', signal } = opciones;
+  if (method !== 'GET' || signal) return pedir(path, opciones);
+  const clave = `${tokenStore.get() ?? ''}|${path}`;
+  if (enVuelo.has(clave)) return enVuelo.get(clave);
+  const p = pedir(path, opciones).finally(() => enVuelo.delete(clave));
+  enVuelo.set(clave, p);
+  return p;
+}
+
+async function pedir(path, { method = 'GET', body, idempotencyKey, signal, form } = {}) {
   const token = tokenStore.get();
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';

@@ -6,9 +6,7 @@
 /* ── Header ──────────────────────────────────────────────────────────── */
 .site-header {
   position: sticky; top: 0; z-index: var(--z-header);
-  background: rgba(253, 246, 238, 0.92);
-  -webkit-backdrop-filter: saturate(160%) blur(10px);
-  backdrop-filter: saturate(160%) blur(10px);
+  background: rgb(253, 246, 238);
   border-bottom: 1px solid var(--border);
 }
 .header-inner { height: var(--header-h); display: flex; align-items: center; gap: 20px; }

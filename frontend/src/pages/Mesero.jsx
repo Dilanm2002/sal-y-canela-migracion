@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ClipboardList, Flame, Minus, Pencil, Plus, RefreshCw, Search, Settings2, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { Check, ChevronDown, ClipboardList, Flame, Info, Minus, Pencil, Plus, RefreshCw, Search, Settings2, ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { Catalogo, Pedidos } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { DetalleLinea } from '../components/CartDrawer';
-import { EmptyState, ErrorState, Spinner, useAsync, useDebounce, usePageTitle } from '../components/ui';
+import { EmptyState, ErrorState, Modal, Spinner, useAsync, useDebounce, usePageTitle } from '../components/ui';
 import ModalCambiarMesa from '../components/staff/ModalCambiarMesa';
 import ModalOpcionesPlato from '../components/staff/ModalOpcionesPlato';
 import {
@@ -37,6 +37,7 @@ export default function Mesero() {
   const ocupadasQ = useAsync(() => Catalogo.mesasOcupadas(), []);
   const platosQ = useAsync(() => Catalogo.platos(), []);
 
+  const [infoDe, setInfoDe] = useState(null); // plato cuyos ingredientes se están viendo («i» de la carta)
   const [target, setTarget] = useState(null); // { pedId, original: items[], lineas: items[] }
   const [llevarProximos, setLlevarProximos] = useState(false);
   const [opcionesDe, setOpcionesDe] = useState(null); // { plato, idx?: número de línea que se edita }
@@ -393,9 +394,10 @@ export default function Mesero() {
                     const stock = num(p.stock);
                     const agotado = p.disponible === false || stock <= 0;
                     const bajo = !agotado && stock <= STOCK_BAJO;
+                    const ings = (p.ingredientes ?? []).filter((i) => i?.ing_nombre);
                     return (
+                      <div key={p.plat_id} className={`mesero-plato-wrap${ings.length ? ' con-info' : ''}`}>
                       <button
-                        key={p.plat_id}
                         type="button"
                         className="mesero-plato"
                         onClick={() => tocarPlato(p)}
@@ -410,6 +412,12 @@ export default function Mesero() {
                           </span>
                         )}
                       </button>
+                      {ings.length > 0 && (
+                        <button type="button" className="mesero-plato__info" onClick={() => setInfoDe(p)} aria-label={`Ver ingredientes de ${p.plat_nombre}`} data-tip="Ingredientes">
+                          <Info size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                      </div>
                     );
                   })}
                 </div>
@@ -426,6 +434,36 @@ export default function Mesero() {
         </section>
       </div>
 
+      {infoDe && (
+        <Modal
+          open
+          onClose={() => setInfoDe(null)}
+          title={infoDe.plat_nombre}
+          description={`${infoDe.cat_nombre ?? ''}${infoDe.cat_nombre ? ' · ' : ''}${dinero(infoDe.plat_precio)}`}
+          footer={
+            <>
+              <button type="button" className="btn" onClick={() => setInfoDe(null)}>Cerrar</button>
+              {!(infoDe.disponible === false || num(infoDe.stock) <= 0) && (
+                <button type="button" className="btn btn-primary" onClick={() => { const p = infoDe; setInfoDe(null); tocarPlato(p); }}>
+                  <Plus size={16} aria-hidden="true" /> Agregar
+                </button>
+              )}
+            </>
+          }
+        >
+          {infoDe.plat_descripcion && <p className="mes-info__desc">{infoDe.plat_descripcion}</p>}
+          <h3 className="mes-info__titulo">Ingredientes</h3>
+          <ul className="mes-info__ings">
+            {(infoDe.ingredientes ?? []).filter((i) => i?.ing_nombre).map((i) => <li key={i.ing_id ?? i.ing_nombre}>{i.ing_nombre}</li>)}
+          </ul>
+          {(infoDe.grupos_opciones ?? []).map((g) => (
+            <div key={g.grupo_id} className="mes-info__grupo">
+              <h3 className="mes-info__titulo">{g.grupo_nombre} <span>· elige 1</span></h3>
+              <p>{(g.opciones ?? []).map((o) => o.opcion_nombre).join(' · ')}</p>
+            </div>
+          ))}
+        </Modal>
+      )}
       {opcionesDe && (
         <ModalOpcionesPlato
           plato={opcionesDe.plato}

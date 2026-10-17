@@ -161,3 +161,6 @@
 .md-acciones__guardar:hover:not(:disabled) { box-shadow: 0 5px 18px rgba(169, 72, 26, 0.42); }
 .md-acciones__guardar:disabled { opacity: 0.6; cursor: not-allowed; }
 .md-acciones > button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* Rendimiento: las tarjetas fuera de pantalla no se pintan hasta acercarse (catálogo de 100+ platos) */
+.adm-card { content-visibility: auto; contain-intrinsic-size: auto 380px; }

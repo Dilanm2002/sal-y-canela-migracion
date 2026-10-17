@@ -485,3 +485,21 @@
 .ped-dia button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-muted); cursor: pointer; }
 .ped-dia button:hover:not(:disabled) { background: var(--cream-dk); color: var(--brown-dark); }
 .ped-dia button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Confirmación centrada con ícono SVG en círculo (asistencia): sin emojis, colores de la marca */
+.confirm-c__icono--svg { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; background: #FDF0E4; color: var(--primary); box-shadow: 0 0 0 8px #FEF7F0; font-size: 0; }
+.confirm-c--entrada .confirm-c__icono--svg { background: #FFF1D6; color: #9A5B00; box-shadow: 0 0 0 8px #FFF8EA; }
+.confirm-c--salida .confirm-c__icono--svg { background: #F1E6DD; color: var(--brown-dark); box-shadow: 0 0 0 8px #F8F2EC; }
+.confirm-c--entrada .confirm-c__ok, .confirm-c--salida .confirm-c__ok { background: #1E7A4C; }
+.confirm-c--entrada .confirm-c__ok:hover, .confirm-c--salida .confirm-c__ok:hover { filter: none; background: #17633D; }
+.confirm-c__cancelar:focus-visible, .confirm-c__ok:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.asis-hora { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px auto 0; padding: 14px 18px; max-width: 280px; border: 1.5px solid #EEDCC6; border-radius: 14px; background: #FFFAF4; }
+.asis-hora__lbl { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.asis-hora__val { font-size: 2rem; font-weight: 800; line-height: 1.15; color: var(--primary); font-variant-numeric: tabular-nums; }
+.asis-hora__fecha { font-size: 0.86rem; color: var(--text-muted); }
+.asis-hora__nota { display: block; margin-top: 10px; font-size: 0.9rem; }
+@media (prefers-reduced-motion: reduce) { .confirm-c { animation: none; } }
+
+/* Asistencia de hoy completa: etiqueta de estado (no botón), check verde */
+.asis-completa { display: inline-flex; align-items: center; gap: 6px; cursor: default; opacity: 1 !important; pointer-events: auto; }
+.asis-completa svg { color: #2FB36D; flex-shrink: 0; }

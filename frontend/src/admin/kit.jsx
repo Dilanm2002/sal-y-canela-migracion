@@ -1,5 +1,23 @@
 import { Link } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { AlertTriangle, CalendarRange, DollarSign, EyeOff, Hash, Info, LayoutGrid, PackageX, Receipt, UserCheck, Users, UtensilsCrossed } from 'lucide-react';
+
+/** Ícono y tono de cada dato del resumen según su etiqueta (agotados en rojo, ocultos en gris…). */
+const TONOS_RESUMEN = [
+  [/agotad/i, PackageX, 'danger'],
+  [/stock bajo/i, AlertTriangle, 'warn'],
+  [/ocult/i, EyeOff, 'neutral'],
+  [/categor/i, LayoutGrid, 'info'],
+  [/plato|producto/i, UtensilsCrossed, 'brand'],
+  [/activo/i, UserCheck, 'ok'],
+  [/emplead|cliente|usuario/i, Users, 'brand'],
+  [/pedido|cobrad|nota|factura/i, Receipt, 'brand'],
+  [/\d{2}\/\d{2}|semana|mes|hoy|período|periodo/i, CalendarRange, 'info'],
+];
+const tonoResumen = (valor, etiqueta) => {
+  const t = TONOS_RESUMEN.find(([re]) => re.test(etiqueta || valor));
+  if (t) return { Icono: t[1], tono: t[2] };
+  return String(valor).startsWith('$') ? { Icono: DollarSign, tono: 'ok' } : { Icono: Hash, tono: 'brand' };
+};
 
 /**
  * Piezas compartidas por todos los módulos del panel (una sola implementación).
@@ -56,9 +74,15 @@ export function ResumenModulo({ texto, vivo = false }) {
       <ul className="adm-resumen" aria-live={vivo ? 'polite' : undefined}>
         {partes.map((t, i) => {
           const m = /^([$\d][\d.,/$]*(?:\s+al\s+[\d/]+)?)\s*(.*)$/.exec(t);
+          const { Icono, tono } = tonoResumen(m ? m[1] : t, m ? m[2] : t);
+          // Un 0 en agotados/ocultos/stock bajo no es alarma: se muestra en gris
+          const cero = m && /^\$?0(?:[.,]0+)?$/.test(m[1]) && tono !== 'brand' && tono !== 'info';
           return (
-            <li key={i} className="adm-resumen__chip">
-              {m ? <><strong>{m[1]}</strong>{m[2] && <span> {m[2]}</span>}</> : <span>{t}</span>}
+            <li key={i} className={`adm-resumen__chip tono-${cero ? 'neutral' : tono}`}>
+              <span className="adm-resumen__ico" aria-hidden="true"><Icono size={16} /></span>
+              <span className="adm-resumen__txt">
+                {m ? <><strong>{m[1]}</strong>{m[2] && <span> {m[2]}</span>}</> : t}
+              </span>
             </li>
           );
         })}
