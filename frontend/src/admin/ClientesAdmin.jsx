@@ -9,7 +9,7 @@ import { Clientes } from '../api/client';
 import { EmptyState, ErrorState, Segmented, Switch, useAsync, useConfirm } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { fmtMoney, initials, num } from '../utils/format';
+import { coloresPorPersona, fmtMoney, initials, num } from '../utils/format';
 import { SCOPES } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import { Kpi, SkeletonBloque, Tabla, fmtFechaTs, nombreCompleto, normalizar } from './personas/comunes';
@@ -39,6 +39,8 @@ export default function ClientesAdmin() {
   const [ocupado, setOcupado] = useState(null);
 
   const todos = useMemo(() => data ?? [], [data]);
+  // Un color de avatar distinto por cliente (por orden de id, estable aunque se filtre la tabla)
+  const colorDe = useMemo(() => coloresPorPersona(todos.map((c) => c.usu_id)), [todos]);
   const lista = useMemo(() => {
     const t = normalizar(q.trim());
     return todos
@@ -135,7 +137,7 @@ export default function ClientesAdmin() {
                 <tr key={c.usu_id} className={activo ? '' : 'pa-inactivo'}>
                   <td>
                     <div className="pa-persona">
-                      <span className={`avatar rol-usuario${activo ? '' : ' off'}`} aria-hidden="true">{initials(nombre)}</span>
+                      <span className={`avatar rol-usuario${activo ? '' : ' off'}`} style={activo ? { background: colorDe(c.usu_id), color: '#fff' } : undefined} aria-hidden="true">{initials(nombre)}</span>
                       <strong>{nombre}</strong>
                     </div>
                   </td>

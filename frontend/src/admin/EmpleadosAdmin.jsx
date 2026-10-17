@@ -9,7 +9,7 @@ import { Empleados } from '../api/client';
 import { EmptyState, ErrorState, Segmented, Switch, useAsync, useConfirm } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { dinero, fmtDate, initials } from '../utils/format';
+import { coloresPorPersona, dinero, fmtDate, initials } from '../utils/format';
 import { SCOPES } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import { Kpi, SkeletonBloque, Tabla, nombreCompleto, normalizar } from './personas/comunes';
@@ -36,6 +36,8 @@ export default function EmpleadosAdmin() {
   const [ocupado, setOcupado] = useState(null);
 
   const todos = useMemo(() => data ?? [], [data]);
+  // Un color de avatar distinto por empleado (el rol ya se ve en las pastillas de «Roles»)
+  const colorDe = useMemo(() => coloresPorPersona(todos.map((e) => e.usu_id)), [todos]);
   const lista = useMemo(() => {
     const t = normalizar(q.trim());
     return todos
@@ -166,7 +168,7 @@ export default function EmpleadosAdmin() {
                 <tr key={e.emp_id} className={activo ? '' : 'pa-inactivo'}>
                   <td>
                     <div className="pa-persona">
-                      <span className={`avatar rol-${e.roles?.[0] ?? 'usuario'}${activo ? '' : ' off'}`} aria-hidden="true">{initials(nombre)}</span>
+                      <span className={`avatar rol-${e.roles?.[0] ?? 'usuario'}${activo ? '' : ' off'}`} style={activo ? { background: colorDe(e.usu_id), color: '#fff' } : undefined} aria-hidden="true">{initials(nombre)}</span>
                       <span>
                         <strong>{nombre}</strong> {esSelf && <span className="badge badge-info">Tú</span>}
                         {e.emp_observaciones && <span className="pa-persona-sub">{e.emp_observaciones}</span>}

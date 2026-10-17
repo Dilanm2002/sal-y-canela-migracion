@@ -94,6 +94,18 @@ export const rangoMes = (s = todayEc()) => {
 export const initials = (name = '') =>
   String(name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
 
+/** Colores de avatar (todos con contraste AA sobre texto blanco). */
+export const COLORES_AVATAR = ['#A9481A', '#1D5F8A', '#1E7A4C', '#7B3FA0', '#B42318', '#8A5F06', '#0F6E6E', '#A0306A', '#4B5BA8', '#6B4E16', '#2E6B2E', '#8C3B5E'];
+/**
+ * Un color distinto por persona: se reparten en orden de id (siempre el mismo orden), así no se
+ * repiten mientras haya menos personas que colores. Devuelve (id) => color.
+ */
+export const coloresPorPersona = (ids = []) => {
+  const orden = [...new Set(ids)].sort();
+  const mapa = new Map(orden.map((id, i) => [id, COLORES_AVATAR[i % COLORES_AVATAR.length]]));
+  return (id) => mapa.get(id) ?? COLORES_AVATAR[0];
+};
+
 export const pluralize = (n, one, many) => `${fmtNumber(n)} ${n === 1 ? one : many}`;
 
 /** "septiembre de 2026" → "Septiembre de 2026" */

@@ -356,3 +356,17 @@
 .mesero-plato__info[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 @keyframes ingPop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mesero-ing-pop { animation: none; } }
+
+/* Tarjeta de mesa en celular: los botones no se salen (antes «Despachado» desbordaba a la derecha) */
+.mes-card { min-width: 0; }
+.mes-card__acciones { flex-wrap: wrap; }
+.mes-card__desp { max-width: 100%; }
+@media (max-width: 640px) {
+  .mes-card__acciones { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
+  .mes-card__desp { justify-content: center; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 640px) {
+  .mes-card { padding: 12px 10px; }
+  .mes-card__desp { gap: 3px; font-size: 0.8rem; }
+  .mes-card__desp svg { flex-shrink: 0; }
+}

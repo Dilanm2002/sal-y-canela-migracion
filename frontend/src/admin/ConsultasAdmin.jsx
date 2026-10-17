@@ -12,7 +12,6 @@ import { useToast } from '../context/ToastContext';
 import { Field } from '../components/ui';
 import { num, todayEc } from '../utils/format';
 import { useAngosto } from './analisis/comun';
-import { ResumenModulo } from './kit';
 import './analisis/analisis.css';
 
 const ORDENES = [
@@ -196,18 +195,9 @@ export default function ConsultasAdmin() {
     );
   };
 
-  const resumen = cargando
-    ? 'Cargando…'
-    : `${consultado.desde.split('-').reverse().join('/')} al ${consultado.hasta.split('-').reverse().join('/')} · ${plural(totales.cantidad, 'unidad', 'unidades')} · ${d2(totales.valor)}`;
-
   return (
     <>
-      <div className="adm-module-head">
-        <div>
-          <ResumenModulo texto={resumen} vivo />
-        </div>
-      </div>
-
+      {/* Sin resumen arriba: el rango está en los filtros y las unidades/total en «Total vendido» */}
       <form
         className="consultas-toolbar"
         onSubmit={(e) => { e.preventDefault(); buscar(desde, hasta); }}
