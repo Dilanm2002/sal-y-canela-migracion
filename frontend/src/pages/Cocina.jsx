@@ -45,13 +45,17 @@ export default function Cocina() {
   const n = comandas.length;
   return (
     <div className="container staff-page cocina">
-      <div className="staff-head">
-        <div>
-          <h1>Cocina</h1>
-          <p>
-            <span className="badge badge-primary" aria-live="polite">{n} {n === 1 ? 'pendiente' : 'pendientes'}</span>{' '}
-            Comandas de hoy, las prioritarias primero.
-          </p>
+      {/* Encabezado como el estático: «Pedidos en Cocina» + tarjeta con el número de pedidos pendientes */}
+      <div className="staff-head cocina-head">
+        <h1 className="cocina-titulo">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M4 21h16" /><path d="M6 21V10a6 6 0 0112 0v11" /><path d="M6 13h12" />
+          </svg>
+          Pedidos en Cocina
+        </h1>
+        <div className="cocina-stat" aria-live="polite">
+          <span className="cocina-stat__val">{n}</span>
+          <span className="cocina-stat__lbl">{n === 1 ? 'Pedido pendiente' : 'Pedidos pendientes'}</span>
         </div>
         <div className="staff-head-actions">
           <span className={`live-dot ${conectado ? 'on' : ''}`}>{conectado ? 'En vivo' : 'Actualizando cada 10 s'}</span>

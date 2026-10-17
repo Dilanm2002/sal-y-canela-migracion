@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
+import { Check, ShoppingBag } from 'lucide-react';
 import { dinero, num } from '../../utils/format';
 import { CATEGORIA_ALMUERZOS, DESCUENTO_SOPA_ALMUERZO, calcularPrecioConExclusiones, esSopa } from '../../utils/reglas-pedido';
-import { Modal, Switch } from '../ui';
+import { Modal } from '../ui';
 
 /**
  * Elegir exclusiones («sin …») y opciones de un plato antes de agregarlo o al editar una línea
@@ -54,38 +55,71 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
         </>
       }
     >
-      {grupos.map((g) => (
-        <fieldset key={g.grupo_id} className="opc-grupo">
-          <legend>{g.grupo_nombre}</legend>
-          {(g.opciones ?? []).map((o) => (
-            <label key={o.opcion_id} className="opc-item">
-              <input
-                type="radio"
-                name={`${uid}-${g.grupo_id}`}
-                checked={elegidas[g.grupo_id] === o.opcion_id}
-                onChange={() => setElegidas((s) => ({ ...s, [g.grupo_id]: o.opcion_id }))}
-              />
-              <span>{o.opcion_nombre}</span>
-            </label>
-          ))}
-        </fieldset>
-      ))}
-      {ingredientes.length > 0 && (
-        <fieldset className="opc-grupo">
-          <legend>Ingredientes</legend>
-          <p className="hint" style={{ margin: '0 0 6px' }}>Desmarca lo que el cliente no quiere.</p>
-          {ingredientes.map((i) => (
-            <label key={i.ing_id} className="opc-item">
-              <input type="checkbox" checked={!excluidos.has(i.ing_id)} onChange={() => toggle(i.ing_id)} />
-              <span>
-                {i.ing_nombre}
-                {esAlmuerzo && esSopa(i.ing_nombre) && <span className="muted small"> (sin sopa: −{dinero(DESCUENTO_SOPA_ALMUERZO)}, Individual)</span>}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {mostrarParaLlevar && <Switch checked={paraLlevar} onChange={setParaLlevar} label="Para llevar" />}
+      <div className="opc">
+        {grupos.map((g) => (
+          <fieldset key={g.grupo_id} className="opc-sec">
+            <legend className="opc-sec__titulo">{g.grupo_nombre}</legend>
+            {/* Opciones excluyentes como pastillas: se ve de un vistazo cuál está elegida */}
+            <div className="opc-pills">
+              {(g.opciones ?? []).map((o) => (
+                <label key={o.opcion_id} className="opc-pill">
+                  <input
+                    type="radio"
+                    className="sr-only"
+                    name={`${uid}-${g.grupo_id}`}
+                    checked={elegidas[g.grupo_id] === o.opcion_id}
+                    onChange={() => setElegidas((x) => ({ ...x, [g.grupo_id]: o.opcion_id }))}
+                  />
+                  <span>{o.opcion_nombre}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+
+        {ingredientes.length > 0 && (
+          <fieldset className="opc-sec">
+            <legend className="opc-sec__titulo">
+              Ingredientes
+              {exclusiones.length > 0 && <span className="opc-sec__cuenta">{exclusiones.length} sin incluir</span>}
+            </legend>
+            <p className="opc-sec__ayuda">Toca lo que el cliente <strong>no</strong> quiere.</p>
+            <div className="opc-ings">
+              {ingredientes.map((i) => {
+                const incluido = !excluidos.has(i.ing_id);
+                const sopa = esAlmuerzo && esSopa(i.ing_nombre);
+                return (
+                  <label key={i.ing_id} className={`opc-ing${incluido ? '' : ' fuera'}`}>
+                    <input type="checkbox" className="sr-only" checked={incluido} onChange={() => toggle(i.ing_id)} />
+                    <span className="opc-ing__check" aria-hidden="true">{incluido && <Check size={14} strokeWidth={3} />}</span>
+                    <span className="opc-ing__nombre">{i.ing_nombre}</span>
+                    {!incluido && <span className="opc-ing__sin">Sin</span>}
+                    {sopa && <span className="opc-ing__nota">Sin sopa −{dinero(DESCUENTO_SOPA_ALMUERZO)} · Individual</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
+        {mostrarParaLlevar && (
+          <label className={`opc-llevar${paraLlevar ? ' on' : ''}`}>
+            <input type="checkbox" role="switch" className="sr-only" checked={paraLlevar} onChange={(e) => setParaLlevar(e.target.checked)} />
+            <span className="opc-llevar__icono" aria-hidden="true"><ShoppingBag size={20} /></span>
+            <span className="opc-llevar__txt">
+              <strong>Para llevar</strong>
+              <span>{paraLlevar ? 'Se empaca para llevar' : 'Se sirve en la mesa'}</span>
+            </span>
+            <span className="opc-llevar__switch" aria-hidden="true" />
+          </label>
+        )}
+
+        {exclusiones.length > 0 && (
+          <p className="opc-resumen" aria-live="polite">
+            <strong>Sin:</strong> {exclusiones.map((e) => e.nombre).join(', ')}
+          </p>
+        )}
+      </div>
     </Modal>
   );
 }

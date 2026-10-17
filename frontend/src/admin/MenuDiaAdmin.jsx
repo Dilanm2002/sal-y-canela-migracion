@@ -65,7 +65,6 @@ export default function MenuDiaAdmin() {
     }
     return [...m.entries()];
   }, [filas]);
-  const existente = filas.find((f) => fechaDe(f) === fecha);
 
   const limpiarEditor = () => { setCampos(vacio); setEditandoFecha(null); setErr({}); setFecha(hoy); };
 
@@ -155,12 +154,6 @@ export default function MenuDiaAdmin() {
                   onChange={(e) => { setFecha(e.target.value); if (editandoFecha && e.target.value !== editandoFecha) setEditandoFecha(null); }} />
               )}
             </Field>
-            {existente && editandoFecha !== fecha && (
-              <Alert tone="warning" title="Ese día ya tiene menú">
-                Al guardar se reemplaza.{' '}
-                <button type="button" className="btn btn-sm" onClick={() => cargarEnEditor(existente)}>Cargar el actual</button>
-              </Alert>
-            )}
             {CAMPOS_MENU.map((c, i) => (
               <div key={c.key} className="sc-md-campo">
                 <c.icon size={20} aria-hidden="true" />

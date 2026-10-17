@@ -154,7 +154,14 @@ export default function Mesero() {
       recargar();
       platosQ.reload();
     } catch (e) {
-      toast(e.message, 'error');
+      if (e.status === 404) {
+        // El pedido ya no existe (lo cobraron o anularon desde otra pantalla): se sale de la edición y se refresca
+        toast('Ese pedido ya no está activo: lo cobraron o lo anularon. Se actualizó la lista.', 'error');
+        cancelar();
+        recargar();
+      } else {
+        toast(e.message, 'error');
+      }
     } finally {
       setGuardando(false);
     }

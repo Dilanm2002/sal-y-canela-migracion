@@ -155,6 +155,10 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
     expect((await http(app).get('/attendance/today').set(bearer(emp.token))).status).toBe(401);
     const login2 = await http(app).post('/auth/login').send({ usuario: emp.usuario, password: emp.password });
     expect(login2.status).not.toBe(200);
+    expect(r.body).toMatchObject({ emp_activo: false, usu_activo: false });
+    // Volver a habilitar deja activas la ficha y la cuenta (la tabla lo muestra «Activo»)
+    const on = await http(app).patch(`/employees/${emp.empId}`).set(bearer(admin)).send({ activo: true });
+    expect({ s: on.status, b: on.body }).toMatchObject({ s: 200, b: { emp_activo: true, usu_activo: true } });
 
     expect((await http(app).delete(`/employees/${emp.empId}`).set(bearer(admin))).status).toBe(204);
     // Idempotente: la ficha ya no existe → 204 de nuevo (03 §8.1)

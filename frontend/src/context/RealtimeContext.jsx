@@ -48,8 +48,9 @@ export function useCanal(canal, handler) {
 }
 
 /**
- * Recarga periódica de RESPALDO: corre cada `ms` solo mientras el socket NO está conectado
- * (Caja/Pedidos 15 s, Cocina 10 s). Con el socket conectado, recargar con useCanal.
+ * Recarga periódica de RESPALDO: cada `ms` mientras el socket NO está conectado (Caja/Pedidos 15 s,
+ * Cocina 10 s) y cada 30 s aunque esté conectado; también al volver a la pestaña. Los cambios en vivo
+ * siguen llegando con useCanal; esto solo garantiza que ninguna pantalla se quede con datos viejos.
  * Al RECONECTAR (no conectado → conectado) recarga una vez: los eventos emitidos durante el
  * corte no se reenvían, así que sin esto un pedido nuevo podía quedar oculto hasta el siguiente evento.
  */
@@ -64,8 +65,22 @@ export function usePollingRespaldo(fn, ms) {
     if (conectado && !antes) ref.current?.();
   }, [conectado]);
   useEffect(() => {
-    if (conectado || !ms) return undefined;
-    const t = setInterval(() => { if (document.visibilityState !== 'hidden') ref.current?.(); }, ms);
+    if (!ms) return undefined;
+    // Sin socket: cada `ms`. Con socket: igual se reconcilia cada RECONCILIAR_MS, porque un cambio que
+    // no emitió evento (o un evento perdido) dejaba pantallas desiguales: Mesero con un pedido que
+    // Cocina ya no tenía. Así todas convergen a lo que hay en la base.
+    const cada = conectado ? Math.max(ms, RECONCILIAR_MS) : ms;
+    const t = setInterval(() => { if (document.visibilityState !== 'hidden') ref.current?.(); }, cada);
     return () => clearInterval(t);
   }, [conectado, ms]);
+  // Al volver a la pestaña o a la app (celular en reposo), recarga: pudo perderse algo mientras no se veía
+  useEffect(() => {
+    if (!ms) return undefined;
+    const alVolver = () => { if (document.visibilityState === 'visible') ref.current?.(); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, [ms]);
 }
+
+/** Con el socket conectado, cada cuánto se reconcilia igual con la API (ms). */
+const RECONCILIAR_MS = 30000;

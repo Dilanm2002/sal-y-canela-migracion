@@ -183,6 +183,9 @@ export class EmpleadosService {
       if (dto.cargo !== undefined) setsEmp.push(`emp_cargo = ${pe.add(dto.cargo)}`);
       if (dto.observaciones !== undefined) setsEmp.push(`emp_observaciones = ${pe.add(dto.observaciones)}`);
       if (dto.pagoDia !== undefined) setsEmp.push(`emp_pago_dia = ${pe.add(dto.pagoDia)}`);
+      // Habilitar/inhabilitar cambia la ficha y la cuenta: la lista considera activo solo si ambas lo están
+      // (empleados inactivados en el estático tienen emp_activo = false y no volvían a mostrarse activos)
+      if (dto.activo !== undefined) setsEmp.push(`emp_activo = ${pe.add(dto.activo)}`);
       if (setsEmp.length) await tx.exec(`UPDATE empleados SET ${setsEmp.join(', ')} WHERE emp_id = ${pe.add(empId)}`, pe.values);
 
       const pu = new Params();
