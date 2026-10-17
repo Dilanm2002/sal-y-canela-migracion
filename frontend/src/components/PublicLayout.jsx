@@ -106,7 +106,7 @@ function UserMenu() {
           <hr aria-hidden="true" />
           <ul className="dropdown-list">
             {accesos.map((a) => (
-              // En escritorio estos accesos ya están en el header (.staff-links): aquí solo se ven cuando el header los oculta
+              // Pantallas del personal (Caja, Mesero, Cocina, panel): en el menú de la cuenta, no en la barra
               <li key={a.to} className="dropdown-staff"><Link to={a.to}><a.icon size={18} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</Link></li>
             ))}
             <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> Mi cuenta y mis pedidos</Link></li>
@@ -180,15 +180,6 @@ export function Header() {
         {/* El buscador de la carta es para clientes (y visitantes); el personal usa el de cada pantalla */}
         {!isStaff && <HeaderSearch />}
         <div className="header-actions">
-          {accesos.length > 0 && (
-            <nav className="staff-links" aria-label="Personal">
-              {accesos.map((a) => (
-                <NavLink key={a.to} to={a.to} end={a.to === '/admin'} className={({ isActive }) => `staff-link ${isActive ? 'active' : ''}`}>
-                  <a.icon size={16} aria-hidden="true" /> {a.label}
-                </NavLink>
-              ))}
-            </nav>
-          )}
           <button type="button" className="cart-btn" onClick={abrir} aria-label={`Mi Orden (${count} ${count === 1 ? 'producto' : 'productos'})`} aria-haspopup="dialog">
             <ShoppingBag size={18} aria-hidden="true" />
             <span className="hide-xs">Mi Orden</span>

@@ -5,7 +5,7 @@ import { Asistencia } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { fmtDateLong, horaEc, todayEc } from '../utils/format';
-import { INICIO_POR_ROL, SCOPES } from '../utils/scopes';
+import { INICIO_POR_ROL, SCOPES, STAFF_PANTALLAS } from '../utils/scopes';
 import { Spinner, useConfirm } from './ui';
 
 /**
@@ -125,12 +125,19 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
  * Llama a switch-role y lleva a la pantalla de inicio del rol nuevo.
  */
 export function CambiarRolButtons({ className = 'btn btn-sm', onDone }) {
-  const { user, switchRole } = useAuth();
+  const { user, switchRole, hasScope } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(null);
-  const otros = (user?.roles ?? []).filter((r) => r !== user?.rolActivo);
-  if (!user || (user.roles?.length ?? 0) < 2) return null;
+  // Solo los roles cuya pantalla NO se puede abrir con el rol actual: si ya ves Caja y Mesero,
+  // «Cambiar a Mesero» sobra (se entra desde el menú)
+  const alcanzable = (rol) => {
+    if (rol === 'administrador') return hasScope(SCOPES.ADMIN);
+    const p = STAFF_PANTALLAS[{ cajero: 'caja', mesero: 'mesero', cocinero: 'cocina' }[rol]];
+    return p ? p.puede({ hasScope, user }) : true;
+  };
+  const otros = (user?.roles ?? []).filter((r) => r !== user?.rolActivo && r !== 'usuario' && !alcanzable(r));
+  if (!user || !otros.length) return null;
 
   const cambiar = async (rol) => {
     setBusy(rol);

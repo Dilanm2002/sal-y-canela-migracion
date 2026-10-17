@@ -170,3 +170,6 @@ button.a-card-link { background: none; border: 0; padding: 0; margin: 0; cursor:
 /* Historial del personal sin precios: cantidad y plato */
 .ped-items li:not(:has(.sub)) { grid-template-columns: auto 1fr; }
 .ped-card__quien { margin: 0 0 2px; font-weight: 700; color: var(--brown-dark); }
+
+/* Separación entre la tarjeta del perfil y los pedidos (en clientes la daban las estadísticas) */
+.cuenta-perfil { margin-bottom: 28px; }

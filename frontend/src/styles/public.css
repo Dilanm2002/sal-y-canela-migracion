@@ -366,7 +366,7 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .staff-link.active { border-color: var(--cinnamon-lt); color: #fff; background: rgba(224, 123, 58, 0.22); }
 @media (max-width: 1024px) { .staff-links { display: none; } }
 /* Menú de la cuenta: sin repetir los accesos del header en escritorio, nombre legible y una sola línea divisoria */
-@media (min-width: 1025px) { .dropdown-menu .dropdown-staff { display: none; } }
+/* Caja/Mesero/Cocina/Panel viven en el menú de la cuenta (la barra queda libre) */
 .site-header .dropdown-menu { color: var(--text); }
 .dropdown-head strong { color: var(--brown-dark); font-size: 1rem; }
 .dropdown-menu hr + hr { display: none; }
@@ -611,3 +611,7 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .mobile-nav .btn { --btn-bg: rgba(255, 255, 255, 0.06); --btn-border: rgba(255, 255, 255, 0.18); --btn-ink: #F4E8D6; }
 .mobile-nav .btn:hover { --btn-bg: rgba(255, 255, 255, 0.12); }
 .mobile-nav :focus-visible { outline-color: #F5C46B; }
+
+/* Menú de la cuenta con los accesos del personal: ancho para que cada opción quepa en una línea */
+.dropdown-menu { min-width: 270px; }
+.dropdown-menu .dropdown-list a { white-space: nowrap; }
