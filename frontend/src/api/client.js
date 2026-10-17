@@ -93,16 +93,18 @@ async function errorDe(res, token) {
  * { enCurso: número, desde: ms en que empezó la tanda actual }.
  */
 export const actividad = (() => {
-  let estado = { enCurso: 0, desde: 0 };
+  // escrituras: POST/PUT/PATCH/DELETE en curso (guardar, cobrar…), para decir «Guardando…» y no «Cargando…»
+  let estado = { enCurso: 0, escrituras: 0, desde: 0 };
   const subs = new Set();
-  const set = (n) => {
-    estado = { enCurso: n, desde: n > 0 && estado.enCurso === 0 ? Date.now() : estado.desde };
+  const set = (dn, dw) => {
+    const n = Math.max(0, estado.enCurso + dn);
+    estado = { enCurso: n, escrituras: Math.max(0, estado.escrituras + dw), desde: n > 0 && estado.enCurso === 0 ? Date.now() : estado.desde };
     subs.forEach((f) => f());
   };
   return {
     get: () => estado,
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
-    seguir: (p) => { set(estado.enCurso + 1); return p.finally(() => set(Math.max(0, estado.enCurso - 1))); },
+    seguir: (p, escritura = false) => { set(1, escritura ? 1 : 0); return p.finally(() => set(-1, escritura ? -1 : 0)); },
   };
 })();
 
@@ -111,7 +113,7 @@ const enVuelo = new Map();
 
 export function api(path, opciones = {}) {
   const { method = 'GET', signal } = opciones;
-  if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones));
+  if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones), method !== 'GET');
   const clave = `${tokenStore.get() ?? ''}|${path}`;
   if (enVuelo.has(clave)) return enVuelo.get(clave);
   const p = actividad.seguir(pedir(path, opciones)).finally(() => enVuelo.delete(clave));
@@ -293,6 +295,8 @@ export const Gastos = {
 /** Empleados y clientes. */
 export const Empleados = {
   list: () => api('/employees'),
+  /** Ids del personal (pedidos:leer), para el color de cada persona */
+  personal: () => api('/employees/personal'),
   /** Meseros activos: { usu_id, usu_nombre, usu_apellido }[] (pedidos:leer) */
   meseros: () => api('/employees/meseros'),
   /** { usuario, password, nombre, apellido?, email?, telefono?, roles: string[], cargo?, fechaIngreso?, observaciones?, pagoDia? } → { empId, usuId } */

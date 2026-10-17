@@ -5,11 +5,11 @@
  * hoy se pueden eliminar (los anteriores quedan «Registrado»); se puede crear una categoría en línea.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Lock, Plus, ReceiptText, X } from 'lucide-react';
+import { Banknote, ChevronLeft, ChevronRight, CreditCard, Landmark, Lock, Plus, ReceiptText, X } from 'lucide-react';
 import { Gastos } from '../api/client';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
-import { Alert, EmptyState, ErrorState, Spinner, useConfirm } from '../components/ui';
+import { Alert, EmptyState, ErrorState, Field, Spinner, useConfirm } from '../components/ui';
 import { addDays, fmtDate, num, todayEc } from '../utils/format';
 import { GASTO_MAX, LIMITES, limpiar, mascaraNumero, numero, texto } from '../utils/validation';
 import { soloFecha } from './analisis/comun';
@@ -19,9 +19,9 @@ const NUEVA = '__nueva__';
 const d2 = (v) => `$${num(v).toFixed(2)}`;
 /** Métodos del estático (select del formulario de gastos). */
 const METODOS = [
-  { value: 'efectivo', label: '💵 Efectivo (caja)' },
-  { value: 'transferencia', label: '🔄 Transferencia' },
-  { value: 'externo', label: '💳 Externo' },
+  { value: 'efectivo', label: 'Efectivo', desc: 'Sale de la caja del día', icono: Banknote },
+  { value: 'transferencia', label: 'Transferencia', desc: 'Desde la cuenta del negocio', icono: Landmark },
+  { value: 'externo', label: 'Externo', desc: 'No resta de la ganancia', icono: CreditCard },
 ];
 const FORM0 = { descripcion: '', monto: '', categoria: '', metodo: 'efectivo' };
 
@@ -137,44 +137,65 @@ export default function GastosAdmin() {
 
   return (
     <>
-      {/* Barra de registro: descripción · categoría · $ monto · método · + Registrar */}
-      <form className="gasto-barra" onSubmit={registrar} noValidate aria-label="Registrar gasto de hoy">
-        <input
-          className="gasto-barra__desc"
-          aria-label="Descripción del gasto"
-          aria-invalid={!!err.descripcion}
-          maxLength={LIMITES.descripcionGasto}
-          placeholder="Descripción del gasto (ej: Ingredientes, gas, mantenimiento...)"
-          value={form.descripcion}
-          onChange={(e) => set('descripcion', e.target.value)}
-        />
-        <select className="gasto-barra__cat" aria-label="Categoría" value={form.categoria} onChange={(e) => set('categoria', e.target.value)}>
-          <option value="">Sin categoría</option>
-          {categorias.map((c) => <option key={c.catgast_id} value={c.catgast_id}>{c.catgast_nombre}</option>)}
-          <option value={NUEVA}>+ Nueva categoría…</option>
-        </select>
-        <label className="gasto-barra__monto">
-          <span aria-hidden="true">$</span>
-          <input
-            aria-label="Monto en dólares"
-            aria-invalid={!!err.monto}
-            inputMode="decimal"
-            placeholder="0.00"
-            value={form.monto}
-            onChange={(e) => set('monto', mascaraNumero(e.target.value, { enteros: 3 }))}
-          />
-        </label>
-        <select className="gasto-barra__met" aria-label="Método de pago" value={form.metodo} onChange={(e) => set('metodo', e.target.value)}>
-          {METODOS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select>
-        <button type="submit" className="gasto-barra__btn" disabled={guardando}>
-          {guardando ? <Spinner /> : '+'} Registrar
-        </button>
+      {/* Registro de gasto: qué fue, cuánto, de qué tipo y con qué se pagó */}
+      <form className="gasto-form2" onSubmit={registrar} noValidate aria-labelledby="gasto-form-titulo">
+        <header className="gasto-form2__head">
+          <span className="gasto-form2__ico" aria-hidden="true"><ReceiptText size={18} /></span>
+          <div>
+            <h2 id="gasto-form-titulo">Registrar gasto de hoy</h2>
+            <p>Queda con la fecha y hora actuales</p>
+          </div>
+        </header>
+        <div className="gasto-form2__body">
+          <div className="gasto-form2__fila">
+            <Field label="Descripción" required error={err.descripcion} className="gasto-form2__desc">
+              {(p) => (
+                <input {...p} className="input" maxLength={LIMITES.descripcionGasto} autoComplete="off"
+                  placeholder="Ej: Gas, ingredientes, mantenimiento…" value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
+              )}
+            </Field>
+            <Field label="Monto" required error={err.monto} className="gasto-form2__monto">
+              {(p) => (
+                <div className="gasto-form2__dinero">
+                  <span aria-hidden="true">$</span>
+                  <input {...p} className="input" inputMode="decimal" placeholder="0.00" value={form.monto} onChange={(e) => set('monto', mascaraNumero(e.target.value, { enteros: 3 }))} />
+                </div>
+              )}
+            </Field>
+            <Field label="Categoría" error={err.categoria} className="gasto-form2__cat">
+              {(p) => (
+                <select {...p} className="select" value={form.categoria} onChange={(e) => set('categoria', e.target.value)}>
+                  <option value="">Sin categoría</option>
+                  {categorias.map((c) => <option key={c.catgast_id} value={c.catgast_id}>{c.catgast_nombre}</option>)}
+                  <option value={NUEVA}>+ Nueva categoría…</option>
+                </select>
+              )}
+            </Field>
+          </div>
+
+          <fieldset className="gasto-form2__metodos">
+            <legend>Método de pago</legend>
+            <div className="gasto-form2__met-grid">
+              {METODOS.map(({ value, label, desc, icono: Icono }) => (
+                <label key={value} className={`gasto-met gasto-met--${value}${form.metodo === value ? ' on' : ''}`}>
+                  <input type="radio" name="gasto-metodo" className="sr-only" value={value} checked={form.metodo === value} onChange={() => set('metodo', value)} />
+                  <span className="gasto-met__ico" aria-hidden="true"><Icono size={18} /></span>
+                  <span className="gasto-met__txt"><strong>{label}</strong><span>{desc}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="gasto-form2__pie">
+            <span className="gasto-form2__resumen" aria-live="polite">
+              {Number(form.monto) > 0 ? <>Se registrará <strong>{d2(form.monto)}</strong> en {METODOS.find((m) => m.value === form.metodo)?.label.toLowerCase()}</> : 'Completa la descripción y el monto'}
+            </span>
+            <button type="submit" className="btn btn-primary gasto-form2__btn" disabled={guardando}>
+              {guardando ? <Spinner /> : <Plus size={18} aria-hidden="true" />} {guardando ? 'Registrando…' : 'Registrar gasto'}
+            </button>
+          </div>
+        </div>
       </form>
-      {(err.descripcion || err.monto || err.categoria) && (
-        <p className="error-text gasto-barra__error" role="alert">{err.descripcion || err.monto || err.categoria}</p>
-      )}
-      {form.metodo === 'externo' && <p className="hint gasto-barra__nota">Externo: no salió del dinero del negocio, no resta de la ganancia.</p>}
       {err.api && <Alert tone="danger">{err.api}</Alert>}
 
       {form.categoria === NUEVA && (

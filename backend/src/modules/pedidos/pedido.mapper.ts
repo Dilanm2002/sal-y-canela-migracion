@@ -53,6 +53,8 @@ export interface PedidoFila {
   fact_email?: string | null;
   pagos?: PagoFila[] | null;
   anulado_por_nombre?: string | null;
+  /** Ediciones hechas después de crear el pedido (quién, cuándo y qué), en orden. */
+  modificaciones?: { usu_id: string; nombre: string; fecha: string; detalle: string | null }[];
 }
 
 export type Pedido = PedidoFila & {

@@ -105,6 +105,13 @@ export class EmpleadosService {
   }
 
   /** GET /employees/meseros: meseros activos para «Llamar mesero» (05 §7.6). */
+  /** GET /employees/personal: solo ids, mismo conjunto y orden que la lista de Empleados. */
+  personal() {
+    return this.db.query<{ usu_id: string }>(
+      `SELECT u.usu_id FROM empleados e JOIN usuarios u ON u.usu_id = e.usu_id WHERE ${SIN_ADMINISTRADORES} ORDER BY u.usu_id`,
+    );
+  }
+
   meseros() {
     return this.db.query<{ usu_id: string; usu_nombre: string; usu_apellido: string | null }>(
       `SELECT u.usu_id, u.usu_nombre, u.usu_apellido

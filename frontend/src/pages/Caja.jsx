@@ -4,12 +4,13 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Caja as CajaApi, Gastos, Pedidos, descartarClaveIdem, newIdempotencyKey } from '../api/client';
-import { ROL_LABEL, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
 import LineasPedido from '../components/staff/LineasPedido';
 import LlamarMesero from '../components/staff/LlamarMesero';
+import TomadoPor from '../components/staff/TomadoPor';
 import { esActivo, porLlegada, prioridadPrimero } from '../components/staff/pedidoUtils';
 import { addDays, dinero, fmtDate, fmtHora, nombrePedido, num, round2, textoMesa, todayEc } from '../utils/format';
 import { SCOPES } from '../utils/scopes';
@@ -248,10 +249,7 @@ export default function Caja() {
                     </div>
                   </div>
                   <div className="staff-pedido-meta">
-                    <span className="row" style={{ gap: 6 }}>
-                      Tomado por <span className={`rol-pill rol-${p.rol}`}>{ROL_LABEL[p.rol] ?? p.rol ?? 'Invitado'}</span>
-                      {p.nombre_usuario && <strong>{p.nombre_usuario}</strong>}
-                    </span>
+                    <TomadoPor pedido={p} />
                     {cliente && cliente !== p.nombre_usuario && (
                       <span><User size={13} aria-hidden="true" /> Pedido de: <strong>{cliente}</strong></span>
                     )}

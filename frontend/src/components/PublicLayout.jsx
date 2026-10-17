@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import {
+import { ChevronDown,
   BookOpen, ChefHat, ClipboardList, Home, LayoutDashboard, LogIn, LogOut, Mail, Menu, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -99,26 +99,31 @@ function UserMenu() {
       >
         <span className={`avatar rol-${user.roles?.[0] ?? user.rolActivo}`} aria-hidden="true">{initials(nombre)}</span>
         <span className="hide-mobile" style={{ fontWeight: 600 }} aria-hidden="true">{nombre.split(' ')[0]}</span>
+        <ChevronDown size={16} className="user-btn__chev" aria-hidden="true" />
       </button>
       {open && (
         <div className="dropdown-menu" id={panelId} onClick={(e) => e.target.closest('a') && setOpen(false)}>
           {/* Sin cabecera con nombre y correo: el nombre ya está en el botón que abre el menú */}
+          {accesos.length > 0 && <div className="dropdown-sec" aria-hidden="true">Pantallas</div>}
           <ul className="dropdown-list">
             {accesos.map((a) => (
               // Pantallas del personal (Caja, Mesero, Cocina, panel): en el menú de la cuenta, no en la barra
               <li key={a.to} className="dropdown-staff"><Link to={a.to}><a.icon size={18} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</Link></li>
             ))}
+          </ul>
+          {accesos.length > 0 && <hr aria-hidden="true" />}
+          <div className="dropdown-sec" aria-hidden="true">Mi cuenta</div>
+          <ul className="dropdown-list">
             <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> Mi cuenta y mis pedidos</Link></li>
           </ul>
           {isStaff && (
             <>
-              <hr aria-hidden="true" />
               <AsistenciaButton className="" />
               <CambiarRolButtons className="" onDone={() => setOpen(false)} />
             </>
           )}
           <hr aria-hidden="true" />
-          <button type="button" onClick={() => { setOpen(false); logout(); navigate('/'); }}><LogOut size={18} aria-hidden="true" /> Cerrar sesión</button>
+          <button type="button" className="dropdown-salir" onClick={() => { setOpen(false); logout(); navigate('/'); }}><LogOut size={18} aria-hidden="true" /> Cerrar sesión</button>
         </div>
       )}
     </div>

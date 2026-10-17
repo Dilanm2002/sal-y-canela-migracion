@@ -695,6 +695,21 @@ paths:
       summary: 'Listar descuentos en un rango (opcional: de un empleado)'
       tags:
         - RRHH
+  /employees/personal:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Ids del personal (mismo conjunto que /employees), para el color de cada persona
+      tags:
+        - Empleados
   /employees/meseros:
     get:
       parameters: []

@@ -615,3 +615,21 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 /* Menú de la cuenta con los accesos del personal: ancho para que cada opción quepa en una línea */
 .dropdown-menu { min-width: 270px; }
 .dropdown-menu .dropdown-list a { white-space: nowrap; }
+
+/* ── Menú de la cuenta como submenú del botón (referencia DescubreEC): compacto, con flecha hacia el
+   botón, secciones con título y ▾ que gira al abrir ── */
+.user-btn__chev { transition: transform 0.15s; opacity: 0.8; }
+.user-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.1); }
+.user-btn[aria-expanded="true"] .user-btn__chev { transform: rotate(180deg); }
+.site-header .dropdown-menu { top: calc(100% + 10px); min-width: 236px; padding: 6px; border-radius: 12px; border-color: #E6D6C2; box-shadow: 0 12px 28px rgba(28, 12, 4, 0.18), 0 2px 6px rgba(28, 12, 4, 0.08); transform-origin: top right; animation: submenuAbre 0.14s ease-out; }
+.site-header .dropdown-menu::before { content: ""; position: absolute; top: -6px; right: 22px; width: 12px; height: 12px; background: var(--surface); border-left: 1px solid #E6D6C2; border-top: 1px solid #E6D6C2; transform: rotate(45deg); }
+.dropdown-sec { padding: 8px 12px 4px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); }
+.site-header .dropdown-menu a, .site-header .dropdown-menu button { min-height: 40px; padding: 8px 12px; gap: 10px; font-size: 0.92rem; font-weight: 500; border-radius: 8px; white-space: nowrap; }
+.site-header .dropdown-menu a svg, .site-header .dropdown-menu button svg { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-muted); }
+.site-header .dropdown-menu a:hover, .site-header .dropdown-menu button:hover:not(:disabled) { background: #FBEFE3; color: var(--primary); }
+.site-header .dropdown-menu a:hover svg, .site-header .dropdown-menu button:hover:not(:disabled) svg { color: var(--primary); }
+.site-header .dropdown-menu hr { margin: 4px 6px; border-top-color: #EFE3D4; }
+.site-header .dropdown-menu .dropdown-salir:hover { background: #FDF0EE; color: #B42318; }
+.site-header .dropdown-menu .dropdown-salir:hover svg { color: #B42318; }
+@keyframes submenuAbre { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .site-header .dropdown-menu, .user-btn__chev { animation: none; transition: none; } }

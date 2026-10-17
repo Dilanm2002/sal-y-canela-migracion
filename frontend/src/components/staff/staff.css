@@ -374,3 +374,16 @@
 /* Modal de opciones: solo el nombre del plato, grande (el precio ya está en «Agregar · $X») */
 .modal-opciones .modal-head { align-items: center; }
 .modal-opciones .modal-head h2 { font-size: 1.45rem; font-weight: 800; line-height: 1.25; color: #fff; }
+
+/* ── Tarjetas de pedido: tamaño estándar (crecen solo si el pedido es largo) ── */
+.staff-grid { align-items: stretch; }
+.staff-pedido { min-height: 330px; }
+.staff-pedido .staff-pedido-body { flex: 1 1 auto; }
+
+/* Persona con su color (el mismo que en Empleados) y quién modificó el pedido */
+.persona-chip { --p-c: var(--brown-mid); display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--p-c) 12%, #fff); border: 1px solid color-mix(in srgb, var(--p-c) 35%, #fff); color: var(--brown-dark); font-weight: 700; font-size: 0.86rem; }
+.persona-chip__punto { width: 9px; height: 9px; border-radius: 50%; background: var(--p-c); }
+.pedido-modif { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 2px; padding: 5px 8px; border-radius: 8px; background: #FFF6E5; border: 1px dashed #E8C98A; font-size: 0.82rem; color: var(--text-2); }
+.pedido-modif svg { color: #9A5B00; }
+.pedido-modif__hora { color: var(--text-muted); }
+.pedido-modif__det { flex-basis: 100%; font-size: 0.78rem; color: var(--text-muted); overflow-wrap: anywhere; }

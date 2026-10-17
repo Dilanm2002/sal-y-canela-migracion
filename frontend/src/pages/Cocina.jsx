@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Flame, RefreshCw, ShoppingBag, User, UtensilsCrossed } from 'lucide-react';
 import { Pedidos } from '../api/client';
-import { ROL_LABEL } from '../context/AuthContext';
 import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
 import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
 import LineasPedido from '../components/staff/LineasPedido';
 import LlamarMesero from '../components/staff/LlamarMesero';
+import TomadoPor from '../components/staff/TomadoPor';
 import { esActivo, minutosDesde, porLlegada, prioridadPrimero } from '../components/staff/pedidoUtils';
 import { fmtHora, nombrePedido, textoMesa } from '../utils/format';
 import { beep } from '../utils/push';
@@ -99,10 +99,7 @@ export default function Cocina() {
                   </div>
                 </div>
                 <div className="staff-pedido-meta">
-                  <span className="row" style={{ gap: 6 }}>
-                    Tomado por <span className={`rol-pill rol-${p.rol}`}>{ROL_LABEL[p.rol] ?? p.rol}</span>
-                    {p.nombre_usuario && <strong>{p.nombre_usuario}</strong>}
-                  </span>
+                  <TomadoPor pedido={p} />
                   {cliente && cliente !== p.nombre_usuario && (
                     <span><User size={13} aria-hidden="true" /> Pedido de: <strong>{cliente}</strong></span>
                   )}

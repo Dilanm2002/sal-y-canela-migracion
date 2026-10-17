@@ -285,6 +285,10 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(r.body).toMatchObject({ ped_id: pedInvitado, ped_total: '7.00', ped_despachado: false });
     expect(r.body.items).toHaveLength(1);
     expect(await stock()).toBe(6);
+    // Queda constancia de quién lo modificó y qué cambió
+    const mod = (r.body.modificaciones as { usu_id: string; detalle: string }[]).at(-1);
+    expect(mod).toMatchObject({ usu_id: mesero.usuId });
+    expect(mod!.detalle).toMatch(/^Editó: /);
   });
 
   // ── Caja ───────────────────────────────────────────────────────────────────

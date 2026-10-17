@@ -22,6 +22,13 @@ export class EmpleadosController {
     return this.service.listar();
   }
 
+  @Get('personal')
+  @Scopes(SCOPES.PEDIDOS_LEER)
+  @ApiOperation({ summary: 'Ids del personal (mismo conjunto que /employees), para el color de cada persona' })
+  personal() {
+    return this.service.personal();
+  }
+
   @Get('meseros')
   @Scopes(SCOPES.PEDIDOS_LEER)
   @ApiOperation({ summary: 'Meseros activos (para «Llamar mesero»)' })

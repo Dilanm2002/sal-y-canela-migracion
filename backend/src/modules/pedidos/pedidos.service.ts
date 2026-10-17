@@ -32,6 +32,16 @@ import {
 import { aPedido, aPedidos, esParaLlevar, Pedido, PedidoFila } from './pedido.mapper';
 import { calcularPrecioConExclusiones, subtotalLinea } from './reglas/reglas-pedido';
 
+/** «+2 Americano, −1 Batido» entre dos resúmenes de líneas; si solo cambiaron detalles: «detalles de los platos». */
+export function difLineas(antes: Record<string, number>, despues: Record<string, number>): string {
+  const partes: string[] = [];
+  for (const n of new Set([...Object.keys(antes), ...Object.keys(despues)])) {
+    const d = (despues[n] ?? 0) - (antes[n] ?? 0);
+    if (d) partes.push(`${d > 0 ? '+' : '−'}${Math.abs(d)} ${n}`);
+  }
+  return partes.length ? partes.join(', ') : 'detalles de los platos (opciones, ingredientes o para llevar)';
+}
+
 // ── SQL reutilizable ─────────────────────────────────────────────────────────
 
 /** Forma de `Pedido` (03 §17.7). `extra` agrega factura, pagos y quién anuló (cobrados/historial). */
@@ -52,7 +62,11 @@ SELECT p.ped_id, p.mes_id, m.mes_numero, p.usu_id, u.usu_nombre AS nombre_usuari
                                    FROM det_opciones_elegidas o WHERE o.detped_id = d.detped_id), '[]'::jsonb)
          ) ORDER BY d.detped_id)
          FROM detalle_pedidos d LEFT JOIN platos pl ON pl.plat_id = d.plat_id LEFT JOIN categorias c ON c.cat_id = pl.cat_id
-        WHERE d.ped_id = p.ped_id), '[]'::jsonb) AS items${
+        WHERE d.ped_id = p.ped_id), '[]'::jsonb) AS items,
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('usu_id', h.hist_usuario, 'nombre', trim(concat_ws(' ', uh.usu_nombre, uh.usu_apellido)),
+                                                     'fecha', h.hist_fecha, 'detalle', h.hist_motivo) ORDER BY h.hist_fecha)
+                   FROM historial_pedido h LEFT JOIN usuarios uh ON uh.usu_id = h.hist_usuario
+                  WHERE h.ped_id = p.ped_id AND h.hist_estado_anterior = h.hist_estado_nuevo AND h.hist_usuario IS NOT NULL), '[]'::jsonb) AS modificaciones${
           extra
             ? `,
        f.fact_id, f.fact_numero, f.fact_email,
@@ -321,6 +335,7 @@ export class PedidosService {
         return { eliminado: true, dueno: ped.usu_id };
       }
 
+      const antes = await this.resumenLineas(tx, id);
       const previas = (await tx.query<{ detped_id: string }>('SELECT detped_id FROM detalle_pedidos WHERE ped_id = $1', [id])).map(
         (l) => l.detped_id,
       );
@@ -332,12 +347,36 @@ export class PedidosService {
       await this.borrarLineas(tx, previas);
       await this.recalcularTotales(tx, id);
       await tx.exec('UPDATE pedidos SET ped_despachado = false WHERE ped_id = $1', [id]);
+      await this.registrarModificacion(tx, id, ped.ped_estado, u.sub, `Editó: ${difLineas(antes, await this.resumenLineas(tx, id))}`);
       return { eliminado: false, dueno: ped.usu_id };
     });
 
     this.rt.difundir('orders:changed', { pedId: id, tipo: 'editado' }, dueno);
     this.rt.difundir('stock:changed', { pedId: id });
     return eliminado ? { pedId: id, eliminado: true } : this.obtener(id);
+  }
+
+  /** Líneas del pedido agrupadas por plato: { «Americano»: 3, … } (para describir una edición). */
+  private async resumenLineas(tx: Sql, pedId: string): Promise<Record<string, number>> {
+    const filas = await tx.query<{ nombre: string; cant: number }>(
+      `SELECT COALESCE(pl.plat_nombre, 'Ítem') AS nombre, sum(d.detped_cantidad)::int AS cant
+         FROM detalle_pedidos d LEFT JOIN platos pl ON pl.plat_id = d.plat_id
+        WHERE d.ped_id = $1 GROUP BY 1`,
+      [pedId],
+    );
+    return Object.fromEntries(filas.map((f) => [f.nombre, Number(f.cant)]));
+  }
+
+  /**
+   * Constancia de quién modificó un pedido (no cambia el estado): fila en historial_pedido con el
+   * mismo estado antes y después, el usuario y el detalle. La API la expone en `modificaciones`.
+   */
+  private async registrarModificacion(tx: Sql, pedId: string, estado: string, usuId: string, detalle: string) {
+    await tx.exec(
+      `INSERT INTO historial_pedido (ped_id, hist_estado_anterior, hist_estado_nuevo, hist_usuario, hist_motivo)
+       VALUES ($1, $2, $2, $3, $4)`,
+      [pedId, estado, usuId, detalle.slice(0, 500)],
+    );
   }
 
   // ── Flags (05 §4.3) ────────────────────────────────────────────────────────
@@ -382,6 +421,8 @@ export class PedidosService {
       );
       if (ocupada) throw new ConflictException(`La mesa ${numero} ya tiene un pedido activo.`);
       await tx.exec('UPDATE pedidos SET mes_id = $1 WHERE ped_id = $2', [mesa.mes_id, id]);
+      const vieja = ped.mes_id ? await tx.one<{ n: number }>('SELECT mes_numero AS n FROM mesas WHERE mes_id = $1', [ped.mes_id]) : null;
+      await this.registrarModificacion(tx, id, ped.ped_estado, u.sub, `Cambió de ${vieja ? `mesa ${vieja.n}` : 'sin mesa'} a mesa ${numero}`);
       return ped.usu_id;
     });
     this.rt.difundir('orders:changed', { pedId: id, tipo: 'editado' }, dueno);
