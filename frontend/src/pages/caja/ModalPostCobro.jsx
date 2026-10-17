@@ -36,45 +36,45 @@ export default function ModalPostCobro({ cobro, onClose }) {
 
   return createPortal(
     <div className="modal-backdrop confirm-c-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} className="cobrado" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <button type="button" className="cobrado__cerrar" onClick={onClose} aria-label="Cerrar"><X size={18} aria-hidden="true" /></button>
+      <div ref={ref} className="postcobro" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button type="button" className="postcobro__cerrar" onClick={onClose} aria-label="Cerrar"><X size={18} aria-hidden="true" /></button>
 
-        <div className="cobrado__ok" aria-hidden="true"><Check size={34} strokeWidth={3} /></div>
-        <h2 id={titleId} className="cobrado__titulo">¡Pedido cobrado!</h2>
-        <p className="cobrado__quien">
+        <div className="postcobro__ok" aria-hidden="true"><Check size={34} strokeWidth={3} /></div>
+        <h2 id={titleId} className="postcobro__titulo">¡Pedido cobrado!</h2>
+        <p className="postcobro__quien">
           {textoMesa(pedido)}{cliente ? ` · ${cliente}` : ''}
         </p>
 
-        <div className="cobrado__total">
+        <div className="postcobro__total">
           <span>Total cobrado</span>
           <strong>{dinero(pedido.ped_total)}</strong>
-          <span className="cobrado__metodo"><MetodoIcono size={15} aria-hidden="true" /> {metodoTexto}</span>
+          <span className="postcobro__metodo"><MetodoIcono size={15} aria-hidden="true" /> {metodoTexto}</span>
         </div>
 
         {/* Lo que el cajero tiene que hacer ahora: entregar el cambio */}
         {conEfectivo && (
-          <div className={`cobrado__cambio${hayCambio ? ' hay' : ''}`} aria-live="polite">
+          <div className={`postcobro__cambio${hayCambio ? ' hay' : ''}`} aria-live="polite">
             <div>
-              <span className="cobrado__cambio-lbl">{hayCambio ? 'Entrega de cambio' : 'Pago exacto'}</span>
-              <span className="cobrado__cambio-sub">Recibido {dinero(recibido)}</span>
+              <span className="postcobro__cambio-lbl">{hayCambio ? 'Entrega de cambio' : 'Pago exacto'}</span>
+              <span className="postcobro__cambio-sub">Recibido {dinero(recibido)}</span>
             </div>
             <strong>{hayCambio ? dinero(cambio) : 'Sin cambio'}</strong>
           </div>
         )}
 
-        <div className="cobrado__docs" role="group" aria-label="Documentos del cobro">
-          <button type="button" className="cobrado__doc" onClick={recibo}>
-            <span className="cobrado__doc-ico" aria-hidden="true"><Printer size={18} /></span>
+        <div className="postcobro__docs" role="group" aria-label="Documentos del cobro">
+          <button type="button" className="postcobro__doc" onClick={recibo}>
+            <span className="postcobro__doc-ico" aria-hidden="true"><Printer size={18} /></span>
             <span><strong>Imprimir recibo</strong><span>Ticket para el cliente</span></span>
           </button>
-          <button type="button" className="cobrado__doc" onClick={nota}>
-            <span className="cobrado__doc-ico" aria-hidden="true"><FileText size={18} /></span>
+          <button type="button" className="postcobro__doc" onClick={nota}>
+            <span className="postcobro__doc-ico" aria-hidden="true"><FileText size={18} /></span>
             <span><strong>Nota de Venta</strong><span>{factNumero ? numeroNota(factNumero) : 'Documento del cobro'}</span></span>
           </button>
         </div>
 
-        <button type="button" className="cobrado__listo" onClick={onClose} data-autofocus>Listo</button>
-        {factNumero && <p className="cobrado__fact">{factNumero}</p>}
+        <button type="button" className="postcobro__listo" onClick={onClose} data-autofocus>Listo</button>
+        {factNumero && <p className="postcobro__fact">{factNumero}</p>}
       </div>
     </div>,
     document.body,

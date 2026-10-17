@@ -54,12 +54,15 @@ export default function Actividad() {
   // Al terminar bien una escritura: círculo verde con ✓ y el mensaje (o «Guardado»), un momento
   useEffect(() => {
     if (!exito) return undefined;
-    setVerExito(exito);
+    // Si al terminar hay (o se abre enseguida) una ventana propia, como «Pedido cobrado», no se repite
+    setVerExito({ ...exito, conModal: !!document.querySelector('[aria-modal="true"]') });
+    const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('[aria-modal="true"]') ? { ...v, conModal: true } : v)), 60);
     const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(t0); };
   }, [exito]);
-  const trabajando = visible && enCurso > 0;
-  const enExito = !trabajando && !escrituras && verExito;
+  const hayModal = () => !!document.querySelector('[aria-modal="true"]');
+  const trabajando = visible && enCurso > 0 && !hayModal();
+  const enExito = !trabajando && !escrituras && verExito && !verExito.conModal;
   // Mientras se ve la ventana, los botones no muestran su propio spinner (un solo indicador)
   useEffect(() => {
     document.documentElement.classList.toggle('actividad-on', !!(trabajando || enExito));

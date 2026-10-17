@@ -4,7 +4,7 @@ import { EmptyState, ErrorState } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { dinero, fmtDateLong, fmtHora, nombrePedido, num, round2, textoMesa, textoMetodoPago } from '../../utils/format';
 import ModalCorreoNota from './ModalCorreoNota';
-import { construirNotaVentaHtml, imprimirHtml, numeroNota } from '../../utils/notaVenta';
+import { construirNotaVentaHtml, imprimirHtml } from '../../utils/notaVenta';
 
 /** Etiqueta corta del método («Mixto» con el desglose en el title, 05 §7.5). */
 function MetodoPill({ pagos }) {
@@ -64,12 +64,11 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
       </div>
 
       <div className="staff-solo-desktop">
-        <div className="table-wrap card" tabIndex={0} role="region" aria-label="Tabla desplazable: pedidos cobrados">
+        <div className="table-wrap card cobrados-tabla" tabIndex={0} role="region" aria-label="Tabla desplazable: pedidos cobrados">
           <table className="table">
             <caption className="sr-only">{esHoy ? 'Pedidos cobrados hoy' : `Pedidos cobrados el ${fmtDateLong(fecha)}`}</caption>
             <thead>
               <tr>
-                <th scope="col">Nota</th>
                 <th scope="col">Mesa</th>
                 <th scope="col">Cliente</th>
                 <th scope="col">Hora</th>
@@ -81,12 +80,11 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
             <tbody>
               {lista.map((p) => (
                 <tr key={p.ped_id}>
-                  <td className="nowrap small">{p.fact_numero ? numeroNota(p.fact_numero) : '—'}</td>
-                  <td className="nowrap">{textoMesa(p)}</td>
+                  <td className="nowrap"><strong>{textoMesa(p)}</strong></td>
                   <td>{nombrePedido(p)}</td>
                   <td className="nowrap">{fmtHora(p.ped_cobrado_en)}</td>
                   <td><MetodoPill pagos={p.pagos} /></td>
-                  <td className="num"><strong>{dinero(p.ped_total)}</strong></td>
+                  <td className="num cobrados-tabla__total">{dinero(p.ped_total)}</td>
                   <td>{acciones(p)}</td>
                 </tr>
               ))}
@@ -107,7 +105,7 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
               <MetodoPill pagos={p.pagos} />
             </div>
             <div className="row-between">
-              <span className="tiny muted">{p.fact_numero ? numeroNota(p.fact_numero) : ''}</span>
+              <span />
               {acciones(p)}
             </div>
           </li>
