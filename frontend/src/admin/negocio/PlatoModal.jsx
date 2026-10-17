@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Eye, ImagePlus, ListChecks, Plus, Sparkles, Star, Trash2, UtensilsCrossed, X } from 'lucide-react';
+import { Eye, FolderOpen, ImagePlus, ListChecks, Plus, Sparkles, Star, Trash2, UtensilsCrossed, X } from 'lucide-react';
 import { Catalogo, Platos } from '../../api/client';
 import { Alert, Field, Modal, Spinner, Switch } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
@@ -317,6 +317,9 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
                     <span>o arrástrala aquí · JPG o PNG</span>
                   </span>
                 )}
+              </button>
+              <button type="button" className="plato-form__elegir" onClick={() => archivoRef.current?.click()}>
+                <FolderOpen size={18} aria-hidden="true" /> Elegir imagen desde el dispositivo
               </button>
               {vistaPrevia && (
                 <button type="button" className="fform-foto__quitar" onClick={() => { setFotoNueva(null); set('imagen', ''); }}>
