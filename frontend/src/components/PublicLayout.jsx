@@ -176,11 +176,14 @@ export function Header() {
         {/* El buscador de la carta es para clientes (y visitantes); el personal usa el de cada pantalla */}
         {!isStaff && <HeaderSearch />}
         <div className="header-actions">
+          {/* «Mi Orden»: clientes y visitantes siempre; el personal solo en Mesero (en Caja/Cocina no arma pedidos) */}
+          {(!isStaff || pathname.startsWith('/mesero')) && (
           <button type="button" className="cart-btn" onClick={abrir} aria-label={`Mi Orden (${count} ${count === 1 ? 'producto' : 'productos'})`} aria-haspopup="dialog">
             <ShoppingBag size={18} aria-hidden="true" />
             <span className="hide-xs">Mi Orden</span>
             <span className="fav-count" aria-hidden="true">{count}</span>
           </button>
+          )}
           {isAuth ? (
             <UserMenu />
           ) : (

@@ -58,7 +58,7 @@ const puedeDividir = (p) => (p.items?.length ?? 0) > 1 || num(p.items?.[0]?.cant
 
 /**
  * Caja (05 §7, vista-cajero.js): pedidos activos en vivo (prioritarios primero) con cobrar
- * (efectivo / transferencia / mixto con cambio), dividir cuenta, prioridad y anular (editar ítems se hace en Mesero);
+ * (efectivo / transferencia / mixto con cambio), dividir cuenta y anular (editar ítems se hace en Mesero);
  * nota de venta imprimible y por correo; cobrados de hoy, gastos del día y cierre de caja.
  */
 export default function Caja() {
@@ -85,7 +85,6 @@ export default function Caja() {
   const [dividir, setDividir] = useState(null);
   const [anular, setAnular] = useState(null);
   const [postCobro, setPostCobro] = useState(null);
-  const [prioBusy, setPrioBusy] = useState(null);
   const idemCobro = useRef(null);
   const idemDividir = useRef(null);
   const divisionHecha = useRef(null); // pedIdNuevo si la división ya se creó en este intento
@@ -158,21 +157,7 @@ export default function Caja() {
     }
   };
 
-  // ── Prioridad ──
-  const togglePrioridad = async (p) => {
-    const nueva = !p.ped_prioridad;
-    setPrioBusy(p.ped_id);
-    activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, ped_prioridad: nueva } : x)));
-    try {
-      await Pedidos.prioridad(p.ped_id, nueva);
-      toast(nueva ? `${textoMesa(p)} marcado como prioritario` : `${textoMesa(p)} ya no es prioritario`, 'info');
-    } catch (e) {
-      activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, ped_prioridad: !nueva } : x)));
-      toast(e.message, 'error');
-    } finally {
-      setPrioBusy(null);
-    }
-  };
+  // La prioridad la marca el mesero (en Caja solo se ve el aviso «PRIORIDAD»)
 
   const contadores = {
     pendientes: pendientes.length,
@@ -181,7 +166,7 @@ export default function Caja() {
   };
 
   return (
-    <div className="container staff-page">
+    <div className="container staff-page caja">
       <div className="staff-head">
         <div>
           <h1>Caja</h1>
@@ -260,19 +245,6 @@ export default function Caja() {
                     </h2>
                     <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                       <span className="staff-hora"><Clock size={14} aria-hidden="true" /> {fmtHora(p.ped_hora ?? p.ped_created_at)}</span>
-                      {esPendiente && (
-                        <button
-                          type="button"
-                          className={`icon-btn sm ${p.ped_prioridad ? 'is-on' : ''}`}
-                          onClick={() => togglePrioridad(p)}
-                          disabled={prioBusy === p.ped_id}
-                          aria-pressed={!!p.ped_prioridad}
-                          aria-label={p.ped_prioridad ? `Quitar prioridad a ${textoMesa(p)}` : `Marcar ${textoMesa(p)} como prioritario`}
-                          data-tip={p.ped_prioridad ? 'Quitar prioridad' : 'Prioridad'}
-                        >
-                          <Flame size={16} aria-hidden="true" />
-                        </button>
-                      )}
                     </div>
                   </div>
                   <div className="staff-pedido-meta">

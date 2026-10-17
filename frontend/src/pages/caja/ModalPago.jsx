@@ -27,7 +27,8 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
   const [metodo, setMetodo] = useState('efectivo');
   const [recibido, setRecibido] = useState('');
   const [efectivoMixto, setEfectivoMixto] = useState('');
-  const [enviar, setEnviar] = useState(!!emailCliente);
+  // Siempre apagado al abrir: el cajero decide si envía la nota de venta
+  const [enviar, setEnviar] = useState(false);
   const [email, setEmail] = useState(emailCliente);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
@@ -38,7 +39,9 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
   const ef = Number(efectivoMixto);
   const transferenciaMixto = efectivoMixto !== '' && Number.isFinite(ef) ? Math.max(0, round2(total - ef)) : null;
   const mixtoCubreTodo = efectivoMixto !== '' && ef >= total;
-  const rapidos = [...new Set([total, ...[5, 10, 20, 50, 100].filter((b) => b > total)])].slice(0, 5);
+  // Billetes rápidos: $5, $10 y $20 (los que no alcanzan se ven desactivados); si el total pasa de $20,
+  // también el siguiente múltiplo de $10
+  const billetes = [5, 10, 20, ...(total > 20 && Math.ceil(total / 10) * 10 !== total ? [Math.ceil(total / 10) * 10] : [])];
 
   const validar = () => {
     const e = {};
@@ -116,9 +119,11 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
           <>
             <Field label="Monto recibido" required error={errors.recibido}>
               {(p) => (
+                <div className="pago-monto">
+                <span className="pago-monto__signo" aria-hidden="true">$</span>
                 <input
                   {...p}
-                  className="input"
+                  className="input pago-monto__input"
                   inputMode="decimal"
                   autoComplete="off"
                   data-autofocus
@@ -126,18 +131,32 @@ export default function ModalPago({ pedido, total: totalProp, titulo = 'Cobrar p
                   value={recibido}
                   onChange={(e) => setRecibido(mascaraNumero(e.target.value, { enteros: 4 }))}
                 />
+                </div>
               )}
             </Field>
-            <div className="pago-rapidos" role="group" aria-label="Montos rápidos">
-              {rapidos.map((b) => (
-                <button key={b} type="button" className="btn btn-sm" onClick={() => setRecibido(b.toFixed(2))}>
-                  {b === total ? 'Exacto' : dinero(b)}
+            <div className="pago-billetes" role="group" aria-label="Montos rápidos">
+              <button type="button" className={`pago-billete exacto${montoRec === total ? ' on' : ''}`} aria-pressed={montoRec === total} onClick={() => setRecibido(total.toFixed(2))}>
+                <CheckCircle2 size={16} aria-hidden="true" /> Exacto
+              </button>
+              {billetes.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  className={`pago-billete${montoRec === b ? ' on' : ''}`}
+                  aria-pressed={montoRec === b}
+                  disabled={b < total}
+                  title={b < total ? 'No alcanza para el total' : undefined}
+                  onClick={() => setRecibido(b.toFixed(2))}
+                >
+                  <Banknote size={16} aria-hidden="true" /> {dinero(b)}
                 </button>
               ))}
             </div>
-            <p aria-live="polite" className={`pago-cambio ${cambio == null ? '' : cambio >= 0 ? 'ok' : 'mal'}`}>
-              {cambio == null ? 'Cambio: —' : cambio >= 0 ? `Cambio: ${dinero(cambio)}` : `Faltan ${dinero(-cambio)}`}
-            </p>
+            {/* Cambio a entregar: tarjeta grande (verde) o lo que falta (rojo) */}
+            <div aria-live="polite" className={`pago-vuelto ${cambio == null ? '' : cambio >= 0 ? 'ok' : 'mal'}`}>
+              <span className="pago-vuelto__lbl">{cambio != null && cambio < 0 ? 'Faltan' : 'Cambio a entregar'}</span>
+              <strong className="pago-vuelto__val">{cambio == null ? '—' : dinero(Math.abs(cambio))}</strong>
+            </div>
           </>
         )}
 
