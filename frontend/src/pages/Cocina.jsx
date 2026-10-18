@@ -8,7 +8,7 @@ import LlamarMesero from '../components/staff/LlamarMesero';
 import TomadoPor from '../components/staff/TomadoPor';
 import { esActivo, minutosDesde, porLlegada, prioridadPrimero } from '../components/staff/pedidoUtils';
 import { fmtHora, nombrePedido, textoMesa } from '../utils/format';
-import { beep } from '../utils/push';
+import { timbrePedido } from '../utils/push';
 import '../components/staff/staff.css';
 
 /**
@@ -37,7 +37,7 @@ export default function Cocina() {
   useEffect(() => {
     if (!data) return;
     const ids = new Set(comandas.map((p) => p.ped_id));
-    if (vistos.current && [...ids].some((id) => !vistos.current.has(id))) beep({ ms: 250, freq: 990 });
+    if (vistos.current && [...ids].some((id) => !vistos.current.has(id))) timbrePedido();
     vistos.current = ids;
   }, [data, comandas]);
 
@@ -77,34 +77,45 @@ export default function Cocina() {
           {comandas.map((p) => {
             const min = minutosDesde(p.ped_created_at, ahora);
             const cliente = nombrePedido(p);
+            // Urgencia por tiempo de espera (patrón de pantallas de cocina): verde, ámbar ≥10 min, rojo ≥20 min
+            const espera = min == null ? 'ok' : min >= 20 ? 'tarde' : min >= 10 ? 'medio' : 'ok';
+            const unidades = (p.items ?? []).reduce((t, i) => t + Number(i.cantidad ?? 0), 0);
             return (
               <article
                 key={p.ped_id}
-                className={`card staff-pedido ${p.ped_prioridad ? 'prioridad' : ''} ${p.ped_despachado ? 'staff-despachado' : ''}`}
+                className={`card staff-pedido comanda comanda--${espera} ${p.ped_prioridad ? 'prioridad' : ''} ${p.ped_despachado ? 'staff-despachado' : ''}`}
                 aria-label={`${p.ped_prioridad ? 'Prioritario, ' : ''}${textoMesa(p)}${p.ped_despachado ? ', despachado' : ''}`}
               >
                 {p.ped_prioridad && (
                   <div className="staff-banner-prioridad"><Flame size={16} aria-hidden="true" /> PRIORIDAD</div>
                 )}
-                <div className="staff-pedido-head">
-                  <h2 className="staff-pedido-mesa">
-                    {p.es_para_llevar ? <ShoppingBag size={18} aria-hidden="true" /> : <UtensilsCrossed size={18} aria-hidden="true" />}
-                    {textoMesa(p)}
-                  </h2>
-                  <div style={{ textAlign: 'right' }}>
-                    <span className="staff-hora"><Clock size={14} aria-hidden="true" /> {fmtHora(p.ped_hora ?? p.ped_created_at)}</span>
-                    {min != null && <div className={`tiny ${min >= 20 ? 'dif-mal' : 'muted'}`}>hace {min} min</div>}
+                {/* Cabecera: mesa grande y, a la derecha, cuánto lleva esperando (lo que más mira el cocinero) */}
+                <div className="staff-pedido-head comanda__head">
+                  <div className="comanda__mesa-wrap">
+                    <h2 className="staff-pedido-mesa comanda__mesa">
+                      {p.es_para_llevar ? <ShoppingBag size={20} aria-hidden="true" /> : <UtensilsCrossed size={20} aria-hidden="true" />}
+                      {textoMesa(p)}
+                    </h2>
+                    <span className="comanda__sub">
+                      <Clock size={13} aria-hidden="true" /> {fmtHora(p.ped_hora ?? p.ped_created_at)} · {unidades} {unidades === 1 ? 'plato' : 'platos'}
+                    </span>
                   </div>
+                  {min != null && (
+                    <span className="comanda__espera" aria-label={`Esperando hace ${min} minutos`}>
+                      <strong>{min}</strong><small>min</small>
+                    </span>
+                  )}
                 </div>
-                <div className="staff-pedido-meta">
-                  <TomadoPor pedido={p} />
+                <div className="staff-pedido-body comanda__body">
+                  <LineasPedido pedido={p} conPrecio={false} />
+                </div>
+                {/* Quién lo tomó y para quién: dato secundario, abajo y discreto */}
+                <div className="comanda__pie">
+                  <TomadoPor pedido={p} conModificaciones={false} />
                   {cliente && cliente !== p.nombre_usuario && (
-                    <span><User size={13} aria-hidden="true" /> Pedido de: <strong>{cliente}</strong></span>
+                    <span><User size={13} aria-hidden="true" /> Para: <strong>{cliente}</strong></span>
                   )}
                   {p.ped_estado !== 'pendiente' && <span><StatusBadge status={p.ped_estado} /></span>}
-                </div>
-                <div className="staff-pedido-body">
-                  <LineasPedido pedido={p} conPrecio={false} />
                 </div>
               </article>
             );

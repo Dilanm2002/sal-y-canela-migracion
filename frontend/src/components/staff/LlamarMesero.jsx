@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { BellRing, Users } from 'lucide-react';
+import { BellRing, ChevronRight, Users } from 'lucide-react';
 import { Empleados, Push } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { initials } from '../../utils/format';
-import { EmptyState, ErrorState, Modal, Spinner, useAsync } from '../ui';
+import { EmptyState, ErrorState, Modal, useAsync } from '../ui';
+import { useColorPersonal } from './coloresPersonal';
 
 const ENFRIAMIENTO_MS = 8000;
 
@@ -34,36 +35,42 @@ export default function LlamarMesero({ className = 'btn btn-sm' }) {
   };
 
   const lista = meseros.data ?? [];
+  const colorDe = useColorPersonal();
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} disabled={bloqueado} aria-haspopup="dialog">
         <BellRing size={16} aria-hidden="true" />
         <span>{bloqueado ? 'Llamado enviado' : 'Llamar mesero'}</span>
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Llamar mesero" description="Elige a quién avisar para que se acerque al despacho.">
+      <Modal open={open} onClose={() => setOpen(false)} size="modal-llamar" title="Llamar mesero" description="Elige a quién avisar para que se acerque al despacho.">
         {meseros.error ? (
           <ErrorState error={meseros.error} onRetry={meseros.reload} />
         ) : meseros.loading && !meseros.data ? (
-          <Spinner label="Cargando meseros…" />
+          <div className="llamar-lista" aria-busy="true">{[0, 1, 2].map((k) => <div key={k} className="skeleton" style={{ height: 64, borderRadius: 14 }} />)}</div>
         ) : !lista.length ? (
           <EmptyState icon={Users} title="No hay meseros activos">Registra meseros desde Empleados para poder llamarlos.</EmptyState>
         ) : (
-          <div className="mesero-pick">
+          <div className="llamar-lista">
+            {/* Lo más común primero y destacado: avisar a todos */}
+            {lista.length > 1 && (
+              <button type="button" className="llamar-op llamar-op--todos" onClick={() => llamar(null)}>
+                <span className="llamar-op__ico" aria-hidden="true"><BellRing size={20} /></span>
+                <span className="llamar-op__txt"><strong>Todos los meseros</strong><span>Suena en los {lista.length} teléfonos</span></span>
+                <ChevronRight size={18} className="llamar-op__ir" aria-hidden="true" />
+              </button>
+            )}
+            {lista.length > 1 && <p className="llamar-sep">O a uno en particular</p>}
             {lista.map((m) => {
               const nombre = [m.usu_nombre, m.usu_apellido].filter(Boolean).join(' ');
+              const color = colorDe(m.usu_id);
               return (
-                <button key={m.usu_id} type="button" onClick={() => llamar(m)}>
-                  <span className="avatar rol-mesero" aria-hidden="true">{initials(nombre)}</span>
-                  <span>{nombre}</span>
+                <button key={m.usu_id} type="button" className="llamar-op" onClick={() => llamar(m)} style={color ? { '--p-c': color } : undefined}>
+                  <span className="llamar-op__avatar" aria-hidden="true">{initials(nombre)}</span>
+                  <span className="llamar-op__txt"><strong>{nombre}</strong><span>Mesero</span></span>
+                  <span className="llamar-op__accion" aria-hidden="true"><BellRing size={15} /> Llamar</span>
                 </button>
               );
             })}
-            {lista.length > 1 && (
-              <button type="button" onClick={() => llamar(null)}>
-                <span className="avatar" aria-hidden="true"><Users size={18} /></span>
-                <span>Todos los meseros</span>
-              </button>
-            )}
           </div>
         )}
       </Modal>

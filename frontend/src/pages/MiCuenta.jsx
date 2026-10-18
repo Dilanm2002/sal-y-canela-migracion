@@ -162,7 +162,9 @@ export default function MiCuenta() {
   const { items: enOrden, agregar, cambiarCantidad, vaciar, abrir } = useCart();
   const toast = useToast();
   const confirm = useConfirm();
-  const { data, loading, error, reload } = useAsync(() => Pedidos.mios(), [], { clave: 'pedidos:mios' });
+  // El cocinero no toma pedidos: no tiene historial (ni se pide)
+  const sinPedidos = user?.rolActivo === 'cocinero';
+  const { data, loading, error, reload } = useAsync(() => (sinPedidos ? Promise.resolve({ pendientes: [], cobrados: [] }) : Pedidos.mios()), [sinPedidos], { clave: sinPedidos ? 'pedidos:mios:no' : 'pedidos:mios' });
   const [ocupado, setOcupado] = useState(null);
 
   const pendientes = data?.pendientes ?? [];
@@ -249,6 +251,7 @@ export default function MiCuenta() {
           )}
         </header>
 
+        {!sinPedidos && (
         <div>
           <div>
             {error ? (
@@ -293,6 +296,7 @@ export default function MiCuenta() {
             )}
           </div>
         </div>
+        )}
         {cambiarPw && <CambiarPassword onClose={() => setCambiarPw(false)} />}
       </div>
     </div>

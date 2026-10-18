@@ -4,7 +4,10 @@
  * KPIs, 3 gráficas con detalle de productos, Control de Caja, pedidos cobrados y Excel de 5 hojas.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, DollarSign, Receipt, RefreshCw, TrendingDown, TrendingUp, Wallet, BarChart3 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, DollarSign, Pencil, Receipt, RefreshCw, TrendingDown, TrendingUp, Wallet, BarChart3 } from 'lucide-react';
+import { Persona } from '../components/staff/TomadoPor';
+import { useColorPersonal } from '../components/staff/coloresPersonal';
+import '../components/staff/gastoForm.css';
 import { Reportes } from '../api/client';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
@@ -67,7 +70,7 @@ export default function ReportesAdmin() {
     setError(null);
     if (!silencioso) setData(null);
     Reportes.periodo(rango.desde, rango.hasta)
-      .then((d) => { if (gen.current === mio) setData({ cobrados: d?.cobrados ?? [], anulados: d?.anulados ?? [], gastos: d?.gastos ?? { negocio: 0, externos: 0 } }); })
+      .then((d) => { if (gen.current === mio) setData({ cobrados: d?.cobrados ?? [], anulados: d?.anulados ?? [], gastos: d?.gastos ?? { negocio: 0, externos: 0 }, modificaciones: d?.modificaciones ?? [] }); })
       .catch((e) => { if (gen.current === mio) setError(e); });
   }, [rango.desde, rango.hasta]);
 
@@ -309,8 +312,63 @@ export default function ReportesAdmin() {
               </table>
             </div>
           </section>
+
+          <PedidosModificados filas={data?.modificaciones ?? []} label={rango.label} hoy={periodo === 'hoy' && diaOffset === 0} />
         </>
       )}
     </>
+  );
+}
+
+const ESTADO_PED = { pendiente: 'En curso', cobrado: 'Cobrado', anulado: 'Anulado' };
+
+/** Ediciones de pedidos del período: quién lo tomó, quién lo cambió, cuándo y qué cambió. */
+function PedidosModificados({ filas, label, hoy }) {
+  const colorDe = useColorPersonal();
+  const titulo = hoy ? 'Pedidos modificados hoy' : `Pedidos modificados — ${label}`;
+  const pedidos = new Set(filas.map((f) => f.ped_id)).size;
+  return (
+    <section className="an-section" aria-labelledby="rep-modificados">
+      <div className="an-section-head">
+        <h3 id="rep-modificados"><Pencil size={18} aria-hidden="true" /> {titulo}</h3>
+        <div className="an-chips">
+          <span className="an-chip">Pedidos editados <strong>{pedidos}</strong></span>
+          <span className="an-chip">Cambios <strong>{filas.length}</strong></span>
+        </div>
+      </div>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable: pedidos modificados">
+        <table className="table tabla-tarjetas">
+          <caption className="sr-only">{titulo}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fecha / Hora</th>
+              <th scope="col">Mesa</th>
+              <th scope="col">Tomado por</th>
+              <th scope="col">Modificado por</th>
+              <th scope="col">Qué cambió</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.length === 0 ? (
+              <tr><td colSpan={6} className="an-empty-row">Nadie modificó pedidos en este período.</td></tr>
+            ) : filas.map((f, i) => (
+              <tr key={`${f.ped_id}-${i}`}>
+                <td className="nowrap" data-label="Fecha / Hora">{fechaHoraCorta(f.fecha)}</td>
+                <td className="nowrap tt-titulo" data-label="Mesa">{mesaDe(f)}</td>
+                <td className="nowrap" data-label="Tomado por">
+                  {f.tomado_por_nombre ? <Persona usuId={f.tomado_por_id} nombre={f.tomado_por_nombre.split(' ')[0]} colorDe={colorDe} /> : (f.ped_nombre_invitado || 'Invitado')}
+                </td>
+                <td className="nowrap" data-label="Modificado por">
+                  <Persona usuId={f.usu_id} nombre={(f.modificado_por_nombre || 'Alguien').split(' ')[0]} colorDe={colorDe} />
+                </td>
+                <td data-label="Qué cambió">{(f.detalle ?? '').replace(/^Editó:\s*/, '') || '—'}</td>
+                <td className="nowrap" data-label="Estado">{ESTADO_PED[f.ped_estado] ?? f.ped_estado}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

@@ -60,6 +60,22 @@ export interface DatosPeriodo {
   cobrados: PedidoCobrado[];
   anulados: PedidoAnulado[];
   gastos: { negocio: number; externos: number };
+  /** Ediciones de pedidos (quién cambió qué y cuándo); el Excel no las usa. */
+  modificaciones?: ModificacionPedido[];
+}
+
+export interface ModificacionPedido {
+  ped_id: string;
+  fecha: string;
+  detalle: string | null;
+  usu_id: string;
+  modificado_por_nombre: string | null;
+  tomado_por_id: string | null;
+  tomado_por_nombre: string | null;
+  ped_estado: string;
+  ped_para_llevar: boolean;
+  ped_nombre_invitado: string | null;
+  mes_numero: number | null;
 }
 
 export interface PedidoCuadre {

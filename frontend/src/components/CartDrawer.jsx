@@ -4,7 +4,7 @@ import { Check, RectangleHorizontal, ShoppingBag, Trash2, Utensils, X } from 'lu
 import { Catalogo, Pedidos, descartarClaveIdem, esIdemConflicto, esIdemEnCurso, newIdempotencyKey, actividad } from '../api/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { itemsParaPedido, useCart } from '../context/CartContext';
+import { itemsParaPedido, useCart, verStock } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { TZ, dinero } from '../utils/format';
 import { MESAS_FISICAS } from '../utils/negocio';
@@ -215,7 +215,7 @@ export default function CartDrawer() {
               <div className="cart-stock" role="alert">
                 {excedidos.map((x) => (
                   <p key={x.id}>
-                    <strong>{x.nombre}</strong>: {x.stock <= 0 ? 'está agotado' : `solo ${x.stock === 1 ? 'queda 1' : `quedan ${x.stock}`}`} y tu orden tiene {x.pedidas}. Ajusta la cantidad.
+                    <strong>{x.nombre}</strong>: {x.stock <= 0 ? 'está agotado. Quítalo de tu orden.' : verStock() ? `solo ${x.stock === 1 ? 'queda 1' : `quedan ${x.stock}`} y tu orden tiene ${x.pedidas}. Ajusta la cantidad.` : 'no hay tantas unidades disponibles. Reduce la cantidad.'}
                   </p>
                 ))}
               </div>

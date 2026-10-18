@@ -9,7 +9,7 @@ import { useCart } from '../context/CartContext';
 import { primeraRutaAdmin } from '../admin/nav';
 import { initials } from '../utils/format';
 import { CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, RUC_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
-import { STAFF_PANTALLAS } from '../utils/scopes';
+import { INICIO_POR_ROL, STAFF_PANTALLAS } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import Actividad from './Actividad';
 import CartDrawer from './CartDrawer';
@@ -114,7 +114,8 @@ function UserMenu() {
           {accesos.length > 0 && <hr aria-hidden="true" />}
           <div className="dropdown-sec" aria-hidden="true">Mi cuenta</div>
           <ul className="dropdown-list">
-            <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> Mi cuenta y mis pedidos</Link></li>
+            {/* El cocinero no registra pedidos: su cuenta es solo su perfil */}
+            <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> {user.rolActivo === 'cocinero' ? 'Mi cuenta' : 'Mi cuenta y mis pedidos'}</Link></li>
           </ul>
           {isStaff && (
             <>
@@ -154,7 +155,9 @@ function HeaderSearch() {
 }
 
 export function Header() {
-  const { isAuth, isStaff } = useAuth();
+  const { isAuth, isStaff, user } = useAuth();
+  // El logo lleva al inicio solo a clientes y visitantes; el personal vuelve a su pantalla de trabajo
+  const inicio = isStaff ? INICIO_POR_ROL[user?.rolActivo] ?? '/mi-cuenta' : '/';
   const { count, abrir } = useCart();
   const accesos = useAccesosStaff();
   const { pathname } = useLocation();
@@ -167,7 +170,7 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link to="/" className="brand" aria-label="Sal y Canela, ir al inicio">
+        <Link to={inicio} className="brand" aria-label={isStaff ? 'Sal y Canela, ir a mi pantalla' : 'Sal y Canela, ir al inicio'}>
           <BrandMark />
           <BrandText />
         </Link>
@@ -199,9 +202,12 @@ export function Header() {
               <LogIn size={16} aria-hidden="true" /> <span className="hide-xs">Ingresar</span>
             </Link>
           )}
+          {/* El personal cambia de pantalla, marca asistencia y sale desde su menú de usuario: sin «☰» repetido */}
+          {!isStaff && (
           <button className="icon-btn menu-toggle" onClick={() => setMobile(true)} aria-label="Abrir menú" aria-expanded={mobile} aria-controls="menu-movil" aria-haspopup="dialog">
             <Menu size={22} aria-hidden="true" />
           </button>
+          )}
         </div>
       </div>
       <Drawer open={mobile} onClose={() => setMobile(false)} label="Menú" id="menu-movil" className="mobile-nav">

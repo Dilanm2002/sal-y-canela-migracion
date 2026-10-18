@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Info } from 'lucide-react';
-import { Alert, usePageTitle } from '../components/ui';
+import { ArrowLeft } from 'lucide-react';
+import { usePageTitle } from '../components/ui';
 import { CORREO_NEGOCIO } from '../utils/negocio';
 import '../components/publico/publico.css';
 
@@ -69,12 +69,6 @@ export default function Privacidad() {
             Podemos actualizar este documento ocasionalmente. Si hacemos cambios importantes, lo indicaremos en esta misma
             página con una nueva fecha de "última actualización".
           </p>
-
-          <Alert tone="info" icon={Info} title="Nota">
-            Este documento es una plantilla general redactada para reflejar honestamente cómo funciona hoy la aplicación.
-            No reemplaza asesoría legal: antes de operar formalmente, conviene que un abogado la revise para confirmar que
-            cumple con todos los requisitos de la Ley Orgánica de Protección de Datos Personales del Ecuador.
-          </Alert>
 
           <p style={{ marginTop: 24 }}>
             <Link to="/" className="btn"><ArrowLeft size={18} aria-hidden="true" /> Volver al inicio</Link>

@@ -387,7 +387,6 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 @media (max-width: 1024px) { .adm-side-staff { display: grid; gap: 6px; } }
 
 /* Tooltips de la barra superior: hacia abajo y alineados a la derecha (arriba quedaban fuera de la pantalla) */
-.adm-topbar [data-tip]:hover::after, .adm-topbar [data-tip]:focus-visible::after { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; transform: none; }
 
 /* Resumen de módulo («108 platos · 13 categorías · …»): mini tarjetas con ícono y color por tipo de dato */
 .adm-resumen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }

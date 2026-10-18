@@ -243,10 +243,10 @@ export default function Mesero() {
   return (
     <div className="container staff-page">
       <div className="staff-head">
-        <div>
-          <h1>Mesas</h1>
-          <p>Toca una mesa para agregarle platos, o arma un pedido nuevo desde la carta.</p>
-        </div>
+        <h1 className="cocina-titulo caja-titulo">
+          <UtensilsCrossed size={30} strokeWidth={2} aria-hidden="true" />
+          Mesas
+        </h1>
         <div className="staff-head-actions">
           <button type="button" className="icon-btn" onClick={recargar} aria-label="Actualizar mesas" data-tip="Actualizar">
             <RefreshCw size={18} aria-hidden="true" />

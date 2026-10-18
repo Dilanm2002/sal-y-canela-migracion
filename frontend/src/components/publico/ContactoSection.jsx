@@ -3,7 +3,12 @@ import { CheckCircle2, Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { Mensajes } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, TELEFONO_NEGOCIO } from '../../utils/negocio';
-import { LIMITES, limpiar, soloDigitos, validarContacto } from '../../utils/validation';
+import { LIMITES, limpiar, mascaraCorreo, soloDigitos, soloNombre, validarContacto } from '../../utils/validation';
+
+// Máscaras: no se puede escribir lo que nunca sería válido (números en el nombre, espacios en el
+// correo, un teléfono que no empiece por 0); la validación completa sigue al salir de cada campo
+const mascaraTelefono = (v) => soloDigitos(v).replace(/^[1-9]+/, '').slice(0, 10);
+const mascaraNombre = (v) => soloNombre(v).replace(/^\s+/, '');
 import { Alert, Field, RequiredLegend, Spinner } from '../ui';
 import './publico.css';
 
@@ -101,14 +106,14 @@ export default function ContactoSection({ titulo: TituloTag = 'h2' }) {
               )}
               <div className="form-grid">
                 <Field label="Nombre" required error={errors.nombre} id="cf-nombre">
-                  {(p) => <input {...p} className="input" autoComplete="name" maxLength={LIMITES.nombrePersona} placeholder="Ej: María López" value={form.nombre} onChange={cambiar('nombre')} onBlur={alSalir('nombre')} />}
+                  {(p) => <input {...p} className="input" autoComplete="name" maxLength={LIMITES.nombrePersona} placeholder="Ej: María López" value={form.nombre} onChange={cambiar('nombre', mascaraNombre)} onBlur={alSalir('nombre')} />}
                 </Field>
                 <Field label="Correo electrónico" required error={errors.email} id="cf-email" hint="Gmail, Yahoo, Outlook o Hotmail">
-                  {(p) => <input {...p} className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={LIMITES.correo} placeholder="Ej: maria@gmail.com" value={form.email} onChange={cambiar('email', (v) => v.replace(/\s/g, ''))} onBlur={alSalir('email')} />}
+                  {(p) => <input {...p} className="input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={LIMITES.correo} placeholder="Ej: maria@gmail.com" value={form.email} onChange={cambiar('email', mascaraCorreo)} onBlur={alSalir('email')} />}
                 </Field>
               </div>
               <Field label={<>Teléfono <span className="cf-opt">(opcional)</span></>} error={errors.telefono} id="cf-telefono" hint="Celular 09XXXXXXXX o fijo 0[2-7]XXXXXXX">
-                {(p) => <input {...p} className="input" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={LIMITES.telefono} placeholder="Ej: 0991234567" value={form.telefono} onChange={cambiar('telefono', soloDigitos)} onBlur={alSalir('telefono')} />}
+                {(p) => <input {...p} className="input" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={LIMITES.telefono} placeholder="Ej: 0991234567" value={form.telefono} onChange={cambiar('telefono', mascaraTelefono)} onBlur={alSalir('telefono')} />}
               </Field>
               <Field label="Mensaje" required error={errors.mensaje} id="cf-mensaje">
                 {(p) => (

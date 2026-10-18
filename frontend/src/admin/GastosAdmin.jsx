@@ -11,7 +11,7 @@ import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useConfirm } from '../components/ui';
 import { addDays, fmtDate, num } from '../utils/format';
-import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraNumero, numero, texto } from '../utils/validation';
+import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraDescripcionGasto, mascaraNumero, numero, texto } from '../utils/validation';
 import { METODOS_GASTO } from '../components/staff/metodosGasto';
 import { Persona } from '../components/staff/TomadoPor';
 import { useColorPersonal } from '../components/staff/coloresPersonal';
@@ -156,7 +156,7 @@ export default function GastosAdmin() {
             <Field label="Descripción" required error={err.descripcion} className="gasto-form2__desc">
               {(p) => (
                 <input {...p} className="input" maxLength={LIMITES.descripcionGasto} autoComplete="off"
-                  placeholder="Ej: Gas, ingredientes, mantenimiento…" value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)}
+                  placeholder="Ej: Gas, ingredientes, mantenimiento…" value={form.descripcion} onChange={(e) => set('descripcion', mascaraDescripcionGasto(e.target.value))}
                   onBlur={() => form.descripcion.trim() && setErr((x) => ({ ...x, descripcion: descripcionGasto(form.descripcion) ?? undefined }))} />
               )}
             </Field>

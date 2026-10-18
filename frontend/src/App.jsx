@@ -89,6 +89,16 @@ function AdminInicio() {
   return <Navigate to={primeraRutaAdmin(hasScope) ?? INICIO_POR_ROL[user?.rolActivo] ?? '/'} replace />;
 }
 
+/**
+ * Páginas del sitio para clientes (inicio, carta, contacto): el personal no entra, va a su pantalla.
+ * (Privacidad, Mi cuenta y el acceso siguen abiertos para todos.)
+ */
+function SoloClientes({ children }) {
+  const { user, isStaff } = useAuth();
+  if (isStaff) return <Navigate to={INICIO_POR_ROL[user?.rolActivo] ?? '/mi-cuenta'} replace />;
+  return children;
+}
+
 /** Guard de una pantalla operativa (Caja / Mesero / Cocina) según STAFF_PANTALLAS. */
 const Staff = ({ pantalla, children }) => (
   <RequireAuth staff>
@@ -128,9 +138,9 @@ export default function App() {
           <Route path="pantalla-menu" element={<PantallaMenu />} />
 
           <Route element={<PublicLayout />}>
-            <Route index element={<Home />} />
-            <Route path="menu" element={<Menu />} />
-            <Route path="contacto" element={<Contacto />} />
+            <Route index element={<SoloClientes><Home /></SoloClientes>} />
+            <Route path="menu" element={<SoloClientes><Menu /></SoloClientes>} />
+            <Route path="contacto" element={<SoloClientes><Contacto /></SoloClientes>} />
             <Route path="privacidad" element={<Privacidad />} />
             {/* Ingreso y registro: página aparte con la estructura de DescubreEC (pages/Acceso.jsx) */}
             <Route path="login" element={<Acceso tab="login" />} />

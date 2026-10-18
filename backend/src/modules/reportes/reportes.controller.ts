@@ -91,7 +91,7 @@ export class ReportesController {
   // ─── NUEVOS (05 §8.2, §8.9, §9.3) ───────────────────────────────────────────────────────────
 
   @Get('periodo')
-  @ApiOperation({ summary: 'Pedidos cobrados (con ítems y pagos), anulados y gastos del período (por defecto hoy)' })
+  @ApiOperation({ summary: 'Pedidos cobrados (con ítems y pagos), anulados, gastos y ediciones de pedidos del período (por defecto hoy)' })
   periodo(@Query() q: RangoQueryDto) {
     const { desde, hasta } = resolverRango(q, rangoHoy());
     return this.reportes.periodo(desde, hasta);

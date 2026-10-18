@@ -1,19 +1,17 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CategoryIcon } from '../utils/icons';
-import { STOCK_BAJO } from '../utils/negocio';
 import { precioTxt } from './publico/catalogo';
 import './publico/publico.css';
 
 /**
  * Tarjeta de plato (02 §20.12): estructura `.a-card` de DescubreEC con la identidad de Sal y Canela.
- * - Badge de categoría con `--cat-c`, «Nuevo», y stock «Agotado» / «Quedan N» (04 §6.1).
+ * - Badge de categoría con `--cat-c`, «Nuevo», y stock «Agotado» (04 §6.1).
  * - Toda la tarjeta abre el detalle; «Ordenar» agrega directo o abre el detalle si hay que elegir.
  * `plato` viene normalizado con `normalizarPlato` (components/publico/catalogo.js).
  */
 export default function PlatoCard({ plato: p, index = 0, onVer, onOrdenar, nivelTitulo: TituloCard = 'h3' }) {
   const [imgError, setImgError] = useState(false);
-  const bajo = !p.agotado && p.stock > 0 && p.stock <= STOCK_BAJO;
   const estiloCat = p.color ? { '--cat-c': p.color } : undefined;
   return (
     <article
@@ -35,7 +33,6 @@ export default function PlatoCard({ plato: p, index = 0, onVer, onOrdenar, nivel
           {p.nuevo && <span className="badge badge-nuevo">Nuevo</span>}
         </div>
         {p.agotado && <span className="stock-badge stock-badge--agotado">Agotado</span>}
-        {bajo && <span className="stock-badge stock-badge--bajo">Quedan {p.stock}</span>}
       </div>
       <div className="a-card-body">
         <TituloCard className="a-card-title">{p.nombre}</TituloCard>

@@ -52,6 +52,9 @@ export const platoParaCarrito = (p) => ({
 });
 
 /** Unidades de un plato ya en la orden, sumando todas sus variantes (sin sopa, para llevar, opciones…). */
+/** El stock exacto solo lo ve el personal (Mesero/Caja); el cliente final solo sabe si hay o no. */
+export const verStock = () => /^\/(mesero|caja)/.test(window.location.pathname);
+
 const unidadesDe = (items, platId, excepto) => items.reduce((s, i) => s + (i.id === platId && i.lineId !== excepto ? i.cantidad : 0), 0);
 
 /** Mapea las líneas del carrito al DTO de POST /pedidos (03 §17.3, 02 §20.5). */
@@ -112,7 +115,7 @@ export function CartProvider({ children }) {
     // No se puede pedir más de lo que hay (sumando las variantes del mismo plato)
     const st = p.id in stockRef.current ? stockRef.current[p.id] : p.stock;
     if (st != null && unidadesDe(itemsRef.current, p.id) + 1 > st) {
-      toast(st <= 0 ? `"${p.nombre}" está agotado` : `Solo ${st === 1 ? 'queda 1' : `quedan ${st}`} de "${p.nombre}" y ya están en tu orden`, 'warning');
+      toast(st <= 0 ? `"${p.nombre}" está agotado` : verStock() ? `Solo ${st === 1 ? 'queda 1' : `quedan ${st}`} de "${p.nombre}" y ya están en tu orden` : `Ya no hay más unidades disponibles de "${p.nombre}"`, 'warning');
       return false;
     }
     const key = lineKey(exclusiones, paraLlevar, opcionesElegidas);
@@ -165,7 +168,7 @@ export function CartProvider({ children }) {
     const linea = itemsRef.current.find((i) => i.lineId === lineId);
     const st = linea ? stockDe(linea.id, linea) : null;
     if (linea && st != null && n > linea.cantidad && unidadesDe(itemsRef.current, linea.id, lineId) + n > st) {
-      toast(`Solo ${st === 1 ? 'queda 1' : `quedan ${st}`} de "${linea.nombre}"`, 'warning');
+      toast(verStock() ? `Solo ${st === 1 ? 'queda 1' : `quedan ${st}`} de "${linea.nombre}"` : `Ya no hay más unidades disponibles de "${linea.nombre}"`, 'warning');
       return;
     }
     setItems((prev) => (n <= 0 ? prev.filter((i) => i.lineId !== lineId) : prev.map((i) => (i.lineId === lineId ? { ...i, cantidad: Math.min(99, n) } : i))));

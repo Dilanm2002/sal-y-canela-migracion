@@ -232,9 +232,9 @@
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 @media (max-width: 640px) {
-  .modal-backdrop { align-items: flex-end; padding: 0; }
-  .modal { max-height: 94vh; border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .modal-foot { border-radius: 0; }
+  /* Centrado en la pantalla también en móvil, con margen a los lados y esquinas redondeadas */
+  .modal-backdrop { align-items: center; padding: 12px; }
+  .modal { max-height: calc(100dvh - 24px); border-radius: var(--r-lg); }
   .modal-foot .btn { flex: 1; }
 }
 
@@ -393,14 +393,18 @@
 .slot.low small { color: var(--warning); }
 
 /* ── Tooltip simple ──────────────────────────────────────────────────── */
-/* :where() = sin especificidad: no pisa la posición de botones absolutos (ej. la X del detalle del plato) */
-:where([data-tip]) { position: relative; }
-[data-tip]:hover::after, [data-tip]:focus-visible::after {
-  content: attr(data-tip);
-  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  background: var(--text); color: #fff; font-size: 0.78rem; font-weight: 500;
-  padding: 6px 10px; border-radius: 6px; white-space: nowrap; z-index: 20; pointer-events: none;
+/* Lo dibuja components/TooltipGlobal.jsx fuera del contenido (posición fija): ninguna tabla o tarjeta
+   con scroll lo recorta y nunca se sale de la pantalla */
+.tip-global {
+  position: fixed; z-index: 10050; max-width: min(280px, calc(100vw - 16px)); pointer-events: none;
+  background: var(--text); color: #fff; font-size: 0.78rem; font-weight: 500; line-height: 1.35;
+  padding: 6px 10px; border-radius: 6px; box-shadow: 0 6px 18px rgba(28, 12, 4, 0.22);
+  animation: tipEntra 0.12s ease-out;
 }
+.tip-global::after { content: ""; position: absolute; top: 100%; left: var(--flecha, 50%); transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--text); }
+.tip-global.abajo::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--text); }
+@keyframes tipEntra { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tip-global { animation: none; } }
 
 /* ── Dropdown ────────────────────────────────────────────────────────── */
 .dropdown { position: relative; }

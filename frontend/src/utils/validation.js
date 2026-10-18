@@ -272,3 +272,17 @@ export function descripcionGasto(v) {
   if (esTextoRepetitivo(t.toLowerCase().replace(/\s+/g, ''))) return 'Escribe qué se compró o pagó, no texto repetido';
   return null;
 }
+
+/**
+ * Máscara de la descripción de un gasto mientras se escribe: solo letras, números, espacios y signos
+ * comunes, a lo más 6 números seguidos y sin repetir el mismo carácter más de 3 veces
+ * («12312313123131» queda en «123123»). La validación completa la hace descripcionGasto.
+ */
+export function mascaraDescripcionGasto(v) {
+  return String(v ?? '')
+    .replace(/[^\p{L}\d\s.,;:()\-/#&+%'"$]/gu, '')
+    .replace(/\d{7,}/g, (m) => m.slice(0, 6))
+    .replace(/(.)\1{3,}/gu, '$1$1$1')
+    .replace(/^\s+/, '')
+    .replace(/\s{2,}/g, ' ');
+}

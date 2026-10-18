@@ -8,7 +8,7 @@ import { Gastos } from '../../api/client';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useAsync, useConfirm } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { GASTO_METODO, dinero, fmtDateLong, fmtHora, num, round2 } from '../../utils/format';
-import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraNumero, numero } from '../../utils/validation';
+import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraDescripcionGasto, mascaraNumero, numero } from '../../utils/validation';
 
 const VACIO = { descripcion: '', monto: '', categoriaId: '', metodoPago: 'efectivo' };
 
@@ -102,7 +102,7 @@ export default function GastosDelDia({ fecha, query, onCambio, soloLectura = fal
           {err.api && <Alert tone="danger">{err.api}</Alert>}
           <Field label="Descripción" required error={err.descripcion}>
             {(p) => (
-              <input {...p} className="input" maxLength={LIMITES.descripcionGasto} value={f.descripcion} onChange={(e) => set('descripcion')(e.target.value)}
+              <input {...p} className="input" maxLength={LIMITES.descripcionGasto} value={f.descripcion} onChange={(e) => set('descripcion')(mascaraDescripcionGasto(e.target.value))}
                 onBlur={() => f.descripcion.trim() && setErr((x) => ({ ...x, descripcion: descripcionGasto(f.descripcion) ?? undefined }))}
                 placeholder="Ej: Gas, ingredientes, mantenimiento…" autoComplete="off" />
             )}

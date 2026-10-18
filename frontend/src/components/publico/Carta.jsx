@@ -87,7 +87,7 @@ export default function Carta({ filtroInicial = DESTACADOS, titulo: TituloTag = 
     if (p.agotado) return;
     const enOrden = items.filter((i) => i.id === p.id).reduce((s, i) => s + i.cantidad, 0);
     if (p.stock > 0 && enOrden >= p.stock) {
-      toast(`Solo hay ${p.stock} ${p.stock === 1 ? 'disponible' : 'disponibles'} de "${p.nombre}" y ya están en tu orden.`, 'warning');
+      toast(`Ya no hay más unidades disponibles de "${p.nombre}".`, 'warning');
       return;
     }
     agregar(p, exclusiones, false, opciones);

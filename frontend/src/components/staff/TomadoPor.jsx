@@ -18,7 +18,7 @@ export function Persona({ usuId, nombre, colorDe }) {
  * «Tomado por [rol] Moises» y, si alguien más lo editó, «Modificado por Dilan · 13:30»
  * (la última edición; el detalle de todas queda en el título al pasar el mouse).
  */
-export default function TomadoPor({ pedido: p }) {
+export default function TomadoPor({ pedido: p, conModificaciones = true }) {
   const colorDe = useColorPersonal();
   const mods = p.modificaciones ?? [];
   const ultima = mods[mods.length - 1];
@@ -30,7 +30,7 @@ export default function TomadoPor({ pedido: p }) {
           ? <Persona usuId={p.usu_id} nombre={p.nombre_usuario} colorDe={colorDe} />
           : <strong>{p.nombre_usuario}</strong>)}
       </span>
-      {ultima && (
+      {conModificaciones && ultima && (
         <span
           className="pedido-modif"
           title={mods.map((m) => `${fmtHora(m.fecha)} · ${m.nombre || 'Alguien'}: ${m.detalle ?? 'editó el pedido'}`).join('\n')}

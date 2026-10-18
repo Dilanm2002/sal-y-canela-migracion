@@ -2,7 +2,7 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useRef, us
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import '../styles/admin.css';
 import Actividad from '../components/Actividad';
-import { ExternalLink, Home, KeyRound, LogOut, Menu, X } from 'lucide-react';
+import { KeyRound, LogOut, Menu, X } from 'lucide-react';
 import { Auth, Catalogo, Mensajes, Pedidos } from '../api/client';
 import { Field, Modal, RequiredLegend, Spinner, useFocusTrap } from '../components/ui';
 import { AsistenciaButton, CambiarRolButtons } from '../components/StaffTools';
@@ -163,7 +163,6 @@ export default function AdminLayout() {
                 <AsistenciaButton className="adm-side-btn" />
                 <CambiarRolButtons className="adm-side-btn" />
               </div>
-              <Link to="/" className="adm-side-btn"><Home size={16} aria-hidden="true" /> Ir al sitio (Inicio)</Link>
               <button className="adm-side-btn logout" onClick={() => { logout(); navigate('/'); }}><LogOut size={16} aria-hidden="true" /> Cerrar sesión</button>
             </div>
           </div>
@@ -180,7 +179,6 @@ export default function AdminLayout() {
             <h1>{current.titulo ?? current.label}</h1>
             <div className="adm-topbar-right">
               <span className="adm-topbar-user hide-mobile">{user.nombre.split(' ')[0]} · {rolLabel}</span>
-              <Link to="/" className="icon-btn" aria-label="Ir al sitio público" data-tip="Ver sitio público"><ExternalLink size={19} /></Link>
             </div>
           </header>
           <Actividad />

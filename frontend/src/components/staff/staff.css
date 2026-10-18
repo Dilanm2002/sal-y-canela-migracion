@@ -509,3 +509,55 @@
 .mesero-plato-wrap.con-info .mesero-plato { padding-right: 40px; }
 .mesero-ing-pop { bottom: calc(100% - 2px); }
 .mesero-ing-pop::after { right: 13px; }
+
+/* Encabezado con solo el título (Caja, Mesas): título y acciones en la misma línea, también en móvil */
+.staff-head:has(> .caja-titulo) { align-items: center; flex-wrap: nowrap; }
+.staff-head:has(> .caja-titulo) .staff-head-actions { flex-wrap: nowrap; }
+
+/* ── Modal «Llamar mesero»: encabezado oscuro de la marca, «Todos» destacado y cada mesero con su color ── */
+.modal.modal-llamar { max-width: 460px; overflow: hidden; }
+.modal-llamar .modal-head { padding: 18px 20px; border-bottom: 0; background: var(--brown-dark); color: #fff; }
+.modal-llamar .modal-head h2 { color: #fff; font-family: var(--font-brand); font-size: 1.7rem; }
+.modal-llamar .modal-head p { color: #E9D3BD; }
+.modal-llamar .modal-head .icon-btn { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.modal-llamar .modal-head .icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.modal-llamar .modal-body { padding: 18px 20px 20px; }
+.llamar-lista { display: flex; flex-direction: column; gap: 10px; }
+.llamar-op { --p-c: var(--brown-mid); display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 1.5px solid #E2D2BF; border-radius: 14px; background: #fff; color: var(--brown-dark); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+.llamar-op:hover { border-color: var(--p-c); background: color-mix(in srgb, var(--p-c) 6%, #fff); box-shadow: 0 4px 14px rgba(59, 26, 8, 0.08); }
+.llamar-op:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.llamar-op__avatar { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--p-c); color: #fff; font-weight: 800; font-size: 0.95rem; }
+.llamar-op__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.llamar-op__txt strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llamar-op__txt span { font-size: 0.8rem; color: var(--text-muted); }
+.llamar-op__accion { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; background: #F7EBDD; color: var(--primary); font-size: 0.82rem; font-weight: 800; }
+.llamar-op:hover .llamar-op__accion { background: var(--primary); color: #fff; }
+.llamar-op--todos { border-color: var(--primary); background: linear-gradient(135deg, #FDF3EA, #fff); }
+.llamar-op--todos .llamar-op__ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--primary); color: #fff; }
+.llamar-op--todos .llamar-op__ir { flex-shrink: 0; color: var(--primary); }
+.llamar-sep { margin: 4px 2px 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .llamar-op { transition: none; } }
+
+/* ── Comandas de Cocina (patrón KDS): cabecera oscura con la mesa, espera en grande con color por
+   urgencia (verde · ámbar ≥10 min · rojo ≥20 min), platos grandes con su cantidad y el resto abajo ── */
+.comanda { --urg: #2E7A5B; --urg-bg: #E7F3EC; border: 1.5px solid #EADBC8; border-top: 5px solid var(--urg); border-radius: 16px; box-shadow: 0 4px 16px rgba(59, 26, 8, 0.07); }
+.comanda--medio { --urg: #B7791F; --urg-bg: #FDF1DC; }
+.comanda--tarde { --urg: #C0392B; --urg-bg: #FDE8E6; }
+.cocina .comanda__head { align-items: center; gap: 12px; padding: 14px 16px; background: linear-gradient(135deg, var(--brown-dark), #5a2a10); border-bottom: 0; }
+.comanda__mesa-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cocina .comanda__mesa { color: #fff; font-size: 1.3rem; line-height: 1.15; }
+.cocina .comanda__mesa svg { color: #F5B78C; flex-shrink: 0; }
+.comanda__sub { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; color: #E9D3BD; font-variant-numeric: tabular-nums; }
+.comanda__espera { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; padding: 6px 10px; border-radius: 12px; background: var(--urg-bg); color: var(--urg); line-height: 1; }
+.comanda__espera strong { font-size: 1.45rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.comanda__espera small { margin-top: 2px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.comanda__body { padding: 6px 16px 10px; }
+.cocina .comanda .staff-lineas li { grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; }
+.cocina .comanda .staff-lineas li > span:last-child:empty { display: none; }
+.cocina .comanda .staff-qty { display: grid; place-items: center; min-width: 38px; height: 34px; padding: 0 8px; border-radius: 10px; background: #F7EBDD; color: var(--primary); font-weight: 900; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.cocina .comanda .staff-linea-nombre { font-size: 1.08rem; font-weight: 700; color: var(--brown-dark); }
+.comanda__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 16px 12px; border-top: 1px dashed #EADBC8; background: #FFFCF8; font-size: 0.82rem; color: var(--text-muted); }
+.comanda__pie strong { color: var(--text-2); }
+.comanda__pie .persona-chip { font-size: 0.8rem; }
+.cocina .comanda .staff-banner-prioridad { border-radius: 0; }
+@media (max-width: 480px) { .cocina .comanda__mesa { font-size: 1.15rem; } .comanda__espera strong { font-size: 1.25rem; } }

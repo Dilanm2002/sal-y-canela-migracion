@@ -1950,7 +1950,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
       security:
         - bearerAuth: []
-      summary: Pedidos cobrados (con ítems y pagos), anulados y gastos del período (por defecto hoy)
+      summary: Pedidos cobrados (con ítems y pagos), anulados, gastos y ediciones de pedidos del período (por defecto hoy)
       tags:
         - Reportes
   /reports/sales:

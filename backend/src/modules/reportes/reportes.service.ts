@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PRIORIDAD } from '../../common/auth/scopes';
 import { DbService } from '../../common/db/db.service';
-import { DatosPeriodo, PedidoAnulado, PedidoCobrado, PedidoCuadre, r2, resumenCuadre } from './reportes.calculos';
+import { DatosPeriodo, ModificacionPedido, PedidoAnulado, PedidoCobrado, PedidoCuadre, r2, resumenCuadre } from './reportes.calculos';
 
 /**
  * Reportes (03 §10 + 05 §8). Todo es lectura. Las vistas `v_*` existen en la base y no se tocan.
@@ -68,6 +68,24 @@ const SQL_ANULADOS = `
   LEFT JOIN usuarios ua ON ua.usu_id = p.ped_anulado_por
   WHERE p.ped_estado = 'anulado' AND p.ped_fecha BETWEEN $1 AND $2
   ORDER BY p.ped_anulado_en DESC NULLS LAST, p.ped_id DESC`;
+
+/**
+ * Ediciones de pedidos en el período (por la fecha de la edición, hora de Ecuador): filas de
+ * historial_pedido con el mismo estado antes y después (registrarModificacion en pedidos.service).
+ */
+const SQL_MODIFICACIONES = `
+  SELECT p.ped_id, h.hist_fecha AS fecha, h.hist_motivo AS detalle, h.hist_usuario AS usu_id,
+         ${nombreDe('uh')} AS modificado_por_nombre, p.usu_id AS tomado_por_id, ${nombreDe('u')} AS tomado_por_nombre,
+         p.ped_estado, p.ped_para_llevar, p.ped_nombre_invitado, m.mes_numero
+  FROM historial_pedido h
+  JOIN pedidos p ON p.ped_id = h.ped_id
+  LEFT JOIN mesas m ON m.mes_id = p.mes_id
+  LEFT JOIN usuarios u ON u.usu_id = p.usu_id
+  LEFT JOIN usuarios uh ON uh.usu_id = h.hist_usuario
+  WHERE h.hist_estado_anterior = h.hist_estado_nuevo AND h.hist_usuario IS NOT NULL
+    AND (h.hist_fecha AT TIME ZONE 'America/Guayaquil')::date BETWEEN $1 AND $2
+  ORDER BY h.hist_fecha DESC
+  LIMIT 500`;
 
 const SQL_CUADRE_PEDIDOS = `
   SELECT p.ped_id, p.ped_estado, p.ped_total, p.ped_hora, p.ped_nombre_invitado, p.ped_para_llevar,
@@ -138,7 +156,7 @@ export class ReportesService {
    * gastos del negocio (efectivo + transferencia) y externos (informativos). Filtra por `ped_fecha`.
    */
   async periodo(desde: string, hasta: string): Promise<DatosPeriodo> {
-    const [cobrados, anulados, g] = await Promise.all([
+    const [cobrados, anulados, g, modificaciones] = await Promise.all([
       this.db.query<PedidoCobrado>(SQL_COBRADOS, [desde, hasta]),
       this.db.query<PedidoAnulado>(SQL_ANULADOS, [desde, hasta]),
       this.db.one<{ negocio: string; externos: string }>(
@@ -147,8 +165,9 @@ export class ReportesService {
          FROM gastos WHERE gast_fecha BETWEEN $1 AND $2`,
         [desde, hasta],
       ),
+      this.db.query<ModificacionPedido>(SQL_MODIFICACIONES, [desde, hasta]),
     ]);
-    return { desde, hasta, cobrados, anulados, gastos: { negocio: r2(g?.negocio), externos: r2(g?.externos) } };
+    return { desde, hasta, cobrados, anulados, gastos: { negocio: r2(g?.negocio), externos: r2(g?.externos) }, modificaciones };
   }
 
   /**
