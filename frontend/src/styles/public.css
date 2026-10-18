@@ -638,3 +638,8 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .cart-stock { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #FDECEC; border: 1px solid #F5C2BE; color: #8E1B12; font-size: 0.88rem; }
 .cart-stock p { margin: 0; }
 .cart-stock p + p { margin-top: 4px; }
+
+/* Mapa de mesas (Mesero): solo las mesas, más grandes, ocupando el ancho de la tarjeta */
+.mesa-grid--mapa { gap: 10px; }
+.mesa-grid--mapa button { min-height: 58px; font-size: 1.15rem; border-radius: 12px; }
+@media (max-width: 480px) { .mesa-grid--mapa { gap: 8px; } .mesa-grid--mapa button { min-height: 50px; } }

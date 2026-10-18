@@ -308,7 +308,7 @@ export default function Mesero() {
           {/* Mapa de mesas */}
           <section className="card card-pad" aria-labelledby="mapa-mesas">
             <h2 id="mapa-mesas" className="panel-title">Mapa de mesas</h2>
-            <div className="mesa-grid" role="group" aria-label="Mesas del local">
+            <div className="mesa-grid mesa-grid--mapa" role="group" aria-label="Mesas del local">
               {Array.from({ length: MESAS_FISICAS }, (_, k) => k + 1).map((n) => {
                 const p = pedidos.find((x) => !x.es_para_llevar && x.mes_numero === n);
                 const ocupada = ocupadas.includes(n);
@@ -327,9 +327,6 @@ export default function Mesero() {
                 );
               })}
             </div>
-            <p className="hint" style={{ marginTop: 8 }}>
-              {ocupadas.length ? `${ocupadas.length} ${ocupadas.length === 1 ? 'mesa ocupada' : 'mesas ocupadas'}.` : 'Todas las mesas están libres.'} Las libres se eligen al confirmar en «Mi Orden».
-            </p>
           </section>
 
           {/* Mesas activas */}

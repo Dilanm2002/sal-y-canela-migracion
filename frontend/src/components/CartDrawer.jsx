@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, RectangleHorizontal, ShoppingBag, Trash2, Utensils, X } from 'lucide-react';
-import { Catalogo, Pedidos, descartarClaveIdem, esIdemConflicto, esIdemEnCurso, newIdempotencyKey } from '../api/client';
+import { Catalogo, Pedidos, descartarClaveIdem, esIdemConflicto, esIdemEnCurso, newIdempotencyKey, actividad } from '../api/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { itemsParaPedido, useCart } from '../context/CartContext';
@@ -111,13 +111,14 @@ export default function CartDrawer() {
         ...(esPersonal && window.location.pathname.startsWith('/caja') ? { comoRol: 'cajero' } : {}),
       }, idem.current);
       idem.current = null;
+      toast(esPersonal ? `Pedido enviado a cocina${!llevar ? ` · Mesa ${mesa}` : ' · Para llevar'}` : '¡Pedido enviado! Te avisaremos cuando esté listo.', 'success');
+      await actividad.pausaExito();
       vaciar();
       setNombre('');
       setMesa(null);
       setModo('mesa');
       setConfirmando(false);
       cerrar();
-      toast(esPersonal ? `Pedido enviado a cocina${!llevar ? ` · Mesa ${mesa}` : ' · Para llevar'}` : '¡Pedido enviado! Te avisaremos cuando esté listo.', 'success');
     } catch (e) {
       if (esIdemEnCurso(e)) {
         // La primera petición sigue en curso: se conserva la clave; reintentar no duplica el pedido

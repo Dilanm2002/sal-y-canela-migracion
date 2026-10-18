@@ -97,6 +97,7 @@ export const actividad = (() => {
   // exito: { id, msg, t } al terminar bien una escritura (el círculo se pone verde con ese mensaje)
   let estado = { enCurso: 0, escrituras: 0, desde: 0, exito: null };
   let nExito = 0;
+  let finEscritura = 0;
   const subs = new Set();
   const emitir = () => subs.forEach((f) => f());
   const set = (dn, dw, extra = {}) => {
@@ -108,10 +109,12 @@ export const actividad = (() => {
     get: () => estado,
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     seguir: (p, escritura = false, etiqueta = null) => {
+      // Las recargas que siguen a un guardado son de fondo: no abren la ventana (el ✓ ya lo dijo)
+      if (!escritura && Date.now() - finEscritura < 5000) return p;
       set(1, escritura ? 1 : 0, escritura ? { exito: null, etiqueta } : {});
       if (!escritura) return p.finally(() => set(-1, 0));
       return p.then(
-        (v) => { set(-1, -1, { exito: { id: ++nExito, msg: null, t: Date.now() } }); return v; },
+        (v) => { finEscritura = Date.now(); set(-1, -1, { exito: { id: ++nExito, msg: null, t: Date.now() } }); return v; },
         (e) => { set(-1, -1, { exito: null }); throw e; },
       );
     },
@@ -119,6 +122,8 @@ export const actividad = (() => {
      * Un toast de éxito justo después de guardar se muestra DENTRO del círculo verde (un solo aviso).
      * Devuelve true si lo tomó; si no, el toast se muestra normal.
      */
+    /** Espera a que se vea el ✓ antes de cerrar la ventana o cambiar de pantalla (todo a la vez). */
+    pausaExito: () => new Promise((r) => setTimeout(r, 750)),
     reclamarExito: (msg) => {
       if (!estado.exito || Date.now() - estado.exito.t > 1500 || estado.exito.msg) return false;
       estado = { ...estado, exito: { ...estado.exito, msg } };

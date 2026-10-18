@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Check, CloudOff, WifiOff } from 'lucide-react';
 import { actividad } from '../api/client';
@@ -14,7 +15,7 @@ const GUARDAR_MS = 150;
 const CARGAR_MS = 4000;
 const LENTO_MS = 4000;
 const CORTE_MS = 8000;
-const EXITO_MS = 1800;
+const EXITO_MS = 1100;
 
 /** Ventana (diálogo) abierta más arriba, o null. Se sigue con un observador del <body>. */
 function useModalAbierto() {
@@ -61,6 +62,7 @@ export default function Actividad() {
   const [lento, setLento] = useState(false);
   const [corteLargo, setCorteLargo] = useState(false);
   const modal = useModalAbierto();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!enCurso) { setVisible(false); setLento(false); return undefined; }
@@ -74,11 +76,15 @@ export default function Actividad() {
   useEffect(() => {
     if (!exito) return undefined;
     // El éxito solo se omite si enseguida se abre una ventana de resultado propia (p. ej. «Pedido cobrado»)
-    setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro') });
+    setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro'), en: modal, ruta: pathname });
     const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('.postcobro') ? { ...v, conModal: true } : v)), 60);
     const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
     return () => { clearTimeout(t); clearTimeout(t0); };
-  }, [exito]);
+  }, [exito]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Sincronizado: si se cierra la ventana del ✓ o se cambia de pantalla, el aviso desaparece con ella
+  useEffect(() => {
+    setVerExito((v) => (v && ((v.en && v.en !== modal) || v.ruta !== pathname) ? null : v));
+  }, [modal, pathname]);
   // «Guardando…» siempre en el mismo lugar, haya o no una ventana abierta (un solo indicador en todo el sistema)
   const enCarga = !!document.querySelector('[data-pantalla-carga]');
   const trabajando = visible && enCurso > 0 && !enCarga;
