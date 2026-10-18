@@ -266,18 +266,14 @@ export default function Mesero() {
                       if (n > num(l.cantidad) && unidadesEnPedido(l.plat_id) - num(l.cantidad) + n > maxEnPedido(l.plat_id)) { avisoStock(l.plat_id); return; }
                       setLineas((ls) => (n <= 0 ? ls.filter((_, k) => k !== idx) : ls.map((x, k) => (k === idx ? { ...x, cantidad: n } : x))));
                     };
-                    // Qué cambia respecto a lo que ya estaba en el pedido (para que el mesero lo vea antes de guardar)
+                    // Lo agregado sin guardar (o con más unidades) se resalta, sin etiqueta de texto
                     const orig = l.detped_id ? (target.original ?? []).find((x) => x.detped_id === l.detped_id) : null;
                     const extra = orig ? num(l.cantidad) - num(orig.cantidad) : 0;
                     return (
-                      <li key={`${l.detped_id ?? 'n'}-${idx}`} className={`mes-edit__linea${l._nueva ? ' agregada' : ''}`}>
+                      <li key={`${l.detped_id ?? 'n'}-${idx}`} className={`mes-edit__linea${l._nueva || extra > 0 ? ' agregada' : ''}`} title={l._nueva ? 'Agregado: se guarda al pulsar «Guardar»' : extra > 0 ? `+${extra} sin guardar` : undefined}>
                         <span className="mes-edit__qty">{num(l.cantidad)}×</span>
                         <div className="mes-edit__nombre">
                           {l.plat_nombre}
-                          {/* Sin guardar todavía: se agrega al pedido al pulsar «Guardar» */}
-                          {l._nueva && <span className="mes-edit__nuevo" title="Se agrega al pedido al guardar">+ Por agregar</span>}
-                          {!l._nueva && extra > 0 && <span className="mes-edit__nuevo" title="Unidades que se agregan al guardar">+{extra} por agregar</span>}
-                          {!l._nueva && extra < 0 && <span className="mes-edit__menos" title="Unidades que se quitan al guardar">−{-extra} por quitar</span>}
                           <DetalleLinea exclusiones={l.exclusiones} opciones={l.opciones} paraLlevar={l.para_llevar} pedidoParaLlevar={!!pedidoSel.es_para_llevar} />
                         </div>
                         <span className="mes-edit__precio">{dinero(subtotalLinea(l))}</span>
