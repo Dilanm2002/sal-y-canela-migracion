@@ -16,6 +16,7 @@ import { SkeletonBloque } from './personas/comunes';
 import PedidoCard from './personas/PedidoCard';
 import { ModalCorreo } from './personas/PedidosModales';
 import { imprimirNotaVenta } from '../utils/notaVenta';
+import { useHoy } from '../utils/useHoy';
 
 const VISTAS = [
   { value: 'activos', label: 'Activos' },
@@ -30,7 +31,7 @@ export default function PedidosAdmin() {
   const [params, setParams] = useSearchParams();
   const vista = params.get('vista') === 'historial' ? 'historial' : 'activos';
   const [tick, setTick] = useState(0); // «Refrescar» → vuelve a pedir la pestaña visible
-  const hoy = todayEc();
+  const hoy = useHoy((nuevo) => setFecha(nuevo));
   const [fecha, setFecha] = useState(hoy); // día del historial
   const { refreshCounts } = useAdmin();
   const cambiarVista = (v) => setParams(v === 'activos' ? {} : { vista: v }, { replace: true });

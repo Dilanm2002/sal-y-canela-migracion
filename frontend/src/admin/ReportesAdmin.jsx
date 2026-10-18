@@ -19,6 +19,7 @@ import {
 import { VentasChart, ProductosChart, CategoriasChart } from './analisis/ReportesCharts';
 import CuadreCaja from './analisis/CuadreCaja';
 import './analisis/analisis.css';
+import { useHoy } from '../utils/useHoy';
 
 const PERIODOS = [
   { value: 'hoy', label: 'Hoy' },
@@ -36,6 +37,8 @@ export default function ReportesAdmin() {
   const [periodo, setPeriodo] = useState('hoy');
   const [diaOffset, setDiaOffset] = useState(0);
   const [mesOffset, setMesOffset] = useState(0);
+  // Día nuevo: el reporte vuelve a «Hoy» (y al mes actual)
+  const hoyActual = useHoy(() => { setDiaOffset(0); setMesOffset(0); });
   const [data, setData] = useState(null); // null = cargando
   const [error, setError] = useState(null);
   const [exportando, setExportando] = useState(false);
@@ -57,7 +60,7 @@ export default function ReportesAdmin() {
     }
     const m = rangoMesOffset(mesOffset, hoy);
     return { desde: m.desde, hasta: m.hasta, label: m.label, periodoLabel: m.label, mesLargo: m.mesLargo };
-  }, [periodo, diaOffset, mesOffset]);
+  }, [periodo, diaOffset, mesOffset, hoyActual]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cargar = useCallback((silencioso = false) => {
     const mio = ++gen.current; // protección de carrera (_reportesGen)

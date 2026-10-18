@@ -12,7 +12,7 @@ import LineasPedido from '../components/staff/LineasPedido';
 import LlamarMesero from '../components/staff/LlamarMesero';
 import TomadoPor from '../components/staff/TomadoPor';
 import { esActivo, porLlegada, prioridadPrimero } from '../components/staff/pedidoUtils';
-import { addDays, dinero, fmtDate, fmtHora, nombrePedido, num, round2, textoMesa, todayEc } from '../utils/format';
+import { addDays, dinero, fmtDate, fmtHora, nombrePedido, num, round2, textoMesa } from '../utils/format';
 import { SCOPES } from '../utils/scopes';
 import CierreCaja from './caja/CierreCaja';
 import CobradosHoy from './caja/CobradosHoy';
@@ -23,6 +23,7 @@ import ModalDividirCuenta from './caja/ModalDividirCuenta';
 import ModalPago from './caja/ModalPago';
 import ModalPostCobro from './caja/ModalPostCobro';
 import '../components/staff/staff.css';
+import { useHoy } from '../utils/useHoy';
 
 // Catálogo de productos (el mismo del panel), cargado solo al abrir la pestaña
 const ProductosCaja = lazy(() => import('./caja/ProductosCaja'));
@@ -68,7 +69,8 @@ export default function Caja() {
   const verVentas = hasScope(SCOPES.ADMIN);
   const toast = useToast();
   const { conectado } = useRealtime();
-  const hoy = todayEc();
+  // Al empezar un día nuevo, Cobrados y Gastos vuelven a «Hoy» (no se quedan en el día anterior)
+  const hoy = useHoy((nuevo) => setDiaVer(nuevo));
   const [tab, setTab] = useState('pendientes');
   const [, setParams] = useSearchParams();
   // Día que se revisa en «Cobrados» y «Gastos» (el resumen y el cierre son siempre de hoy)

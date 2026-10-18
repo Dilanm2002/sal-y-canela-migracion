@@ -143,7 +143,6 @@ export default function MenuDiaAdmin() {
             <span className="sc-md-editor__icono" aria-hidden="true">{editandoFecha ? <Pencil size={20} /> : <CalendarDays size={20} />}</span>
             <div>
               <h2 id="md-editor-title">{editandoFecha ? 'Editar menú' : 'Registrar menú'}</h2>
-              <p>Si escribes el nombre exacto de un plato del catálogo, queda enlazado a ese plato.</p>
             </div>
           </header>
           <form onSubmit={guardar} className="stack sc-md-editor__body" noValidate>

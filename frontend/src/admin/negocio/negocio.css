@@ -227,3 +227,4 @@
 @media (max-width: 560px) { .fform-toggles { grid-template-columns: 1fr; } .fsec__body { padding: 14px 12px; } }
 @media (prefers-reduced-motion: reduce) { .fform-foto__zona, .fform-toggle, .fform-toggle__sw, .fform-toggle__sw::after { transition: none; } }
 .plato-form__elegir { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 0; min-height: 44px; }
+.sc-md-editor__head { align-items: center; }

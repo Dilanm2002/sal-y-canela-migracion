@@ -10,10 +10,11 @@ import { Gastos } from '../api/client';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useConfirm } from '../components/ui';
-import { addDays, fmtDate, num, todayEc } from '../utils/format';
+import { addDays, fmtDate, num } from '../utils/format';
 import { GASTO_MAX, LIMITES, limpiar, mascaraNumero, numero, texto } from '../utils/validation';
 import { soloFecha } from './analisis/comun';
 import './analisis/analisis.css';
+import { useHoy } from '../utils/useHoy';
 
 const NUEVA = '__nueva__';
 const d2 = (v) => `$${num(v).toFixed(2)}`;
@@ -35,7 +36,7 @@ const etiquetaDia = (fecha, hoy) => {
 export default function GastosAdmin() {
   const toast = useToast();
   const confirm = useConfirm();
-  const hoy = todayEc();
+  const hoy = useHoy((nuevo) => setFecha(nuevo));
   const [fecha, setFecha] = useState(hoy);
   const [rows, setRows] = useState(null); // null = cargando
   const [error, setError] = useState(null);
