@@ -118,9 +118,23 @@ export default function Mesero() {
 
   const setLineas = (fn) => setTarget((t) => (t ? { ...t, lineas: fn(t.lineas) } : t));
 
+  // Stock al editar un pedido abierto: lo que ya tenía el pedido está descontado, así que el
+  // máximo de un plato es stock actual + unidades originales del pedido (todas sus variantes)
+  const maxEnPedido = (platId) => {
+    const st = porId[platId]?.stock;
+    if (st == null || !target) return Infinity;
+    return num(st) + (target.original ?? []).filter((x) => x.plat_id === platId).reduce((t, x) => t + num(x.cantidad), 0);
+  };
+  const unidadesEnPedido = (platId, lineas = target?.lineas ?? []) => lineas.filter((x) => x.plat_id === platId).reduce((t, x) => t + num(x.cantidad), 0);
+  const avisoStock = (platId) => {
+    const max = maxEnPedido(platId);
+    toast(max <= 0 ? `"${porId[platId]?.plat_nombre ?? 'Ese plato'}" está agotado` : `Solo hay ${max} de "${porId[platId]?.plat_nombre ?? 'ese plato'}" para este pedido`, 'warning');
+  };
+
   // ── Agregar un plato (al pedido abierto o a «Mi Orden») ──────────────
   const agregarConfirmado = (plato, { exclusiones = [], opciones = [], paraLlevar = false } = {}) => {
     if (target && pedidoSel) {
+      if (unidadesEnPedido(plato.plat_id) + 1 > maxEnPedido(plato.plat_id)) { avisoStock(plato.plat_id); return; }
       const llevar = pedidoSel.es_para_llevar ? false : paraLlevar || llevarProximos;
       setLineas((ls) => agregarLinea(ls, lineaDesdePlato(plato, { exclusiones, opciones, paraLlevar: llevar })));
       toast(`"${nombreConDetalle(plato.plat_nombre, exclusiones)}" agregado a ${textoMesa(pedidoSel)}${llevar ? ' (para llevar)' : ''}`, 'success', { duration: 2500 });
@@ -248,7 +262,10 @@ export default function Mesero() {
                 <ul className="mes-edit__lineas">
                   {target.lineas.map((l, idx) => {
                     const plato = porId[l.plat_id];
-                    const cambiar = (n) => setLineas((ls) => (n <= 0 ? ls.filter((_, k) => k !== idx) : ls.map((x, k) => (k === idx ? { ...x, cantidad: n } : x))));
+                    const cambiar = (n) => {
+                      if (n > num(l.cantidad) && unidadesEnPedido(l.plat_id) - num(l.cantidad) + n > maxEnPedido(l.plat_id)) { avisoStock(l.plat_id); return; }
+                      setLineas((ls) => (n <= 0 ? ls.filter((_, k) => k !== idx) : ls.map((x, k) => (k === idx ? { ...x, cantidad: n } : x))));
+                    };
                     return (
                       <li key={`${l.detped_id ?? 'n'}-${idx}`} className="mes-edit__linea">
                         <span className="mes-edit__qty">{num(l.cantidad)}×</span>

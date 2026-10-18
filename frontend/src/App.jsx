@@ -2,7 +2,8 @@ import { Component, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PublicLayout from './components/PublicLayout';
 import { RequireAuth, RequireScope } from './components/Guards';
-import { Spinner, precalentar } from './components/ui';
+import { precalentar } from './components/ui';
+import PantallaCarga from './components/PantallaCarga';
 import { Catalogo, Pedidos } from './api/client';
 import { useAuth } from './context/AuthContext';
 import { NAV, primeraRutaAdmin, puedeVer } from './admin/nav';
@@ -76,7 +77,7 @@ class ErrorPagina extends Component {
   }
 }
 
-const Loading = () => <div style={{ padding: 60, display: 'flex', gap: 10, justifyContent: 'center' }}><Spinner label="Cargando…" /></div>;
+const Loading = () => <PantallaCarga titulo="Cargando" />;
 
 /**
  * /admin: el Dashboard es solo del administrador (admin:full). Los demás roles van a la primera

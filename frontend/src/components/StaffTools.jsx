@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlarmClock, CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
+import { AlarmClock, Check, CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
 import { Asistencia } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -120,6 +120,17 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
   const Icon = completa ? CheckCircle2 : tipo === 'salida' ? Salida : Clock;
   const texto = completa ? 'Asistencia de hoy completa' : tipo === 'salida' ? 'Marcar salida' : 'Marcar entrada';
   // Completa: etiqueta de estado con check verde (no un botón apagado que parece roto), como el estático
+  if (completa && !compacto) {
+    return (
+      <div className="asis-ok" role="status">
+        <span className="asis-ok__ico" aria-hidden="true"><Check size={16} strokeWidth={3} /></span>
+        <span className="asis-ok__txt">
+          <strong>Asistencia de hoy completa</strong>
+          <span>Entrada {fmtHora(propio.entrada)} · Salida {fmtHora(propio.salida)}</span>
+        </span>
+      </div>
+    );
+  }
   if (completa) {
     return (
       <span className={`${className} asis-completa`} role="status" aria-label={compacto ? texto : undefined} data-tip={compacto ? `Entrada ${fmtHora(propio.entrada)} · salida ${fmtHora(propio.salida)}` : undefined}>

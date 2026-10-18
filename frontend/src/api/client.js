@@ -107,8 +107,8 @@ export const actividad = (() => {
   return {
     get: () => estado,
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
-    seguir: (p, escritura = false) => {
-      set(1, escritura ? 1 : 0, escritura ? { exito: null } : {});
+    seguir: (p, escritura = false, etiqueta = null) => {
+      set(1, escritura ? 1 : 0, escritura ? { exito: null, etiqueta } : {});
       if (!escritura) return p.finally(() => set(-1, 0));
       return p.then(
         (v) => { set(-1, -1, { exito: { id: ++nExito, msg: null, t: Date.now() } }); return v; },
@@ -128,6 +128,15 @@ export const actividad = (() => {
   };
 })();
 
+/** Texto de la ventana de actividad según la operación (por defecto «Guardando…»). */
+const ETIQUETAS_ACTIVIDAD = [
+  [/^\/auth\/login/, 'Iniciando sesión…'],
+  [/^\/auth\/(register|registro)/, 'Creando tu cuenta…'],
+  [/\/cobrar$/, 'Cobrando…'],
+  [/\/anular$/, 'Anulando…'],
+  [/^\/pedidos$/, 'Enviando pedido…'],
+];
+
 /** GET en curso por (sesión, ruta): si otra parte de la pantalla pide lo mismo a la vez, espera la misma respuesta. */
 const enVuelo = new Map();
 
@@ -135,7 +144,7 @@ export function api(path, opciones = {}) {
   const { method = 'GET', signal } = opciones;
   // silencioso: escrituras automáticas (suscripción push…) que no muestran la ventana de actividad
   if (opciones.silencioso) return pedir(path, opciones);
-  if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones), method !== 'GET');
+  if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones), method !== 'GET', ETIQUETAS_ACTIVIDAD.find(([re]) => re.test(path))?.[1] ?? null);
   const clave = `${tokenStore.get() ?? ''}|${path}`;
   if (enVuelo.has(clave)) return enVuelo.get(clave);
   const p = actividad.seguir(pedir(path, opciones)).finally(() => enVuelo.delete(clave));
@@ -217,9 +226,9 @@ export const Auth = {
   /** { usuario, nombre, apellido?, email?, telefono?, password } → { token, expiraEn, usuario } */
   register: (data) => api('/auth/register', { method: 'POST', body: data }),
   me: () => api('/auth/me'),
-  logout: () => api('/auth/logout', { method: 'POST' }),
+  logout: () => api('/auth/logout', { method: 'POST', silencioso: true }),
   /** Cambia el rol activo de la sesión (multi-rol). → { token, expiraEn, usuario } */
-  switchRole: (rol) => api('/auth/switch-role', { method: 'POST', body: { rol } }),
+  switchRole: (rol) => api('/auth/switch-role', { method: 'POST', body: { rol }, silencioso: true }),
   changePassword: (actual, nueva) => api('/auth/change-password', { method: 'POST', body: { actual, nueva } }),
 };
 

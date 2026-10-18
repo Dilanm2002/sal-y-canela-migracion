@@ -633,3 +633,8 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .site-header .dropdown-menu .dropdown-salir:hover svg { color: #B42318; }
 @keyframes submenuAbre { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .site-header .dropdown-menu, .user-btn__chev { animation: none; transition: none; } }
+
+/* Orden con más unidades que el stock: aviso y envío bloqueado */
+.cart-stock { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #FDECEC; border: 1px solid #F5C2BE; color: #8E1B12; font-size: 0.88rem; }
+.cart-stock p { margin: 0; }
+.cart-stock p + p { margin-top: 4px; }

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, CloudOff, WifiOff } from 'lucide-react';
 import { actividad } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -9,10 +10,27 @@ import { useRealtime } from '../context/RealtimeContext';
  * datos, únicamente si tarda (las recargas de fondo de cada 30 s no la muestran).
  */
 const GUARDAR_MS = 150;
-const CARGAR_MS = 1200;
+// Las cargas normales ya tienen sus recuadros grises: la ventana solo sale si el servidor tarda
+const CARGAR_MS = 4000;
 const LENTO_MS = 4000;
 const CORTE_MS = 8000;
 const EXITO_MS = 1800;
+
+/** Ventana (diálogo) abierta más arriba, o null. Se sigue con un observador del <body>. */
+function useModalAbierto() {
+  const buscar = () => {
+    const ds = document.querySelectorAll('[aria-modal="true"]');
+    return ds.length ? ds[ds.length - 1] : null;
+  };
+  const [modal, setModal] = useState(() => (typeof document === 'undefined' ? null : buscar()));
+  const [, setCarga] = useState(false);
+  useEffect(() => {
+    const obs = new MutationObserver(() => { setModal(buscar()); setCarga(!!document.querySelector('[data-pantalla-carga]')); });
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, []);
+  return modal;
+}
 
 /** ¿Está el navegador con internet? (online/offline del sistema) */
 function useEnLinea() {
@@ -34,7 +52,7 @@ function useEnLinea() {
  * - Aviso sin internet y, para el personal, si la conexión en vivo lleva cortada más de unos segundos.
  */
 export default function Actividad() {
-  const { enCurso, escrituras, desde, exito } = useSyncExternalStore(actividad.subscribe, actividad.get);
+  const { enCurso, escrituras, desde, exito, etiqueta } = useSyncExternalStore(actividad.subscribe, actividad.get);
   const [verExito, setVerExito] = useState(null);
   const enLinea = useEnLinea();
   const { isStaff } = useAuth();
@@ -42,6 +60,7 @@ export default function Actividad() {
   const [visible, setVisible] = useState(false);
   const [lento, setLento] = useState(false);
   const [corteLargo, setCorteLargo] = useState(false);
+  const modal = useModalAbierto();
 
   useEffect(() => {
     if (!enCurso) { setVisible(false); setLento(false); return undefined; }
@@ -61,8 +80,10 @@ export default function Actividad() {
     return () => { clearTimeout(t); clearTimeout(t0); };
   }, [exito]);
   // «Guardando…» siempre en el mismo lugar, haya o no una ventana abierta (un solo indicador en todo el sistema)
-  const trabajando = visible && enCurso > 0;
-  const enExito = !trabajando && !escrituras && verExito && !verExito.conModal;
+  const enCarga = !!document.querySelector('[data-pantalla-carga]');
+  const trabajando = visible && enCurso > 0 && !enCarga;
+  // Éxito solo con un mensaje concreto (p. ej. «Gasto registrado»); iniciar/cerrar sesión no dice «Guardado»
+  const enExito = !trabajando && !escrituras && verExito?.msg && !verExito.conModal;
   // Mientras se ve la ventana, los botones no muestran su propio spinner (un solo indicador)
   useEffect(() => {
     document.documentElement.classList.toggle('actividad-on', !!(trabajando || enExito));
@@ -85,12 +106,25 @@ export default function Actividad() {
   return (
     <>
       {/* Ventana con el círculo girando: qué se está haciendo y, si tarda, por qué */}
+      {/* Con una ventana abierta, el aviso va DENTRO de ella (cubre su contenido); si no, arriba al centro */}
+      {modal && (trabajando || enExito) && createPortal(
+        <div className={`actividad-capa${enExito ? ' ok' : ''}`} role="status" aria-live="polite">
+          <div className={`actividad-pop${enExito ? ' ok' : ''}`} key={enExito ? `ok-${verExito.id}` : 'trabajando'}>
+            <span className="actividad-pop__anillo" aria-hidden="true">{enExito && <Check size={16} strokeWidth={3.5} />}</span>
+            <span className="actividad-pop__txt">
+              <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
+              {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
+            </span>
+          </div>
+        </div>,
+        modal,
+      )}
       <div className="actividad-pop-wrap" aria-live="polite">
-        {(trabajando || enExito) && (
+        {!modal && (trabajando || enExito) && (
           <div className={`actividad-pop${enExito ? ' ok' : ''}`} role="status" key={enExito ? `ok-${verExito.id}` : 'trabajando'}>
             <span className="actividad-pop__anillo" aria-hidden="true">{enExito && <Check size={16} strokeWidth={3.5} />}</span>
             <span className="actividad-pop__txt">
-              <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? 'Guardando…' : 'Cargando…'}</strong>
+              <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
               {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
             </span>
           </div>

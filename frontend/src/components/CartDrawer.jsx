@@ -41,7 +41,7 @@ export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = fal
  * de red, 5xx y 409 IDEMPOTENCY_IN_PROGRESS para no duplicar el pedido).
  */
 export default function CartDrawer() {
-  const { items, count, total, actualizado, abierto, cerrar, cambiarCantidad, eliminar, cambiarParaLlevar, vaciar } = useCart();
+  const { items, count, total, actualizado, abierto, cerrar, cambiarCantidad, maxDeLinea, excedidos, eliminar, cambiarParaLlevar, vaciar } = useCart();
   const confirm = useConfirm();
   const [confirmando, setConfirmando] = useState(false); // paso 2: modal «Confirmar Pedido»
   const { user, isAuth, isStaff, hasScope } = useAuth();
@@ -194,7 +194,7 @@ export default function CartDrawer() {
                     </button>
                   </div>
                   <div className="cart-item__controls">
-                    <Qty value={i.cantidad} min={1} onChange={(n) => cambiarCantidad(i.lineId, n)} label={i.nombre} />
+                    <Qty value={i.cantidad} min={1} max={maxDeLinea(i.lineId)} onChange={(n) => cambiarCantidad(i.lineId, n)} label={i.nombre} />
                     <button type="button" className="cart-item__quitar" onClick={() => eliminar(i.lineId)} aria-label={`Quitar ${i.nombre}`}><Trash2 size={15} aria-hidden="true" /></button>
                   </div>
                 </div>
@@ -203,7 +203,17 @@ export default function CartDrawer() {
           </div>
           <div className="cart-foot">
             <div className="cart-total"><span>Total</span><strong>{dinero(total)}</strong></div>
-            <button type="button" className="btn btn-cta btn-lg btn-block" onClick={pedirConfirmacion} disabled={!items.length}>
+            {/* No se puede enviar más de lo que hay en stock (se revisa con el stock real al abrir) */}
+            {excedidos.length > 0 && (
+              <div className="cart-stock" role="alert">
+                {excedidos.map((x) => (
+                  <p key={x.id}>
+                    <strong>{x.nombre}</strong>: {x.stock <= 0 ? 'está agotado' : `solo ${x.stock === 1 ? 'queda 1' : `quedan ${x.stock}`}`} y tu orden tiene {x.pedidas}. Ajusta la cantidad.
+                  </p>
+                ))}
+              </div>
+            )}
+            <button type="button" className="btn btn-cta btn-lg btn-block" onClick={pedirConfirmacion} disabled={!items.length || excedidos.length > 0}>
               <Utensils size={18} aria-hidden="true" /> Enviar a Caja
             </button>
             {!isAuth && items.length > 0 && <p className="cart-aviso">Para hacer tu pedido debes <strong>iniciar sesión o registrarte</strong>.</p>}

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Catalogo } from '../api/client';
 import { calcularPrecioConExclusiones, lineIdDe, lineKey } from '../utils/reglas-pedido';
+import { useCanal } from './RealtimeContext';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
@@ -45,7 +47,12 @@ export const platoParaCarrito = (p) => ({
   precio: Number(p.precio ?? p.plat_precio ?? 0),
   categoria: p.categoria ?? p.cat_nombre ?? null,
   imagen: p.imagen ?? p.plat_imagen ?? null,
+  // Unidades disponibles (null = desconocido: el servidor valida igual al enviar)
+  stock: p.stock == null ? null : Number(p.stock),
 });
+
+/** Unidades de un plato ya en la orden, sumando todas sus variantes (sin sopa, para llevar, opciones…). */
+const unidadesDe = (items, platId, excepto) => items.reduce((s, i) => s + (i.id === platId && i.lineId !== excepto ? i.cantidad : 0), 0);
 
 /** Mapea las líneas del carrito al DTO de POST /pedidos (03 §17.3, 02 §20.5). */
 export const itemsParaPedido = (items) =>
@@ -73,6 +80,19 @@ export function CartProvider({ children }) {
   const toast = useToast();
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  // Stock actual por plato (id → unidades). Prevalece sobre el que se guardó al agregar la línea.
+  const [stockReal, setStockReal] = useState({});
+  const stockRef = useRef(stockReal);
+  stockRef.current = stockReal;
+  const recargarStock = useCallback(() => {
+    Catalogo.platos()
+      .then((ps) => setStockReal(Object.fromEntries((ps ?? []).map((p) => [p.plat_id, p.disponible === false ? 0 : Number(p.stock ?? 0)]))))
+      .catch(() => {});
+  }, []);
+  useEffect(() => { if (abierto || items.length) recargarStock(); }, [abierto, recargarStock]); // eslint-disable-line react-hooks/exhaustive-deps
+  useCanal('stock:changed', () => recargarStock());
+  /** Stock de un plato: el real si se conoce; si no, el guardado en la línea; null = desconocido. */
+  const stockDe = (platId, linea) => (platId in stockRef.current ? stockRef.current[platId] : linea?.stock ?? null);
 
   const setItems = useCallback((fn) => {
     setItemsState((prev) => {
@@ -89,6 +109,12 @@ export function CartProvider({ children }) {
    */
   const agregar = useCallback((plato, exclusiones = [], paraLlevar = false, opcionesElegidas = []) => {
     const p = platoParaCarrito(plato);
+    // No se puede pedir más de lo que hay (sumando las variantes del mismo plato)
+    const st = p.id in stockRef.current ? stockRef.current[p.id] : p.stock;
+    if (st != null && unidadesDe(itemsRef.current, p.id) + 1 > st) {
+      toast(st <= 0 ? `"${p.nombre}" está agotado` : `Solo ${st === 1 ? 'queda 1' : `quedan ${st}`} de "${p.nombre}" y ya están en tu orden`, 'warning');
+      return false;
+    }
     const key = lineKey(exclusiones, paraLlevar, opcionesElegidas);
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.id === p.id && lineKey(i.exclusiones, i.paraLlevar, i.opcionesElegidas) === key);
@@ -102,18 +128,47 @@ export function CartProvider({ children }) {
         precio: calcularPrecioConExclusiones(p, exclusiones),
         imagen: p.imagen,
         cantidad: 1,
+        stock: p.stock,
         exclusiones,
         paraLlevar: !!paraLlevar,
         opcionesElegidas,
       }];
     });
     toast(`Agregaste "${p.nombre}" a tu orden`, 'success', { duration: 2500 });
+    return true;
   }, [setItems, toast]);
+
+  /** Máximo de unidades que puede tener una línea según el stock del plato (99 si no se conoce). */
+  const maxDeLinea = useCallback((lineId) => {
+    const linea = itemsRef.current.find((i) => i.lineId === lineId);
+    const st = linea ? stockDe(linea.id, linea) : null;
+    if (st == null) return 99;
+    return Math.max(1, Math.min(99, st - unidadesDe(itemsRef.current, linea.id, lineId)));
+  }, [stockReal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Platos de la orden que piden más de lo que hay: [{ id, nombre, pedidas, stock }]. */
+  const excedidos = useMemo(() => {
+    const vistos = new Map();
+    for (const i of items) {
+      const st = i.id in stockReal ? stockReal[i.id] : i.stock ?? null;
+      if (st == null) continue;
+      const v = vistos.get(i.id) ?? { id: i.id, nombre: i.nombre, pedidas: 0, stock: st };
+      v.pedidas += i.cantidad;
+      vistos.set(i.id, v);
+    }
+    return [...vistos.values()].filter((v) => v.pedidas > v.stock);
+  }, [items, stockReal]);
 
   /** n <= 0 elimina la línea. */
   const cambiarCantidad = useCallback((lineId, n) => {
+    const linea = itemsRef.current.find((i) => i.lineId === lineId);
+    const st = linea ? stockDe(linea.id, linea) : null;
+    if (linea && st != null && n > linea.cantidad && unidadesDe(itemsRef.current, linea.id, lineId) + n > st) {
+      toast(`Solo ${st === 1 ? 'queda 1' : `quedan ${st}`} de "${linea.nombre}"`, 'warning');
+      return;
+    }
     setItems((prev) => (n <= 0 ? prev.filter((i) => i.lineId !== lineId) : prev.map((i) => (i.lineId === lineId ? { ...i, cantidad: Math.min(99, n) } : i))));
-  }, [setItems]);
+  }, [setItems, toast]);
 
   /** Quita la línea con un toast «Deshacer» (patrón de FavoritesContext de DescubreEC). */
   const eliminar = useCallback((lineId) => {
@@ -163,10 +218,12 @@ export function CartProvider({ children }) {
     cerrar: () => setAbierto(false),
     agregar,
     cambiarCantidad,
+    maxDeLinea,
+    excedidos,
     eliminar,
     cambiarParaLlevar,
     vaciar,
-  }), [items, actualizado, abierto, agregar, cambiarCantidad, eliminar, cambiarParaLlevar, vaciar]);
+  }), [items, actualizado, abierto, agregar, cambiarCantidad, maxDeLinea, excedidos, eliminar, cambiarParaLlevar, vaciar]);
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
