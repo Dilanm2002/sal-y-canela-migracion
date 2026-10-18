@@ -226,7 +226,11 @@ export class CatalogoService {
 
   async ajustarStock(platId: string, dto: AjustarStockDto) {
     const r = await this.db.one<{ prod_stock: number; prod_disponible: boolean }>(
-      'UPDATE productos SET prod_stock = $1, prod_disponible = COALESCE($2, prod_disponible) WHERE plat_id = $3 RETURNING *',
+      // Sin «disponible» explícito, la misma regla que la pantalla de Stock y el descuento automático:
+      // 0 porciones → no disponible; reponer desde 0 → disponible otra vez; si no, se conserva
+      `UPDATE productos SET prod_stock = $1,
+              prod_disponible = COALESCE($2, CASE WHEN $1 <= 0 THEN false WHEN prod_stock <= 0 THEN true ELSE prod_disponible END)
+        WHERE plat_id = $3 RETURNING *`,
       [dto.stock, dto.disponible ?? null, platId],
     );
     if (!r) throw new NotFoundException('Producto no encontrado (¿el plato tiene fila en productos?).');

@@ -50,7 +50,7 @@ describe('pedido.calculos', () => {
       expect(faltanteDeStock(cant, [{ plat_id: 'plat1', prod_stock: 2, prod_disponible: true }], nombres)).toBe(
         '"Seco de Pollo" no se puede pedir: solo hay 2 disponibles',
       );
-      expect(faltanteDeStock(cant, [{ plat_id: 'plat1', prod_stock: 10, prod_disponible: false }], nombres)).toMatch(/solo hay 10/);
+      expect(faltanteDeStock(cant, [{ plat_id: 'plat1', prod_stock: 10, prod_disponible: false }], nombres)).toBe('"Seco de Pollo" no está disponible por ahora');
       expect(faltanteDeStock(cant, [{ plat_id: 'plat1', prod_stock: 0, prod_disponible: false }], nombres)).toMatch(/agotado$/);
     });
 

@@ -39,7 +39,11 @@ export function faltanteDeStock(
     const pedida = cantidades.get(p.plat_id) ?? 0;
     if (pedida <= 0) continue;
     const stock = Number(p.prod_stock);
-    if (!p.prod_disponible || pedida > stock) return mensajeSinStock(nombres.get(p.plat_id) ?? p.plat_id, stock);
+    const nombre = nombres.get(p.plat_id) ?? p.plat_id;
+    // Marcado «no disponible» (a mano o porque se agotó): no se dice «solo hay N», que confunde si N > 0
+    if (!p.prod_disponible && stock > 0) return `"${nombre}" no está disponible por ahora`;
+    if (!p.prod_disponible) return mensajeSinStock(nombre, stock);
+    if (pedida > stock) return mensajeSinStock(nombre, stock);
   }
   return null;
 }
