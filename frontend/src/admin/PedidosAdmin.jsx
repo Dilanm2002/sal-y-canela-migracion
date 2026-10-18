@@ -80,9 +80,13 @@ function Activos({ tick }) {
     return <EmptyState icon={ClipboardList} title="No hay pedidos activos">Los pedidos de meseros y clientes aparecerán aquí.</EmptyState>;
   }
   return (
-    <div className="ped-grid" aria-live="polite">
-      {pedidos.map((p) => <PedidoCard key={p.ped_id} p={p} modo="activo" />)}
-    </div>
+    <>
+      {/* Título de sección (oculto a la vista): las tarjetas usan h3 y no deben saltar desde el h1 */}
+      <h2 className="sr-only">Pedidos en curso</h2>
+      <div className="ped-grid" aria-live="polite">
+        {pedidos.map((p) => <PedidoCard key={p.ped_id} p={p} modo="activo" />)}
+      </div>
+    </>
   );
 }
 
@@ -134,6 +138,7 @@ function Historial({ tick, fecha }) {
         <EmptyState icon={History} title={`No hay pedidos cobrados ni anulados ${label}`}>Usa las flechas para ver otros días.</EmptyState>
       ) : (
         <div className="ped-grid">
+          <h2 className="sr-only">Pedidos cobrados y anulados</h2>
           {todos.map((p) => (
             <PedidoCard key={p.ped_id} p={p} modo="historial" onNota={nota} onCorreo={setCorreo} />
           ))}

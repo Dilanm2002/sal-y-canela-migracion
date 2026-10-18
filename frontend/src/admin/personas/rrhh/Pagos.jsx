@@ -40,7 +40,7 @@ export default function TabPagos({ empleados, nombreDe, version }) {
       ) : !filas.length ? (
         <EmptyState icon={History} title="Sin pagos en ese período">Todavía no se ha registrado ningún pago de nómina en esas fechas.</EmptyState>
       ) : (
-        <Tabla caption="Historial de pagos de nómina">
+        <Tabla caption="Historial de pagos de nómina" className="tabla-tarjetas">
           <thead>
             <tr>
               <th scope="col">Registrado</th>
@@ -67,10 +67,10 @@ export default function TabPagos({ empleados, nombreDe, version }) {
               return (
                 <Fragment key={p.pago_id}>
                   <tr>
-                    <td className="nowrap">{fmtFechaTs(p.created_at ?? p.pago_fecha) || fmtDate(p.pago_hasta)}</td>
-                    <td>{nombreDe(p.usu_id, p)}</td>
-                    <td className="nowrap">{fmtDate(p.pago_desde)} – {fmtDate(p.pago_hasta)}</td>
-                    <td className="num">
+                    <td className="nowrap" data-label="Registrado">{fmtFechaTs(p.created_at ?? p.pago_fecha) || fmtDate(p.pago_hasta)}</td>
+                    <td className="tt-titulo" data-label="Empleado">{nombreDe(p.usu_id, p)}</td>
+                    <td className="nowrap" data-label="Período pagado">{fmtDate(p.pago_desde)} – {fmtDate(p.pago_hasta)}</td>
+                    <td className="num" data-label="Días">
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
@@ -83,17 +83,17 @@ export default function TabPagos({ empleados, nombreDe, version }) {
                         {p.pago_dias} {abiertoAqui ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                       </button>
                     </td>
-                    <td className="num">{dinero(p.pago_subtotal)}</td>
-                    <td className="num pa-money-neg">{desc > 0 ? `-${dinero(desc)}` : '—'}</td>
-                    <td className="num pa-money-neg">{adel > 0 ? `-${dinero(adel)}` : '—'}</td>
-                    <td className="num pa-money-pos">{ant > 0 ? `+${dinero(ant)}` : '—'}</td>
-                    <td className="num">{dinero(p.pago_total_calculado)}</td>
-                    <td className="num"><strong className="nomina-dif-ok">{dinero(p.pago_monto_entregado)}</strong></td>
-                    <td className={`num${dif > 0.004 ? ' pa-money-neg' : ''}`}>{dif > 0.004 ? dinero(dif) : '—'}</td>
+                    <td className="num" data-label="Subtotal">{dinero(p.pago_subtotal)}</td>
+                    <td className="num pa-money-neg" data-label="Descuentos">{desc > 0 ? `-${dinero(desc)}` : '—'}</td>
+                    <td className="num pa-money-neg" data-label="Adelanto">{adel > 0 ? `-${dinero(adel)}` : '—'}</td>
+                    <td className="num pa-money-pos" data-label="Saldo anterior">{ant > 0 ? `+${dinero(ant)}` : '—'}</td>
+                    <td className="num" data-label="Total calculado">{dinero(p.pago_total_calculado)}</td>
+                    <td className="num" data-label="Entregado"><strong className="nomina-dif-ok">{dinero(p.pago_monto_entregado)}</strong></td>
+                    <td className={`num${dif > 0.004 ? ' pa-money-neg' : ''}`} data-label="Quedó pendiente">{dif > 0.004 ? dinero(dif) : '—'}</td>
                   </tr>
                   {abiertoAqui && (
                     <tr id={detalleId}>
-                      <td colSpan={COLS} style={{ background: 'var(--cream)' }}>
+                      <td colSpan={COLS} className="tt-detalle" style={{ background: 'var(--cream)' }}>
                         <AsistenciaPeriodo usuId={p.usu_id} desde={p.pago_desde} hasta={p.pago_hasta} />
                       </td>
                     </tr>
@@ -104,9 +104,9 @@ export default function TabPagos({ empleados, nombreDe, version }) {
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={9}>Totales del período</td>
-              <td className="num">{dinero(totalEntregado)}</td>
-              <td className="num">{totalPendiente > 0.004 ? dinero(totalPendiente) : '—'}</td>
+              <td colSpan={9} className="tt-titulo">Totales del período</td>
+              <td className="num" data-label="Entregado">{dinero(totalEntregado)}</td>
+              <td className="num" data-label="Quedó pendiente">{totalPendiente > 0.004 ? dinero(totalPendiente) : '—'}</td>
             </tr>
           </tfoot>
         </Tabla>

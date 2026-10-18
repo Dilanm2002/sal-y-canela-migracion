@@ -179,7 +179,6 @@
 }
 
 /* ── Gastos (04 §7.13, 05 §12) ───────────────────────────────────────── */
-.gasto-metodo { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; color: var(--m-c); background: color-mix(in srgb, var(--m-c) 8%, #fff); border: 1px solid color-mix(in srgb, var(--m-c) 25%, #fff); white-space: nowrap; }
 .gasto-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
 .gasto-form { align-items: flex-end; }
 .gasto-form .field { margin: 0; }
@@ -191,7 +190,6 @@
 .gasto-nueva-cat .field { flex: 1 1 220px; }
 .gasto-rango { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .gasto-rango .field { margin: 0; min-width: 150px; }
-.gasto-metodos { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 18px; }
 @media (max-width: 560px) {
   .gasto-rango .field { flex: 1 1 calc(50% - 5px); min-width: 0; }
   .an-kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -279,3 +277,6 @@
 .gasto-met-tag.gasto-met--transferencia { --c: var(--metodo-transferencia); --c-bg: #E8EEFC; }
 .gasto-met-tag.gasto-met--externo { --c: var(--metodo-externo); --c-bg: #F3E8FB; }
 .cobro-por { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* N02 (auditoría v4): en móvil los campos de Consultas a 16 px → iOS no hace auto-zoom al enfocarlos */
+@media (max-width: 768px) { .consultas-input, .consultas-search input { font-size: 16px; } }

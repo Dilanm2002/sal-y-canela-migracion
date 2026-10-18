@@ -410,3 +410,27 @@ a.adm-kpi:hover { transform: translateY(-5px); }
 /* Marca del panel con la letra del sistema (como los títulos «Catálogo de Productos») */
 .adm-brand-name { font-family: var(--font-brand); font-size: 1.65rem; font-weight: 700; line-height: 1.05; letter-spacing: 0; }
 .adm-brand-name b { font-weight: 700; color: var(--cinnamon-lt, #F0884A); }
+
+/* Tablas anchas → tarjetas en móvil (≤640 px): cada fila es una tarjeta y cada dato lleva su etiqueta
+   (data-label). Así no hay que desplazar la tabla de lado para ver «Eliminar» o las últimas columnas. */
+@media (max-width: 640px) {
+  .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tfoot, .tabla-tarjetas tr, .tabla-tarjetas td { display: block; width: 100%; }
+  .tabla-tarjetas { min-width: 0 !important; border: 0; background: transparent; }
+  .tabla-tarjetas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .table-wrap:has(> .tabla-tarjetas), .gasto-tabla-wrap:has(> .tabla-tarjetas) { overflow: visible; border: 0; background: transparent; box-shadow: none; }
+  .tabla-tarjetas tr { margin: 0 0 10px; padding: 6px 14px; border: 1.5px solid #EADBC8; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px rgba(59, 26, 8, 0.05); }
+  .tabla-tarjetas td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-bottom: 1px dashed #F0E4D6; text-align: right; white-space: normal; }
+  .tabla-tarjetas td:last-child { border-bottom: 0; }
+  .tabla-tarjetas td[data-label]::before { content: attr(data-label); flex-shrink: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); text-align: left; }
+  /* El dato principal va arriba, grande y sin etiqueta */
+  .tabla-tarjetas td.tt-titulo { justify-content: flex-start; padding-top: 10px; text-align: left; font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }
+  .tabla-tarjetas td.tt-titulo::before { display: none; }
+  .tabla-tarjetas td.tt-acciones { justify-content: flex-end; padding-top: 10px; }
+  .tabla-tarjetas td.tt-acciones > * { min-height: 44px; }
+  .tabla-tarjetas td.tt-detalle { display: block; text-align: left; border-radius: 10px; }
+  .tabla-tarjetas tr:has(> td.tt-detalle) { margin-top: -6px; padding: 0; overflow: hidden; }
+  .tabla-tarjetas td[colspan]:not(.tt-detalle):not(.tt-titulo) { display: block; text-align: center; }
+  .adm-content .tabla-tarjetas tbody tr, .adm-content .tabla-tarjetas tbody tr:hover { background: #fff; }
+  .tabla-tarjetas td { background: transparent; }
+  .adm-content .tabla-tarjetas tfoot tr { background: #F7EBDD; }
+}
