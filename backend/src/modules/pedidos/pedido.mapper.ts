@@ -54,6 +54,8 @@ export interface PedidoFila {
   pagos?: PagoFila[] | null;
   anulado_por_nombre?: string | null;
   cobrado_por_nombre?: string | null;
+  /** Pedido raíz si esta cuenta se dividió: las partes comparten este valor. */
+  cuenta_dividida?: string | null;
   cobrado_por_rol?: string | null;
   /** Ediciones hechas después de crear el pedido (quién, cuándo y qué), en orden. */
   modificaciones?: { usu_id: string; nombre: string; fecha: string; detalle: string | null }[];

@@ -338,6 +338,9 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     const hijo = activos.find((p) => p.ped_id === pedHijo)!;
     expect(original.ped_total).toBe('3.50');
     expect(hijo.ped_total).toBe('3.50');
+    // Las dos partes quedan unidas como la misma cuenta dividida
+    expect((original as { cuenta_dividida?: string }).cuenta_dividida).toBe(pedInvitado);
+    expect((hijo as { cuenta_dividida?: string }).cuenta_dividida).toBe(pedInvitado);
   });
 
   it('pago mixto: la suma neta debe igualar el total (400 si no); efectivo + transferencia', async () => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Printer, Receipt } from 'lucide-react';
+import { Mail, Printer, Receipt, Scissors } from 'lucide-react';
 import { EmptyState, ErrorState } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { dinero, fmtDateLong, fmtHora, nombrePedido, num, round2, textoMesa, textoMetodoPago } from '../../utils/format';
@@ -30,6 +30,21 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
   const { data, loading, error, reload } = query;
   const lista = [...(data ?? [])].sort((a, b) => new Date(b.ped_cobrado_en ?? 0) - new Date(a.ped_cobrado_en ?? 0));
   const total = round2(lista.reduce((s, p) => s + num(p.ped_total), 0));
+  // Cuentas divididas: las partes de un mismo pedido (cuenta_dividida = pedido raíz) van juntas,
+  // con un encabezado «Mesa 2 · cuenta dividida en N pagos · total»
+  const partes = {};
+  for (const p of lista) if (p.cuenta_dividida) (partes[p.cuenta_dividida] ??= []).push(p);
+  const filas = [];
+  const vistos = new Set();
+  for (const p of lista) {
+    const g = p.cuenta_dividida && partes[p.cuenta_dividida].length > 1 ? p.cuenta_dividida : null;
+    if (!g) { filas.push({ p }); continue; }
+    if (vistos.has(g)) continue;
+    vistos.add(g);
+    const grupo = [...partes[g]].sort((a, b) => new Date(a.ped_cobrado_en ?? 0) - new Date(b.ped_cobrado_en ?? 0));
+    filas.push({ grupo, total: round2(grupo.reduce((t, x) => t + num(x.ped_total), 0)) });
+    grupo.forEach((x, i) => filas.push({ p: x, parte: i + 1, de: grupo.length }));
+  }
 
   const imprimir = (p) => {
     const { html } = construirNotaVentaHtml(p, p.fact_numero, textoMetodoPago(p.pagos), p.ped_cobrado_en);
@@ -78,16 +93,24 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
               </tr>
             </thead>
             <tbody>
-              {lista.map((p) => (
-                <tr key={p.ped_id}>
-                  <td className="nowrap"><strong>{textoMesa(p)}</strong></td>
-                  <td>{nombrePedido(p)}</td>
-                  <td className="nowrap">{fmtHora(p.ped_cobrado_en)}</td>
-                  <td><MetodoPill pagos={p.pagos} /></td>
-                  <td className="num cobrados-tabla__total">{dinero(p.ped_total)}</td>
-                  <td>{acciones(p)}</td>
+              {filas.map((f) => (f.grupo ? (
+                <tr key={`g-${f.grupo[0].ped_id}`} className="cobro-dividido">
+                  <td colSpan={4}>
+                    <span className="cobro-dividido__tit"><Scissors size={15} aria-hidden="true" /> {textoMesa(f.grupo[0])} · cuenta dividida en {f.grupo.length} pagos</span>
+                  </td>
+                  <td className="num cobrados-tabla__total">{dinero(f.total)}</td>
+                  <td />
                 </tr>
-              ))}
+              ) : (
+                <tr key={f.p.ped_id} className={f.parte ? 'cobro-parte' : undefined}>
+                  <td className="nowrap">{f.parte ? <span className="cobro-parte__n">Parte {f.parte} de {f.de}</span> : <strong>{textoMesa(f.p)}</strong>}</td>
+                  <td>{nombrePedido(f.p)}</td>
+                  <td className="nowrap">{fmtHora(f.p.ped_cobrado_en)}</td>
+                  <td><MetodoPill pagos={f.p.pagos} /></td>
+                  <td className="num cobrados-tabla__total">{dinero(f.p.ped_total)}</td>
+                  <td>{acciones(f.p)}</td>
+                </tr>
+              )))}
             </tbody>
           </table>
         </div>
@@ -97,7 +120,7 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
         {lista.map((p) => (
           <li key={p.ped_id} className="card staff-fila">
             <div className="row-between">
-              <strong>{textoMesa(p)}</strong>
+              <strong>{textoMesa(p)}{p.cuenta_dividida && partes[p.cuenta_dividida]?.length > 1 && <span className="cobro-parte__n" style={{ marginLeft: 8 }}><Scissors size={12} aria-hidden="true" /> Cuenta dividida</span>}</strong>
               <strong className="money" style={{ color: 'var(--primary)' }}>{dinero(p.ped_total)}</strong>
             </div>
             <div className="row-between small">

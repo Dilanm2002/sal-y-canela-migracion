@@ -472,3 +472,10 @@
 .mes-edit__menos { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #FDECEC; color: #8E1B12; border: 1px dashed #EBA59E; font-size: 0.72rem; font-weight: 700; }
 .mes-edit__linea.agregada { background: linear-gradient(90deg, #FFF8EA, transparent 70%); }
 .mes-edit__linea.agregada { box-shadow: inset 3px 0 0 #E2B65C; padding-left: 8px; }
+
+/* Cobrados: partes de una cuenta dividida agrupadas bajo su mesa */
+.cobrados-tabla tr.cobro-dividido td { background: #FFF6E5; border-top: 2px solid #E8C98A; font-weight: 700; color: var(--brown-dark); }
+.cobro-dividido__tit { display: inline-flex; align-items: center; gap: 6px; }
+.cobro-dividido__tit svg { color: #9A5B00; }
+.cobrados-tabla tr.cobro-parte td:first-child { box-shadow: inset 3px 0 0 #E2B65C; padding-left: 22px; }
+.cobro-parte__n { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: #FFF1D6; color: #7A4A00; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }

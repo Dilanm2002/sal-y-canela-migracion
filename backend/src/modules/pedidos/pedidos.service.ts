@@ -66,7 +66,8 @@ SELECT p.ped_id, p.mes_id, m.mes_numero, p.usu_id, u.usu_nombre AS nombre_usuari
        COALESCE((SELECT jsonb_agg(jsonb_build_object('usu_id', h.hist_usuario, 'nombre', trim(concat_ws(' ', uh.usu_nombre, uh.usu_apellido)),
                                                      'fecha', h.hist_fecha, 'detalle', h.hist_motivo) ORDER BY h.hist_fecha)
                    FROM historial_pedido h LEFT JOIN usuarios uh ON uh.usu_id = h.hist_usuario
-                  WHERE h.ped_id = p.ped_id AND h.hist_estado_anterior = h.hist_estado_nuevo AND h.hist_usuario IS NOT NULL), '[]'::jsonb) AS modificaciones${
+                  WHERE h.ped_id = p.ped_id AND h.hist_estado_anterior = h.hist_estado_nuevo AND h.hist_usuario IS NOT NULL), '[]'::jsonb) AS modificaciones,
+       (SELECT h.hist_motivo FROM historial_pedido h WHERE h.ped_id = p.ped_id AND h.hist_estado_anterior = 'division' LIMIT 1) AS cuenta_dividida${
           extra
             ? `,
        f.fact_id, f.fact_numero, f.fact_email,
@@ -578,6 +579,18 @@ export class PedidosService {
 
       await this.recalcularTotales(tx, id);
       await this.recalcularTotales(tx, nuevo);
+      // Constancia de la cuenta dividida: las dos partes quedan unidas por el pedido raíz (si el
+      // original ya venía de otra división, se conserva esa raíz). Se lee en `cuenta_dividida`.
+      const raiz = (await tx.one<{ r: string }>(
+        `SELECT hist_motivo AS r FROM historial_pedido WHERE ped_id = $1 AND hist_estado_anterior = 'division' LIMIT 1`, [id],
+      ))?.r ?? id;
+      for (const pid of raiz === id ? [id, nuevo] : [nuevo]) {
+        await tx.exec(
+          `INSERT INTO historial_pedido (ped_id, hist_estado_anterior, hist_estado_nuevo, hist_usuario, hist_motivo)
+           VALUES ($1, 'division', 'pendiente', $2, $3)`,
+          [pid, u.sub, raiz],
+        );
+      }
       return { nuevoId: nuevo, dueno: ped.usu_id };
     });
 
