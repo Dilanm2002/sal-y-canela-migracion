@@ -127,6 +127,13 @@ export const actividad = (() => {
      * Un toast de éxito justo después de guardar se muestra DENTRO del círculo verde (un solo aviso).
      * Devuelve true si lo tomó; si no, el toast se muestra normal.
      */
+    /** Guardado sin ventana de «Guardando…»: al terminar bien, solo el ✓ con su mensaje. */
+    discreto: (p) => p.then((v) => {
+      finEscritura = Date.now();
+      estado = { ...estado, exito: { id: ++nExito, msg: null, t: Date.now(), etiqueta: null } };
+      emitir();
+      return v;
+    }),
     /** Espera a que se vea el ✓ antes de cerrar la ventana o cambiar de pantalla (todo a la vez). */
     pausaExito: () => new Promise((r) => setTimeout(r, 750)),
     /** Éxito que no viene de un guardado recién hecho (o con «Deshacer»): igual en la ventana central. */
@@ -159,6 +166,8 @@ export function api(path, opciones = {}) {
   const { method = 'GET', signal } = opciones;
   // silencioso: escrituras automáticas (suscripción push…) que no muestran la ventana de actividad
   if (opciones.silencioso) return pedir(path, opciones);
+  // discreto: sin «Guardando…» ni «Conectando…»; solo el mensaje de confirmación al terminar
+  if (opciones.discreto) return actividad.discreto(pedir(path, opciones));
   if (method !== 'GET' || signal) return actividad.seguir(pedir(path, opciones), method !== 'GET', ETIQUETAS_ACTIVIDAD.find(([re]) => re.test(path))?.[1] ?? null);
   const clave = `${tokenStore.get() ?? ''}|${path}`;
   if (enVuelo.has(clave)) return enVuelo.get(clave);
@@ -331,9 +340,9 @@ export const Caja = {
 export const Gastos = {
   list: (desde, hasta) => api(`/gastos${qs({ desde, hasta })}`),
   /** { descripcion, monto (0.01..999.99), fecha?, hora?, categoriaId?, metodoPago?: 'efectivo'|'transferencia'|'externo' } */
-  create: (data) => api('/gastos', { method: 'POST', body: data }),
+  create: (data) => api('/gastos', { method: 'POST', body: data, discreto: true }),
   /** Solo gastos de hoy (409 si no) */
-  remove: (gastId) => api(`/gastos/${gastId}`, { method: 'DELETE' }),
+  remove: (gastId) => api(`/gastos/${gastId}`, { method: 'DELETE', discreto: true }),
   categorias: () => api('/gastos/categorias'),
   crearCategoria: (nombre) => api('/gastos/categorias', { method: 'POST', body: { nombre } }),
 };

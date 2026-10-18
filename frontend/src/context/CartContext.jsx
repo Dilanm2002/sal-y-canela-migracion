@@ -134,7 +134,8 @@ export function CartProvider({ children }) {
         opcionesElegidas,
       }];
     });
-    toast(`Agregaste "${p.nombre}" a tu orden`, 'success', { duration: 2500 });
+    // En las pantallas del personal se agrega y listo (la orden ya lo muestra): sin confirmación
+    if (!/^\/(mesero|caja)/.test(window.location.pathname)) toast(`Agregaste "${p.nombre}" a tu orden`, 'success', { duration: 2500 });
     return true;
   }, [setItems, toast]);
 

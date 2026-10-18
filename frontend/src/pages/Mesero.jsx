@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, Spinner, useAsync, useDebounce, usePageTitle } 
 import ModalCambiarMesa from '../components/staff/ModalCambiarMesa';
 import ModalOpcionesPlato from '../components/staff/ModalOpcionesPlato';
 import {
-  agregarLinea, contarUnidades, esActivo, itemADto, lineaDesdePlato, mismasLineas, nombreConDetalle, platoTieneOpciones,
+  agregarLinea, contarUnidades, esActivo, itemADto, lineaDesdePlato, mismasLineas, platoTieneOpciones,
   porLlegada, prioridadPrimero, subtotalLinea, totalLineas,
 } from '../components/staff/pedidoUtils';
 import { dinero, nombrePedido, num, sinAcentos, textoMesa } from '../utils/format';
@@ -148,8 +148,8 @@ export default function Mesero() {
     if (target && pedidoSel) {
       if (unidadesEnPedido(plato.plat_id) + 1 > maxEnPedido(plato.plat_id)) { avisoStock(plato.plat_id); return; }
       const llevar = pedidoSel.es_para_llevar ? false : paraLlevar || llevarProximos;
+      // Se agrega y listo: la línea nueva ya se ve resaltada en la mesa (sin confirmación)
       setLineas((ls) => agregarLinea(ls, lineaDesdePlato(plato, { exclusiones, opciones, paraLlevar: llevar })));
-      toast(`"${nombreConDetalle(plato.plat_nombre, exclusiones)}" agregado a ${textoMesa(pedidoSel)}${llevar ? ' (para llevar)' : ''}`, 'success', { duration: 2500 });
     } else {
       cart.agregar(
         plato,
