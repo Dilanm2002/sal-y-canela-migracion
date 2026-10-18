@@ -581,7 +581,8 @@ button .spinner, .btn .spinner { display: none; }
 .asis-jornada__total { grid-column: 1 / -1; text-align: center; font-size: 0.88rem; font-weight: 700; color: #1E6B4C; }
 
 /* Actividad dentro de una ventana: capa clara sobre su contenido con la tarjeta al centro */
-[aria-modal="true"] { position: relative; }
+/* Solo ventanas centradas (no el panel lateral «Mi Orden», que es fixed y ya posiciona la capa) */
+.modal[aria-modal="true"], .confirm-c, .postcobro { position: relative; }
 .actividad-capa { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; border-radius: inherit; background: rgba(255, 252, 248, 0.72); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); animation: actividadCapa 0.15s ease-out; }
 .actividad-capa .actividad-pop { box-shadow: 0 10px 28px rgba(28, 12, 4, 0.18); }
 @keyframes actividadCapa { from { opacity: 0; } to { opacity: 1; } }
@@ -606,3 +607,18 @@ button .spinner, .btn .spinner { display: none; }
 .pcarga__barra span { position: absolute; top: 0; bottom: 0; left: -35%; width: 35%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), #F0884A); animation: pcargaBarra 1.3s ease-in-out infinite; }
 @keyframes pcargaBarra { to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .pcarga__card { animation: none; } .pcarga__anillo { animation-duration: 2.4s; } .pcarga__barra span { animation: none; left: 0; width: 100%; opacity: 0.5; } }
+
+/* ── Actividad SIEMPRE al centro, con el mismo estilo que «Conectando con el servidor…» ──
+   Tarjeta vertical: anillo grande, título y explicación; un velo claro detrás evita tocar dos veces
+   mientras se guarda (el éxito no bloquea: se cierra solo). Igual dentro de una ventana abierta. */
+.actividad-pop-wrap { inset: 0; top: 0; left: 0; transform: none; width: auto; max-width: none; display: grid; place-items: center; padding: 16px; }
+.actividad-pop-wrap:has(.actividad-pop) { background: rgba(255, 252, 248, 0.45); -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: auto; }
+.actividad-pop-wrap:has(.actividad-pop.ok) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+.actividad-pop { flex-direction: column; justify-content: center; gap: 10px; width: min(340px, 100%); padding: 26px 24px 22px; border-radius: 20px; text-align: center; box-shadow: 0 18px 44px rgba(28, 12, 4, 0.16); }
+.actividad-pop__anillo { width: 46px; height: 46px; border-width: 4px; }
+.actividad-pop.ok .actividad-pop__anillo svg { width: 24px; height: 24px; }
+.actividad-pop__txt { align-items: center; gap: 4px; }
+.actividad-pop__txt strong { font-size: 1.05rem; }
+.actividad-pop__txt span { max-width: 280px; font-size: 0.86rem; line-height: 1.45; }
+.actividad-capa { background: rgba(255, 252, 248, 0.6); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.actividad-capa:has(.actividad-pop.ok) { pointer-events: none; }

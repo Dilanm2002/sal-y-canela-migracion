@@ -461,3 +461,8 @@
 .modal-dividir .modal-foot .btn-primary { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 480px) { .div-item { flex-wrap: wrap; } .div-item__ctrl { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; padding-left: 52px; } }
 @media (prefers-reduced-motion: reduce) { .div-item, .div-resumen__barra span { transition: none; } }
+
+/* Pedidos activos del mesero: las tarjetas llenan el ancho (2 por fila en la columna lateral), sin hueco a la derecha */
+.mes-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.mes-card, .mes-card.sel { width: auto; min-width: 0; }
+@media (max-width: 640px) { .mes-card { width: auto; } }

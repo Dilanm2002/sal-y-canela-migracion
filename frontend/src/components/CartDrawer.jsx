@@ -10,7 +10,7 @@ import { TZ, dinero } from '../utils/format';
 import { MESAS_FISICAS } from '../utils/negocio';
 import { formatoExclusiones, textoOpciones } from '../utils/reglas-pedido';
 import { SCOPES } from '../utils/scopes';
-import { LIMITES } from '../utils/validation';
+import { LIMITES, esTextoRepetitivo, nombrePersona, soloNombre } from '../utils/validation';
 import { CategoryIcon } from '../utils/icons';
 import { Alert, Drawer, Field, Qty, Spinner, useConfirm, useFocusTrap } from './ui';
 
@@ -85,6 +85,12 @@ export default function CartDrawer() {
   const enviar = async () => {
     const errs = {};
     if (!isAuth && !nombre.trim()) errs.nombre = 'Escribe tu nombre para continuar.';
+    // Nombre válido: solo letras (2+), sin repeticiones sin sentido como «njnknjnkjn»
+    if (nombre.trim()) {
+      const e = nombrePersona(nombre, { que: 'El nombre' });
+      if (e) errs.nombre = e;
+      else if (esTextoRepetitivo(nombre.trim().toLowerCase())) errs.nombre = 'Escribe un nombre real (no letras repetidas).';
+    }
     if (!llevar && !mesa) errs.mesa = 'Elige una mesa o marca «Para llevar».';
     else if (!llevar && mesa !== mesaPropia && ocupadas.includes(mesa)) errs.mesa = `Mesa ${mesa} ya está ocupada. Elige otra mesa o espera a que se libere.`;
     if (esPersonal && !nombre.trim()) errs.nombre = 'Escribe el nombre del cliente.';
@@ -290,7 +296,7 @@ function ConfirmarPedido({
 
           {pideNombre && (
             <Field label={etiquetaNombre} required={nombreObligatorio} error={errors.nombre}>
-              {(p) => <input {...p} className="input" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={LIMITES.nombrePedido} autoComplete={isAuth ? 'off' : 'given-name'} placeholder={placeholderNombre} />}
+              {(p) => <input {...p} className="input" value={nombre} onChange={(e) => { setNombre(soloNombre(e.target.value)); if (errors.nombre) setErrors((x) => ({ ...x, nombre: null })); }} maxLength={LIMITES.nombrePedido} autoComplete={isAuth ? 'off' : 'given-name'} placeholder={placeholderNombre} />}
             </Field>
           )}
 

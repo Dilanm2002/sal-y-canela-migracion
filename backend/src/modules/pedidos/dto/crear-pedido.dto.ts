@@ -18,6 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
+import { RE_NOMBRE_PERSONA } from '../../../common/utils/validators';
 
 /** IDs de texto del modelo (D9): prefijo + dígitos, o UUID. */
 const RE_ID = /^[A-Za-z0-9-]{3,64}$/;
@@ -112,6 +113,7 @@ export class CrearPedidoDto {
   @Transform(vacioAUndefined)
   @IsString({ message: 'nombre debe ser texto' })
   @MaxLength(60, { message: 'nombre no puede superar 60 caracteres' })
+  @Matches(RE_NOMBRE_PERSONA, { message: 'nombre solo puede tener letras, espacios, apóstrofes o guiones' })
   nombre?: string;
 
   @ApiPropertyOptional({ description: 'Alias de compatibilidad de `nombre` (03 §5.1)' })
@@ -119,6 +121,7 @@ export class CrearPedidoDto {
   @Transform(vacioAUndefined)
   @IsString({ message: 'nombreInvitado debe ser texto' })
   @MaxLength(60, { message: 'nombreInvitado no puede superar 60 caracteres' })
+  @Matches(RE_NOMBRE_PERSONA, { message: 'nombreInvitado solo puede tener letras, espacios, apóstrofes o guiones' })
   nombreInvitado?: string;
 
   @ApiPropertyOptional({ description: 'A nombre de quién es el pedido de mesa (lo toma el personal)' })
@@ -126,6 +129,7 @@ export class CrearPedidoDto {
   @Transform(vacioAUndefined)
   @IsString({ message: 'clienteNombre debe ser texto' })
   @MaxLength(60, { message: 'clienteNombre no puede superar 60 caracteres' })
+  @Matches(RE_NOMBRE_PERSONA, { message: 'clienteNombre solo puede tener letras, espacios, apóstrofes o guiones' })
   clienteNombre?: string;
 
   @ApiPropertyOptional({ enum: ['mesero', 'cajero', 'administrador'], description: 'Rol con el que se toma (pantalla desde la que se pide). Debe ser uno de los roles del usuario; si no, se usa el rol activo.' })
