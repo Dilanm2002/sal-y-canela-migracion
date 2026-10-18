@@ -20,6 +20,8 @@ const DESHACER_MS = 5000;
 // Tiempo mínimo que se ve el ✓ dentro de su ventana antes de irse con ella (si se cierra antes, pasa al centro)
 const VISTO_MS = 600;
 /** Confirmación por defecto según lo que se hizo (si la pantalla no da un mensaje propio). */
+/** Operaciones que terminan cambiando de pantalla: su ✓ aparece en la pantalla nueva. */
+const ENTRADA = new Set(['Iniciando sesión…', 'Creando tu cuenta…']);
 const EXITO_DE = {
   'Enviando pedido…': 'Pedido enviado',
   'Cobrando…': 'Cobrado con éxito',
@@ -86,6 +88,19 @@ export default function Actividad() {
   // Al terminar bien una escritura: círculo verde con ✓ y el mensaje (o «Guardado»), un momento
   useEffect(() => {
     if (!exito) return undefined;
+    // Al entrar (login/registro): el ✓ se muestra ya en la pantalla de destino, cuando terminó de cargar
+    if (ENTRADA.has(exito.etiqueta)) {
+      let t;
+      const listo = () => !document.querySelector('[data-pantalla-carga]') && !/^\/(login|registro)/.test(window.location.pathname);
+      const iv = setInterval(() => {
+        if (!listo() && Date.now() - exito.t < 20000) return;
+        clearInterval(iv);
+        if (!listo()) return;
+        setVerExito({ ...exito, t: Date.now(), ruta: window.location.pathname, en: null });
+        t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
+      }, 80);
+      return () => { clearInterval(iv); clearTimeout(t); };
+    }
     // El éxito solo se omite si enseguida se abre una ventana de resultado propia (p. ej. «Pedido cobrado»)
     setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro'), en: modal, ruta: pathname });
     const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('.postcobro') ? { ...v, conModal: true } : v)), 60);

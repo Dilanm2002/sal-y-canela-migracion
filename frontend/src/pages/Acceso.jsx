@@ -5,7 +5,6 @@ import { redirectFor } from '../components/Guards';
 import { Spinner, usePageTitle } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { ACCESO_POSTER, ACCESO_VIDEO, LEMA_NEGOCIO } from '../utils/negocio';
-import { actividad } from '../api/client';
 
 /**
  * Ingreso y registro en una página aparte, con la estructura de DescubreEC (AuthLayout): a la izquierda
@@ -41,12 +40,9 @@ export default function Acceso({ tab }) {
   // personal → su pantalla de trabajo; cliente → la página donde estaba
   useEffect(() => {
     if (loading || !user) return undefined;
-    const ir = () => navigate(from || user.rolActivo !== 'usuario' ? redirectFor(user, from) : volver || '/', { replace: true });
-    // Recién entró: se ve el ✓ un instante y la pantalla cambia (el aviso se va con ella, no queda encima)
-    const { exito } = actividad.get();
-    if (!exito || Date.now() - exito.t > 1500) { ir(); return undefined; }
-    const t = setTimeout(ir, 750);
-    return () => clearTimeout(t);
+    // Entra enseguida: el ✓ «¡Hola…!» se muestra ya en la pantalla de destino (components/Actividad.jsx)
+    navigate(from || user.rolActivo !== 'usuario' ? redirectFor(user, from) : volver || '/', { replace: true });
+    return undefined;
   }, [loading, user, from, volver, navigate]);
 
   return (

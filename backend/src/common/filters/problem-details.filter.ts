@@ -147,7 +147,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       };
     }
 
-    if (status === HttpStatus.TOO_MANY_REQUESTS && body.code !== 'RATE_LIMITED') {
+    if (status === HttpStatus.TOO_MANY_REQUESTS && body.code !== 'RATE_LIMITED' && body.code !== 'LOGIN_BLOQUEADO') {
       // El anti-spam de mensajes lanza su propio 429 con un detail claro: se respeta si no es el del throttler
       if (!body.detail || /ThrottlerException|Too Many Requests/i.test(String(body.detail))) {
         body.detail = 'Hiciste demasiadas solicitudes seguidas. Espera un momento e intenta de nuevo.';

@@ -51,11 +51,32 @@ describeDb('Auth (E2E)', () => {
     for (let i = 0; i < 7; i++) {
       const r = await http(app).raw().post('/api/v1/auth/login')
         .set('X-Forwarded-For', ip).set(bearer(forjado(`falso${i}${randomBytes(3).toString('hex')}`)))
-        .send({ usuario: 'qa_no_existe_nunca', password: 'x' });
+        // Una cuenta distinta por intento: aquí se prueba el límite por IP, no la suspensión por cuenta
+        .send({ usuario: `qa_no_existe_${i}_${randomBytes(3).toString('hex')}`, password: 'x' });
       estados.push(r.status);
     }
     expect(estados.slice(0, 5).every((s) => s === 401)).toBe(true);
     expect(estados.slice(5)).toEqual([429, 429]);
+  });
+
+  it('4 intentos fallidos seguidos suspenden la cuenta 4 min (429), aunque luego la contraseña sea la correcta', async () => {
+    const u = await crearUsuarioQa(app, [Rol.CAJERO]);
+    const ip = `10.251.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`;
+    const intento = (password: string) => http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', ip).send({ usuario: u.usuario, password });
+    const restantes: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = await intento('incorrecta');
+      expect(r.status).toBe(401);
+      restantes.push(r.body.intentosRestantes);
+    }
+    expect(restantes).toEqual([3, 2, 1]);
+    const cuarto = await intento('incorrecta');
+    expect(cuarto.status).toBe(429);
+    expect(cuarto.body).toMatchObject({ code: 'LOGIN_BLOQUEADO', reintentarEn: expect.any(Number) });
+    expect(cuarto.body.reintentarEn).toBeGreaterThan(230);
+    const correcta = await intento(u.password);
+    expect(correcta.status).toBe(429);
+    expect(correcta.body.code).toBe('LOGIN_BLOQUEADO');
   });
 
   it('register valida el cuerpo (400 con errors[] en español)', async () => {
@@ -72,7 +93,7 @@ describeDb('Auth (E2E)', () => {
     const mal = await http(app).post('/auth/login').send({ usuario: u.usuario, password: 'incorrecta' });
     expect(mal.status).toBe(401);
     expect(mal.body.detail).toBe('Usuario o contraseña incorrectos.');
-    const noExiste = await http(app).post('/auth/login').send({ usuario: 'qa_no_existe_nunca', password: 'x' });
+    const noExiste = await http(app).post('/auth/login').send({ usuario: `qa_no_existe_${randomBytes(3).toString('hex')}`, password: 'x' });
     expect(noExiste.status).toBe(401);
     expect(noExiste.body.detail).toBe(mal.body.detail);
   });

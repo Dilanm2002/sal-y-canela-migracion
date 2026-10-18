@@ -632,3 +632,6 @@ button .spinner, .btn .spinner { display: none; }
 .actividad-pop__accion { pointer-events: auto; margin-left: 6px; padding: 6px 12px; min-height: 36px; border-radius: 10px; border: 1.5px solid #BFE3CF; background: #EEF8F2; color: #1E6B4C; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: background-color 0.15s; }
 .actividad-pop__accion:hover { background: #DDF1E5; }
 .actividad-pop__accion:focus-visible { outline: 2px solid #1E7A4C; outline-offset: 2px; }
+
+/* Login suspendido: cuenta regresiva en cifras fijas */
+.login-cuenta { font-variant-numeric: tabular-nums; }

@@ -18,12 +18,15 @@ export const tokenStore = {
 
 /** Error de API con los campos de Problem Details (RFC 7807). `message` = detail ?? message ?? error. */
 export class ApiError extends Error {
-  constructor({ status, title, detail, errors, code }) {
+  constructor({ status, title, detail, errors, code, intentosRestantes, reintentarEn }) {
     super(detail || title || 'Error inesperado');
     this.status = status;
     this.title = title;
     this.detail = detail;
     this.code = code;
+    // Login: intentos que quedan antes de la suspensión y segundos que faltan si ya está suspendido
+    this.intentosRestantes = intentosRestantes;
+    this.reintentarEn = reintentarEn;
     /** { campo: mensaje } para mostrar errores junto al input */
     this.fieldErrors = Object.fromEntries((errors ?? []).map((e) => [e.field, e.message]));
   }
@@ -73,11 +76,13 @@ async function errorDe(res, token) {
     status: res.status,
     title: data?.title,
     detail:
-      res.status === 429
+      res.status === 429 && data?.code !== 'LOGIN_BLOQUEADO'
         ? `Hiciste demasiados intentos seguidos. Espera ${espera > 0 ? `${Math.ceil(espera / 60) > 1 ? `${Math.ceil(espera / 60)} minutos` : `${espera} segundos`}` : 'un momento'} y vuelve a intentarlo.`
         : textoError(data) ?? 'Ocurrió un error inesperado.',
     errors: data?.errors,
     code: data?.code,
+    intentosRestantes: data?.intentosRestantes,
+    reintentarEn: data?.reintentarEn,
   });
 }
 
@@ -297,8 +302,8 @@ export const Pedidos = {
   historial: (fecha) => api(`/pedidos/historial${qs({ fecha })}`),
   /** Reemplaza TODAS las líneas de un pedido pendiente. Lista vacía = elimina el pedido ({ eliminado: true }). */
   editarItems: (pedId, items) => api(`/pedidos/${pedId}/items`, { method: 'PUT', body: { items } }),
-  prioridad: (pedId, prioridad) => api(`/pedidos/${pedId}/prioridad`, { method: 'PATCH', body: { prioridad } }),
-  despachado: (pedId, despachado) => api(`/pedidos/${pedId}/despachado`, { method: 'PATCH', body: { despachado } }),
+  prioridad: (pedId, prioridad) => api(`/pedidos/${pedId}/prioridad`, { method: 'PATCH', body: { prioridad }, silencioso: true }),
+  despachado: (pedId, despachado) => api(`/pedidos/${pedId}/despachado`, { method: 'PATCH', body: { despachado }, silencioso: true }),
   cambiarMesa: (pedId, numero) => api(`/pedidos/${pedId}/mesa`, { method: 'PATCH', body: { numero } }),
   /** estado: 'pendiente' | 'en_proceso' (pedidos:gestionar) */
   estado: (pedId, estado) => api(`/pedidos/${pedId}/estado`, { method: 'PATCH', body: { estado } }),

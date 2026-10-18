@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
@@ -7,7 +7,12 @@ import { ContextoSesion, SessionService } from '../../common/auth/session.servic
 import { ACCIONES, BitacoraService } from '../../common/db/bitacora.service';
 import { DbService, Sql } from '../../common/db/db.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { tipoError } from '../../common/errors/problem-types';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
+
+/** Intentos fallidos seguidos por cuenta antes de suspender el acceso, y cuánto dura la suspensión. */
+export const LOGIN_MAX_INTENTOS = 4;
+export const LOGIN_BLOQUEO_MS = 4 * 60_000;
 
 /** Mismo costo que gen_salt('bf') de producción: los hashes $2a$ existentes siguen sirviendo. */
 const BCRYPT_ROUNDS = 10;
@@ -135,15 +140,57 @@ export class AuthService {
     return this.emitirToken(usuId, ctx);
   }
 
+  /**
+   * Fallos seguidos por cuenta (lo escrito en «usuario», en minúsculas): exista o no la cuenta, igual
+   * trato (no se enumeran). En memoria: la API corre en una sola instancia; un reinicio los limpia.
+   */
+  private readonly fallos = new Map<string, { n: number; hasta: number }>();
+
+  private bloqueo(clave: string): void {
+    const f = this.fallos.get(clave);
+    if (!f?.hasta) return;
+    const resta = f.hasta - Date.now();
+    if (resta <= 0) { this.fallos.delete(clave); return; }
+    const seg = Math.ceil(resta / 1000);
+    throw new HttpException({
+      type: tipoError('login-bloqueado'),
+      title: 'Acceso suspendido',
+      detail: `Superaste los ${LOGIN_MAX_INTENTOS} intentos. Por seguridad, espera ${Math.ceil(seg / 60)} min para volver a intentar.`,
+      code: 'LOGIN_BLOQUEADO',
+      reintentarEn: seg,
+    }, HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  private registrarFallo(clave: string): never {
+    const n = (this.fallos.get(clave)?.n ?? 0) + 1;
+    if (this.fallos.size > 10_000) this.fallos.clear(); // tope de memoria ante abuso
+    if (n >= LOGIN_MAX_INTENTOS) {
+      this.fallos.set(clave, { n, hasta: Date.now() + LOGIN_BLOQUEO_MS });
+      this.bloqueo(clave);
+    }
+    this.fallos.set(clave, { n, hasta: 0 });
+    throw new UnauthorizedException({
+      type: tipoError(401),
+      title: 'No autorizado',
+      detail: 'Usuario o contraseña incorrectos.',
+      code: 'CREDENCIALES_INVALIDAS',
+      intentosRestantes: LOGIN_MAX_INTENTOS - n,
+    });
+  }
+
   /** Mismo mensaje si el usuario no existe o la contraseña está mal: no se enumeran cuentas. */
   async login(dto: LoginDto, ctx: ContextoSesion) {
+    const clave = dto.usuario.trim().toLowerCase();
+    // Suspendida: ni siquiera se revisa la contraseña (así no se puede seguir probando)
+    this.bloqueo(clave);
     const cred = await this.db.one<{ usu_id: string; usu_password: string; usu_activo: boolean }>(SQL_CREDENCIALES, [dto.usuario]);
     // Siempre se ejecuta bcrypt (hash ficticio si no hay cuenta): mismo tiempo exista o no
     const ok = await bcrypt.compare(dto.password, cred?.usu_password || HASH_FICTICIO);
     if (!cred || !cred.usu_password || !ok) {
       await this.bitacora.registrar(null, ACCIONES.LOGIN_FALLIDO, 'usuarios', null, { usuario: dto.usuario }, ctx.ip);
-      throw new UnauthorizedException('Usuario o contraseña incorrectos.');
+      this.registrarFallo(clave);
     }
+    this.fallos.delete(clave);
     if (!cred.usu_activo) throw new ForbiddenException(MSG_DESACTIVADA);
     await this.db.exec('UPDATE usuarios SET usu_ultimo_login = now() WHERE usu_id = $1', [cred.usu_id]);
     const r = await this.emitirToken(cred.usu_id, ctx);

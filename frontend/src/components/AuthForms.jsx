@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Eye, EyeOff, Lock, Mail, Phone, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -37,9 +37,25 @@ export function LoginForm({ onSuccess }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
+  // Suspensión tras 4 intentos fallidos: hasta cuándo (ms) y segundos que faltan, en vivo
+  const [bloqueoHasta, setBloqueoHasta] = useState(0);
+  const [resta, setResta] = useState(0);
+  useEffect(() => {
+    if (!bloqueoHasta) return undefined;
+    const tic = () => {
+      const s = Math.max(0, Math.ceil((bloqueoHasta - Date.now()) / 1000));
+      setResta(s);
+      if (!s) { setBloqueoHasta(0); setError(null); }
+    };
+    tic();
+    const t = setInterval(tic, 1000);
+    return () => clearInterval(t);
+  }, [bloqueoHasta]);
+  const bloqueado = resta > 0;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (bloqueado) return;
     const errs = {};
     if (!form.usuario.trim()) errs.usuario = 'Ingresa tu correo (o tu usuario si eres del personal)';
     if (!form.password) errs.password = 'Ingresa tu contraseña';
@@ -52,16 +68,30 @@ export function LoginForm({ onSuccess }) {
       toast(`¡Hola, ${(u.nombre || u.usuario || '').split(' ')[0]}!`, 'success');
       onSuccess?.(u);
     } catch (err) {
-      setError(err.message);
+      if (err.code === 'LOGIN_BLOQUEADO') {
+        setBloqueoHasta(Date.now() + (err.reintentarEn ?? 240) * 1000);
+        setError('Superaste los 4 intentos. Por seguridad, el acceso queda suspendido unos minutos.');
+      } else if (err.intentosRestantes > 0 && err.intentosRestantes < 4) {
+        const n = err.intentosRestantes;
+        setError(`${err.message} Te ${n === 1 ? 'queda 1 intento' : `quedan ${n} intentos`} antes de una suspensión de 4 minutos.`);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSending(false);
     }
   };
+  const mmss = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`;
 
   return (
     <form onSubmit={submit} className="stack" noValidate>
       <RequiredLegend />
-      {error && <Alert tone="danger">{error}</Alert>}
+      {error && (
+        <Alert tone="danger">
+          {error}
+          {bloqueado && <> Podrás intentar de nuevo en <strong className="login-cuenta" aria-live="off">{mmss}</strong>.</>}
+        </Alert>
+      )}
       <Field label="Correo o usuario" required error={errors.usuario}>
         {(p) => (
           <div className="input-icon">
@@ -73,8 +103,8 @@ export function LoginForm({ onSuccess }) {
       <Field label="Contraseña" required error={errors.password}>
         {(p) => <PasswordInput {...p} autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
       </Field>
-      <button className="btn btn-primary btn-lg btn-block" disabled={sending}>
-        {sending && <Spinner />} {sending ? 'Entrando…' : 'Ingresar'}
+      <button className="btn btn-primary btn-lg btn-block" disabled={sending || bloqueado}>
+        {sending && <Spinner />} {sending ? 'Entrando…' : bloqueado ? `Espera ${mmss}` : 'Ingresar'}
       </button>
     </form>
   );

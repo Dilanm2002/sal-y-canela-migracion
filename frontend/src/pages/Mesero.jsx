@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ClipboardList, Flame, Info, Minus, Pencil, Plus, RefreshCw, Search, Settings2, ShoppingBag, UtensilsCrossed } from 'lucide-react';
 import { Catalogo, Pedidos } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -51,6 +51,8 @@ export default function Mesero() {
   const [opcionesDe, setOpcionesDe] = useState(null); // { plato, idx?: número de línea que se edita }
   const [cambiarMesa, setCambiarMesa] = useState(null);
   const [busy, setBusy] = useState({});
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
   const [guardando, setGuardando] = useState(false);
   const [buscar, setBuscar] = useState('');
   const q = useDebounce(buscar, 200);
@@ -191,21 +193,20 @@ export default function Mesero() {
   };
 
   // ── Prioridad / despachado ───────────────────────────────────────────
+  // Botones críticos: cambian AL INSTANTE (sin ventana ni confirmación); si el servidor falla, se revierte
   const flag = async (p, tipo) => {
     const k = `${p.ped_id}:${tipo}`;
+    if (busyRef.current[k]) return; // un toque a la vez por botón (sin atenuarlo)
+    const campo = tipo === 'prioridad' ? 'ped_prioridad' : 'ped_despachado';
+    const nuevo = !p[campo];
+    const poner = (v) => activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, [campo]: v } : x)));
+    poner(nuevo);
     setBusy((b) => ({ ...b, [k]: true }));
     try {
-      if (tipo === 'prioridad') {
-        await Pedidos.prioridad(p.ped_id, !p.ped_prioridad);
-        toast(p.ped_prioridad ? 'Prioridad quitada' : 'Pedido marcado como prioritario', 'success');
-      } else {
-        await Pedidos.despachado(p.ped_id, !p.ped_despachado);
-        toast(p.ped_despachado ? 'Marcado como no despachado' : 'Pedido despachado', 'success');
-      }
-      activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id
-        ? { ...x, ...(tipo === 'prioridad' ? { ped_prioridad: !p.ped_prioridad } : { ped_despachado: !p.ped_despachado }) }
-        : x)));
+      if (tipo === 'prioridad') await Pedidos.prioridad(p.ped_id, nuevo);
+      else await Pedidos.despachado(p.ped_id, nuevo);
     } catch (e) {
+      poner(!nuevo);
       toast(e.message, 'error');
     } finally {
       setBusy((b) => ({ ...b, [k]: false }));
@@ -358,7 +359,7 @@ export default function Mesero() {
                           aria-pressed={!!p.ped_prioridad}
                           aria-label={p.ped_prioridad ? `Quitar prioridad a ${textoMesa(p)}` : `Marcar ${textoMesa(p)} como prioritaria`}
                           onClick={() => flag(p, 'prioridad')}
-                          disabled={busy[`${p.ped_id}:prioridad`] || p.ped_estado !== 'pendiente'}
+                          disabled={p.ped_estado !== 'pendiente'}
                         >
                           <Flame size={16} aria-hidden="true" />
                         </button>
@@ -367,7 +368,6 @@ export default function Mesero() {
                           className={`mes-card__desp${p.ped_despachado ? ' on' : ''}`}
                           aria-pressed={!!p.ped_despachado}
                           onClick={() => flag(p, 'despachado')}
-                          disabled={busy[`${p.ped_id}:despachado`]}
                         >
                           {p.ped_despachado && <Check size={13} aria-hidden="true" />} Despachado
                         </button>
