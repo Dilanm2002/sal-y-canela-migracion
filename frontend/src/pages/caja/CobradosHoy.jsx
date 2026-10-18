@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Printer, Receipt, Scissors } from 'lucide-react';
+import { ChevronDown, Mail, Printer, Receipt, Scissors } from 'lucide-react';
 import { EmptyState, ErrorState } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { dinero, fmtDateLong, fmtHora, nombrePedido, num, round2, textoMesa, textoMetodoPago } from '../../utils/format';
@@ -25,6 +25,7 @@ function MetodoPill({ pagos }) {
  * (hoy por defecto; con ‹ › se revisan días anteriores).
  */
 export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = false }) {
+  const [abiertos, setAbiertos] = useState({}); // cuentas divididas desplegadas
   const toast = useToast();
   const [correoDe, setCorreoDe] = useState(null);
   const { data, loading, error, reload } = query;
@@ -42,8 +43,8 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
     if (vistos.has(g)) continue;
     vistos.add(g);
     const grupo = [...partes[g]].sort((a, b) => new Date(a.ped_cobrado_en ?? 0) - new Date(b.ped_cobrado_en ?? 0));
-    filas.push({ grupo, total: round2(grupo.reduce((t, x) => t + num(x.ped_total), 0)) });
-    grupo.forEach((x, i) => filas.push({ p: x, parte: i + 1, de: grupo.length }));
+    filas.push({ grupo, raiz: g, total: round2(grupo.reduce((t, x) => t + num(x.ped_total), 0)) });
+    grupo.forEach((x, i) => filas.push({ p: x, parte: i + 1, de: grupo.length, raiz: g }));
   }
 
   const imprimir = (p) => {
@@ -93,11 +94,19 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
               </tr>
             </thead>
             <tbody>
-              {filas.map((f) => (f.grupo ? (
-                <tr key={`g-${f.grupo[0].ped_id}`} className="cobro-dividido">
-                  <td colSpan={4}>
-                    <span className="cobro-dividido__tit"><Scissors size={15} aria-hidden="true" /> {textoMesa(f.grupo[0])} · cuenta dividida en {f.grupo.length} pagos</span>
+              {filas.filter((f) => !f.parte || abiertos[f.raiz]).map((f) => (f.grupo ? (
+                // Una sola fila por cuenta dividida; las partes se despliegan al tocarla
+                <tr key={`g-${f.grupo[0].ped_id}`} className={`cobro-dividido${abiertos[f.raiz] ? ' abierto' : ''}`}>
+                  <td className="nowrap">
+                    <button type="button" className="cobro-dividido__btn" onClick={() => setAbiertos((a) => ({ ...a, [f.raiz]: !a[f.raiz] }))} aria-expanded={!!abiertos[f.raiz]}>
+                      <ChevronDown size={16} className="cobro-dividido__chev" aria-hidden="true" />
+                      <strong>{textoMesa(f.grupo[0])}</strong>
+                      <span className="cobro-parte__n"><Scissors size={12} aria-hidden="true" /> {f.grupo.length} pagos</span>
+                    </button>
                   </td>
+                  <td>{nombrePedido(f.grupo[0])}</td>
+                  <td className="nowrap">{fmtHora(f.grupo[f.grupo.length - 1].ped_cobrado_en)}</td>
+                  <td><span className="cobro-dividido__mets">{f.grupo.map((x) => <MetodoPill key={x.ped_id} pagos={x.pagos} />)}</span></td>
                   <td className="num cobrados-tabla__total">{dinero(f.total)}</td>
                   <td />
                 </tr>

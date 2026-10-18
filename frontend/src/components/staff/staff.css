@@ -479,3 +479,15 @@
 .cobro-dividido__tit svg { color: #9A5B00; }
 .cobrados-tabla tr.cobro-parte td:first-child { box-shadow: inset 3px 0 0 #E2B65C; padding-left: 22px; }
 .cobro-parte__n { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: #FFF1D6; color: #7A4A00; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+
+/* Cuenta dividida plegable: una fila resumen; las partes aparecen al desplegar */
+.cobrados-tabla tr.cobro-dividido td { background: transparent; border-top: 0; font-weight: 400; }
+.cobrados-tabla tr.cobro-dividido.abierto td { background: #FFF8EC; }
+.cobro-dividido__btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0; border: 0; background: none; font: inherit; color: var(--brown-dark); cursor: pointer; }
+.cobro-dividido__btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+.cobro-dividido__chev { color: #9A5B00; transition: transform 0.15s; transform: rotate(-90deg); }
+.cobro-dividido.abierto .cobro-dividido__chev { transform: none; }
+.cobro-dividido__mets { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.cobrados-tabla tr.cobro-parte td { background: #FFFCF6; }
+@media (prefers-reduced-motion: reduce) { .cobro-dividido__chev { transition: none; } }
+.cobrados-tabla tr.cobro-dividido td.cobrados-tabla__total { font-weight: 800; color: var(--primary); }
