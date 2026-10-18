@@ -37,8 +37,9 @@ services:
         value: "1"
       - key: PUBLIC_URL
         value: https://salycanela-api.onrender.com
+      # Orígenes permitidos (CORS): la web en Render y el dominio real
       - key: FRONTEND_URL
-        value: https://salycanela-web.onrender.com
+        value: https://salycanela-web.onrender.com,https://salycanela.lat,https://www.salycanela.lat
       - key: VAPID_SUBJECT
         value: mailto:soporte@salycanela.lat
       - key: RESEND_API_KEY
