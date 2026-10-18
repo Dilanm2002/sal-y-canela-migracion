@@ -208,12 +208,20 @@ export default function Mesero() {
   const flag = async (p, tipo) => {
     const campo = tipo === 'prioridad' ? 'ped_prioridad' : 'ped_despachado';
     const k = `${p.ped_id}:${campo}`;
-    const quitar = () => setForzados(({ [k]: _, ...resto }) => resto);
+    const kPrio = `${p.ped_id}:ped_prioridad`;
+    // Suelta lo forzado (y la prioridad apagada por «despachado», si nadie la está tocando)
+    const quitar = () => setForzados((fz) => {
+      const { [k]: _, ...resto } = fz;
+      if (campo === 'ped_despachado' && !enviando.current[kPrio]) delete resto[kPrio];
+      return resto;
+    });
     // Se ve al instante; varios toques seguidos se envían en orden y gana el último
     const valor = !p[campo];
     toques.current[k] = (toques.current[k] ?? 0) + 1;
-    setForzados((fz) => ({ ...fz, [k]: valor }));
-    forzadosRef.current = { ...forzadosRef.current, [k]: valor };
+    // Al marcar despachado, la prioridad se quita sola (también en el servidor)
+    const extra = campo === 'ped_despachado' && valor ? { [`${p.ped_id}:ped_prioridad`]: false } : {};
+    setForzados((fz) => ({ ...fz, [k]: valor, ...extra }));
+    forzadosRef.current = { ...forzadosRef.current, [k]: valor, ...extra };
     if (enviando.current[k]) return;
     enviando.current[k] = true;
     let enviado = valor;
@@ -226,7 +234,7 @@ export default function Mesero() {
         if (tipo === 'prioridad') await Pedidos.prioridad(p.ped_id, enviado);
         else await Pedidos.despachado(p.ped_id, enviado);
       } while (toques.current[k] !== toque);
-      activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, [campo]: enviado } : x)));
+      activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, [campo]: enviado, ...(campo === 'ped_despachado' && enviado ? { ped_prioridad: false } : {}) } : x)));
       // Se suelta cuando la recarga en vivo ya trae el valor nuevo (si no hubo otro toque entretanto)
       setTimeout(() => { if (toques.current[k] === toque && !enviando.current[k]) quitar(); }, 4000);
     } catch (e) {

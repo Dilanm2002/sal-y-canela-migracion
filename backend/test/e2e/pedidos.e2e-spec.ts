@@ -260,6 +260,8 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(pr.body.ped_prioridad).toBe(true);
     const de = await http(app).patch(`/pedidos/${pedInvitado}/despachado`).set(bearer(mesero.token)).send({ despachado: true });
     expect(de.body.ped_despachado).toBe(true);
+    // Despachado quita la prioridad sola
+    expect(de.body.ped_prioridad).toBe(false);
     const me = await http(app).patch(`/pedidos/${pedInvitado}/mesa`).set(bearer(mesero.token)).send({ numero: mesaLibre2 });
     expect({ s: me.status, b: me.body }).toMatchObject({ s: 200 });
     expect(me.body.mes_numero).toBe(mesaLibre2);

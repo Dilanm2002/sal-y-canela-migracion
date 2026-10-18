@@ -404,7 +404,11 @@ export class PedidosService {
       const ped = await this.bloquear(tx, id);
       if (!ACTIVOS.includes(ped.ped_estado)) throw new ConflictException('El pedido ya fue cobrado o anulado.');
       this.exigirPropio(u, ped);
-      await tx.exec('UPDATE pedidos SET ped_despachado = $1 WHERE ped_id = $2', [despachado, id]);
+      // Despachado = ya salió de cocina: la prioridad deja de tener sentido y se quita sola
+      await tx.exec(
+        'UPDATE pedidos SET ped_despachado = $1, ped_prioridad = CASE WHEN $1 THEN false ELSE ped_prioridad END WHERE ped_id = $2',
+        [despachado, id],
+      );
       return ped.usu_id;
     });
     this.rt.difundir('orders:changed', { pedId: id, tipo: 'editado' }, dueno);
