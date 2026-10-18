@@ -14,6 +14,12 @@ const VACIO = { descripcion: '', monto: '', categoriaId: '', metodoPago: 'efecti
  * eliminar (solo los de hoy). Los pagados en efectivo se descuentan del cierre de caja.
  * `soloLectura` (día anterior, vista-cajero.js): sin formulario ni eliminar, cada gasto «Registrado».
  */
+const AYUDA_METODO = {
+  efectivo: 'Sale de la caja: se descuenta del efectivo esperado del cierre.',
+  transferencia: 'Pagado por transferencia: no se descuenta de la caja.',
+  externo: 'Pagado fuera de la caja (otra cuenta o persona): no se descuenta.',
+};
+
 export default function GastosDelDia({ fecha, query, onCambio, soloLectura = false }) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -100,9 +106,12 @@ export default function GastosDelDia({ fecha, query, onCambio, soloLectura = fal
               </select>
             )}
           </Field>
-          <Segmented label="Pagado con" options={METODOS} value={f.metodoPago} onChange={set('metodoPago')} />
-          {f.metodoPago === 'efectivo' && <p className="hint" style={{ margin: 0 }}>Sale de la caja: se descuenta del efectivo esperado del cierre.</p>}
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          {/* Método + su explicación en un bloque fijo: al cambiar de método nada se mueve */}
+          <div className="gasto-metodo">
+            <Segmented label="Pagado con" options={METODOS} value={f.metodoPago} onChange={set('metodoPago')} />
+            <p className="hint">{AYUDA_METODO[f.metodoPago]}</p>
+          </div>
+          <button type="submit" className="btn btn-primary gasto-registrar" disabled={busy}>
             {busy ? <Spinner /> : <Plus size={16} aria-hidden="true" />} Registrar gasto
           </button>
         </form>

@@ -5,7 +5,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { Caja as CajaApi, Gastos, Pedidos, descartarClaveIdem, newIdempotencyKey } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
+import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
 import LineasPedido from '../components/staff/LineasPedido';
@@ -68,7 +68,6 @@ export default function Caja() {
   const { hasScope } = useAuth();
   const verVentas = hasScope(SCOPES.ADMIN);
   const toast = useToast();
-  const { conectado } = useRealtime();
   // Al empezar un día nuevo, Cobrados y Gastos vuelven a «Hoy» (no se quedan en el día anterior)
   const hoy = useHoy((nuevo) => setDiaVer(nuevo));
   const [tab, setTab] = useState('pendientes');
@@ -171,12 +170,11 @@ export default function Caja() {
   return (
     <div className="container staff-page caja">
       <div className="staff-head">
-        <div>
-          <h1>Caja</h1>
-          <p>{verVentas ? 'Cobra los pedidos, revisa lo vendido hoy y cierra la caja.' : 'Cobra los pedidos, registra los gastos y cierra la caja.'}</p>
-        </div>
+        <h1 className="cocina-titulo caja-titulo">
+          <Wallet size={30} strokeWidth={2} aria-hidden="true" />
+          Caja
+        </h1>
         <div className="staff-head-actions">
-          <span className={`live-dot ${conectado ? 'on' : ''}`}>{conectado ? 'En vivo' : 'Actualizando cada 15 s'}</span>
           <button type="button" className="icon-btn" onClick={() => { recargarPedidos(); gastos.reload(); }} aria-label="Actualizar caja" data-tip="Actualizar">
             <RefreshCw size={18} aria-hidden="true" />
           </button>

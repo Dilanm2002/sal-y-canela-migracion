@@ -627,3 +627,8 @@ button .spinner, .btn .spinner { display: none; }
 .reloj-vivo polyline, .reloj-vivo path { transform-box: view-box; transform-origin: 12px 12px; animation: relojGira 2.4s linear infinite; }
 @keyframes relojGira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .reloj-vivo polyline, .reloj-vivo path { animation: none; } }
+
+/* Éxito con «Deshacer» en la ventana central */
+.actividad-pop__accion { pointer-events: auto; margin-left: 6px; padding: 6px 12px; min-height: 36px; border-radius: 10px; border: 1.5px solid #BFE3CF; background: #EEF8F2; color: #1E6B4C; font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: background-color 0.15s; }
+.actividad-pop__accion:hover { background: #DDF1E5; }
+.actividad-pop__accion:focus-visible { outline: 2px solid #1E7A4C; outline-offset: 2px; }

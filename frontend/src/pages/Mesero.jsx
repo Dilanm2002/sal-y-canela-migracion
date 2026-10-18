@@ -3,7 +3,7 @@ import { Check, ChevronDown, ClipboardList, Flame, Info, Minus, Pencil, Plus, Re
 import { Catalogo, Pedidos } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
+import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { DetalleLinea } from '../components/CartDrawer';
 import { EmptyState, ErrorState, Spinner, useAsync, useDebounce, usePageTitle } from '../components/ui';
@@ -31,7 +31,6 @@ export default function Mesero() {
   const { user } = useAuth();
   const toast = useToast();
   const cart = useCart();
-  const { conectado } = useRealtime();
 
   const activos = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
   const ocupadasQ = useAsync(() => Catalogo.mesasOcupadas(), [], { clave: 'mesas:ocupadas' });
@@ -224,7 +223,6 @@ export default function Mesero() {
           <p>Toca una mesa para agregarle platos, o arma un pedido nuevo desde la carta.</p>
         </div>
         <div className="staff-head-actions">
-          <span className={`live-dot ${conectado ? 'on' : ''}`}>{conectado ? 'En vivo' : 'Actualizando cada 15 s'}</span>
           <button type="button" className="icon-btn" onClick={recargar} aria-label="Actualizar mesas" data-tip="Actualizar">
             <RefreshCw size={18} aria-hidden="true" />
           </button>

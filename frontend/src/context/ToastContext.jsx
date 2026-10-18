@@ -60,7 +60,12 @@ export function ToastProvider({ children }) {
 
   const toast = useCallback((message, type = 'info', { action, duration } = {}) => {
     // Éxito de lo que se acaba de guardar: lo dice el círculo verde de la ventana de actividad
-    if (type === 'success' && !action && actividad.reclamarExito(message)) return;
+    // Todo éxito va a la ventana central (con «Deshacer» si lo tiene): abajo solo quedan avisos y errores
+    if (type === 'success') {
+      if (!action && actividad.reclamarExito(message)) return;
+      actividad.avisar(message, action ?? null);
+      return;
+    }
     const tid = ++id.current;
     setToasts((t) => [...t.slice(-3), { id: tid, message, type, action, duration: duration ?? (type === 'error' ? 7000 : 5000) }]);
   }, []);

@@ -16,6 +16,7 @@ const CARGAR_MS = 4000;
 const LENTO_MS = 4000;
 const CORTE_MS = 8000;
 const EXITO_MS = 1100;
+const DESHACER_MS = 5000;
 
 /** Ventana (diálogo) abierta más arriba, o null. Se sigue con un observador del <body>. */
 function useModalAbierto() {
@@ -78,7 +79,8 @@ export default function Actividad() {
     // El éxito solo se omite si enseguida se abre una ventana de resultado propia (p. ej. «Pedido cobrado»)
     setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro'), en: modal, ruta: pathname });
     const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('.postcobro') ? { ...v, conModal: true } : v)), 60);
-    const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
+    // Con «Deshacer» queda unos segundos más para alcanzar a tocarlo
+    const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), exito.action ? DESHACER_MS : EXITO_MS);
     return () => { clearTimeout(t); clearTimeout(t0); };
   }, [exito]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sincronizado: si se cierra la ventana del ✓ o se cambia de pantalla, el aviso desaparece con ella
@@ -121,6 +123,11 @@ export default function Actividad() {
               <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
               {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
             </span>
+            {enExito && verExito.action && (
+              <button type="button" className="actividad-pop__accion" onClick={() => { verExito.action.onClick(); setVerExito(null); }}>
+                {verExito.action.label}
+              </button>
+            )}
           </div>
         </div>,
         modal,
@@ -133,6 +140,11 @@ export default function Actividad() {
               <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
               {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
             </span>
+            {enExito && verExito.action && (
+              <button type="button" className="actividad-pop__accion" onClick={() => { verExito.action.onClick(); setVerExito(null); }}>
+                {verExito.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>

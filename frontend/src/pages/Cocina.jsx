@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Flame, RefreshCw, ShoppingBag, User, UtensilsCrossed } from 'lucide-react';
 import { Pedidos } from '../api/client';
-import { useCanal, usePollingRespaldo, useRealtime } from '../context/RealtimeContext';
+import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
 import LineasPedido from '../components/staff/LineasPedido';
 import LlamarMesero from '../components/staff/LlamarMesero';
@@ -18,7 +18,6 @@ import '../components/staff/staff.css';
  */
 export default function Cocina() {
   usePageTitle('Cocina');
-  const { conectado } = useRealtime();
   const { data, loading, error, reload } = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
   const [ahora, setAhora] = useState(() => Date.now());
   const vistos = useRef(null);
@@ -58,7 +57,6 @@ export default function Cocina() {
           <span className="cocina-stat__lbl">{n === 1 ? 'Pedido pendiente' : 'Pedidos pendientes'}</span>
         </div>
         <div className="staff-head-actions">
-          <span className={`live-dot ${conectado ? 'on' : ''}`}>{conectado ? 'En vivo' : 'Actualizando cada 10 s'}</span>
           <button type="button" className="icon-btn" onClick={reload} aria-label="Actualizar comandas" data-tip="Actualizar">
             <RefreshCw size={18} aria-hidden="true" />
           </button>
