@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Eye, EyeOff, Package, Pencil, Plus, Search, Sparkles, Star, Tag, Trash2, UtensilsCrossed } from 'lucide-react';
 import { Catalogo, Platos, tokenStore } from '../api/client';
@@ -35,7 +35,15 @@ function FotoPlato({ p }) {
 }
 
 /** Tarjeta del catálogo con acciones superpuestas (hover, foco o toque), patrón DescubreEC. */
-function PlatoCard({ p, onEdit, onEliminar, onMostrar, onAjustarStock }) {
+/**
+ * Tarjeta memorizada: al abrir el editor (u otro cambio de la pantalla) no se vuelven a dibujar las
+ * 100+ tarjetas — en el celular eso retrasaba medio segundo el modal. `accion(tipo, plato)` es estable.
+ */
+const PlatoCard = memo(function PlatoCard({ p, accion, conStockLocal }) {
+  const onEdit = () => accion('editar', p);
+  const onEliminar = () => accion('eliminar', p);
+  const onMostrar = () => accion('mostrar', p);
+  const onAjustarStock = conStockLocal ? () => accion('stock', p) : null;
   const [tapped, setTapped] = useState(false);
   const oculto = estaOculto(p);
   const agotado = estaAgotado(p);
@@ -95,7 +103,7 @@ function PlatoCard({ p, onEdit, onEliminar, onMostrar, onAjustarStock }) {
       </div>
     </article>
   );
-}
+});
 
 /** `onAjustarStock(plato)`: en Caja, «Ajustar stock» abre la pestaña Stock de Caja en vez del panel de administración. */
 export default function ProductosAdmin({ onAjustarStock }) {
@@ -199,6 +207,11 @@ export default function ProductosAdmin({ onAjustarStock }) {
     }
   };
 
+  // Acciones de las tarjetas con una referencia estable (las tarjetas memorizadas no se redibujan)
+  const acciones = useRef({});
+  acciones.current = { editar: setEditando, eliminar: (p) => eliminar(p), mostrar: (p) => cambiarVisible(p, true), stock: (p) => onAjustarStock?.(p) };
+  const accion = useCallback((tipo, p) => acciones.current[tipo]?.(p), []);
+
   const cerrarForm = () => {
     setEditando(null);
     if (params.get('nuevo')) setParams({}, { replace: true });
@@ -260,7 +273,7 @@ export default function ProductosAdmin({ onAjustarStock }) {
             </h2>
             <div className="adm-card-grid">
               {items.map((p) => (
-                <PlatoCard key={p.plat_id} p={p} onEdit={() => setEditando(p)} onEliminar={() => eliminar(p)} onMostrar={() => cambiarVisible(p, true)} onAjustarStock={onAjustarStock && (() => onAjustarStock(p))} />
+                <PlatoCard key={p.plat_id} p={p} accion={accion} conStockLocal={!!onAjustarStock} />
               ))}
             </div>
           </section>

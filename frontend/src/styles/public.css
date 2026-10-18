@@ -656,3 +656,24 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .solo-movil { display: none !important; }
 @media (max-width: 900px) { .dropdown-menu .solo-movil { display: block !important; } }
 .dropdown-list a[aria-current="page"] { color: var(--primary); font-weight: 700; }
+
+/* ── Pie de página: contacto con íconos; en el celular, todo centrado y compacto ── */
+.footer-marca p { margin: 14px 0 0; max-width: 320px; font-size: 0.93rem; line-height: 1.6; }
+.footer-contacto li { display: flex; align-items: flex-start; gap: 10px; }
+.footer-contacto svg { flex-shrink: 0; margin-top: 3px; color: var(--cinnamon-lt, #F0884A); }
+@media (max-width: 640px) {
+  .site-footer { margin-top: 40px; padding: 36px 0 calc(22px + env(safe-area-inset-bottom, 0px)); }
+  .footer-grid { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .footer-grid > :first-child { grid-column: auto; }
+  .footer-marca { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .footer-marca p { max-width: 300px; margin-top: 10px; font-size: 0.9rem; }
+  .footer-grid h2 { margin-bottom: 10px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sidebar-muted); text-align: center; }
+  /* Contacto: una tarjeta con cada dato en su línea */
+  .footer-col--contacto .footer-contacto { gap: 0; padding: 4px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .footer-col--contacto .footer-contacto li { padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+  .footer-col--contacto .footer-contacto li:last-child { border-bottom: 0; }
+  /* Menú y Legal: enlaces en fila, centrados, con área táctil cómoda */
+  .footer-col--menu ul, .footer-col--legal ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .footer-col--menu a, .footer-col--legal a { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+  .footer-bottom { flex-direction: column; align-items: center; gap: 4px; margin-top: 26px; padding-top: 16px; text-align: center; font-size: 0.78rem; }
+}

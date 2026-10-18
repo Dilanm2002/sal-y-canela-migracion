@@ -54,16 +54,16 @@
 }
 .th-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .th-btn:focus-visible { outline: 2px solid #FDF6EE; outline-offset: 2px; border-radius: 4px; }
-.rol-pill {
+.adm-content .rol-pill, .adm-modal .rol-pill {
   display: inline-flex; align-items: center; font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
   padding: 0.15rem 0.5rem; border-radius: 999px; color: #fff; letter-spacing: 0.04em; margin-right: 4px; vertical-align: middle;
 }
-.rol-pill.mesero { background: #2E7A5B; }
-.rol-pill.cajero { background: #8a5f07; }
-.rol-pill.administrador { background: #7A2215; }
-.rol-pill.cocinero { background: #2563A8; }
-.rol-pill.usuario { background: var(--primary); }
-.rol-pill.invitado { background: #6B6B6B; }
+.adm-content .rol-pill.mesero { background: #2E7A5B; }
+.adm-content .rol-pill.cajero { background: #8a5f07; }
+.adm-content .rol-pill.administrador { background: #7A2215; }
+.adm-content .rol-pill.cocinero { background: #2563A8; }
+.adm-content .rol-pill.usuario { background: var(--primary); }
+.adm-content .rol-pill.invitado { background: #6B6B6B; }
 .cuadre-estado { font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cuadre-estado.cobrado { color: var(--success); }
 .cuadre-estado.anulado { color: var(--danger); }
@@ -73,10 +73,10 @@
 .cierre-dif { display: inline-flex; align-items: center; gap: 4px; }
 .cierre-dif small { font-weight: 600; font-size: 0.74rem; }
 .cierre-estado h4 { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; color: var(--brown-dark); font-size: 0.95rem; }
-.cierre-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 0; }
-.cierre-grid div { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; border-bottom: 1px dashed var(--border); padding: 4px 0; }
-.cierre-grid dt { color: var(--muted); }
-.cierre-grid dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cuadre-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 0; }
+.cuadre-datos div { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; border-bottom: 1px dashed var(--border); padding: 4px 0; }
+.cuadre-datos dt { color: var(--muted); }
+.cuadre-datos dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cierre-pie { margin: 10px 0 0; font-size: 0.82rem; color: var(--muted); }
 
 /* ── Consultas (05 §9, CSS portado de styles.css L3037-3157) ─────────── */

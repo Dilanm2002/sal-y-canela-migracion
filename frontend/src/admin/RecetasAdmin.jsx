@@ -52,14 +52,14 @@ function DetalleReceta({ r, puedeGestionar, onEliminar, onDuplicar }) {
                   <table className="table">
                     <caption className="sr-only">Ingredientes de {s.seccion_nombre}</caption>
                     <thead>
-                      <tr><th scope="col">Ingrediente</th><th scope="col" className="num">Cantidad</th><th scope="col">Unidad</th></tr>
+                      <tr><th scope="col">Ingrediente</th><th scope="col" className="num">Medida</th></tr>
                     </thead>
                     <tbody>
                       {ings.map((i) => (
                         <tr key={i.ingrec_id}>
                           <td>{i.ingrec_nombre}</td>
-                          <td className="num">{i.ingrec_cantidad ?? '—'}</td>
-                          <td>{i.ingrec_unidad || <span className="muted">—</span>}</td>
+                          {/* Como el estático: la medida («500 g», «2,50») está en la unidad; si hay cantidad aparte, va delante */}
+                          <td className="num nowrap">{[i.ingrec_cantidad, i.ingrec_unidad].filter((x) => x != null && String(x).trim() !== '').join(' ') || <span className="muted">—</span>}</td>
                         </tr>
                       ))}
                     </tbody>

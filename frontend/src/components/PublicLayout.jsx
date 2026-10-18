@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown,
-  BookOpen, ChefHat, ClipboardList, Home, LayoutDashboard, LogIn, LogOut, Mail, Menu, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
+  BookOpen, ChefHat, ClipboardList, Clock, Home, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Menu, Phone, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AccesoLegacy, useAccesoLink } from './AuthModal';
@@ -262,37 +262,42 @@ export function Header() {
 }
 
 export function Footer() {
+  const { isStaff, user } = useAuth();
+  // El personal no usa Inicio ni la Carta: su logo y sus enlaces van a su pantalla
+  const inicio = isStaff ? INICIO_POR_ROL[user?.rolActivo] ?? '/mi-cuenta' : '/';
   return (
     <footer className="site-footer">
       <div className="container">
         <div className="footer-grid">
-          <div>
-            <Link to="/" className="brand"><BrandMark /> <BrandText /></Link>
-            <p style={{ marginTop: 14, maxWidth: 320, fontSize: '0.93rem' }}>{LEMA_NEGOCIO}</p>
+          <div className="footer-marca">
+            <Link to={inicio} className="brand"><BrandMark /> <BrandText /></Link>
+            <p>{LEMA_NEGOCIO}</p>
           </div>
-          <div>
-            <h2>Menú</h2>
-            <ul>
-              <li><Link to="/">Inicio</Link></li>
-              <li><Link to="/menu">Carta</Link></li>
-            </ul>
-          </div>
-          <div>
+          {!isStaff && (
+            <nav className="footer-col footer-col--menu" aria-label="Menú del sitio">
+              <h2>Menú</h2>
+              <ul>
+                <li><Link to="/">Inicio</Link></li>
+                <li><Link to="/menu">Carta</Link></li>
+              </ul>
+            </nav>
+          )}
+          <div className="footer-col footer-col--contacto">
             <h2>Contacto</h2>
-            <ul>
-              <li>{DIRECCION_NEGOCIO}</li>
-              <li><a href={`tel:${TELEFONO_NEGOCIO.replace(/\s/g, '')}`}>{TELEFONO_NEGOCIO}</a></li>
-              <li><a href={`mailto:${CORREO_NEGOCIO}`}>{CORREO_NEGOCIO}</a></li>
-              <li>{HORARIO_NEGOCIO}</li>
+            <ul className="footer-contacto">
+              <li><MapPin size={16} aria-hidden="true" /> <span>{DIRECCION_NEGOCIO}</span></li>
+              <li><Phone size={16} aria-hidden="true" /> <a href={`tel:${TELEFONO_NEGOCIO.replace(/s/g, '')}`}>{TELEFONO_NEGOCIO}</a></li>
+              <li><Mail size={16} aria-hidden="true" /> <a href={`mailto:${CORREO_NEGOCIO}`}>{CORREO_NEGOCIO}</a></li>
+              <li><Clock size={16} aria-hidden="true" /> <span>{HORARIO_NEGOCIO}</span></li>
             </ul>
           </div>
-          <div>
+          <nav className="footer-col footer-col--legal" aria-label="Legal">
             <h2>Legal</h2>
             <ul>
               <li><Link to="/privacidad">Política de privacidad</Link></li>
-              <li><Link to="/contacto">Escríbenos</Link></li>
+              {!isStaff && <li><Link to="/contacto">Escríbenos</Link></li>}
             </ul>
-          </div>
+          </nav>
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Sal y Canela · RUC {RUC_NEGOCIO}</span>

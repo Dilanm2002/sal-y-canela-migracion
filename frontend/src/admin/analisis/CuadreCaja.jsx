@@ -60,7 +60,7 @@ function CierreEstado({ cierre, labelDia }) {
   return (
     <div className="cierre-estado cerrado">
       <h4><CheckCircle2 size={16} aria-hidden="true" style={{ color: 'var(--success)' }} /> CERRADO — {labelDia}</h4>
-      <dl className="cierre-grid">
+      <dl className="cuadre-datos">
         <div><dt>Fondo inicial</dt><dd>${num(cierre.cierre_fondo_inicial).toFixed(2)}</dd></div>
         <div><dt>Ventas en efectivo</dt><dd>${num(cierre.cierre_efectivo_ventas).toFixed(2)}</dd></div>
         {gastos > 0 && <div><dt>Gastos de caja</dt><dd>−${gastos.toFixed(2)}</dd></div>}

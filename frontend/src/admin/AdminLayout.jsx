@@ -2,7 +2,7 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useRef, us
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import '../styles/admin.css';
 import Actividad from '../components/Actividad';
-import { KeyRound, LogOut, Menu, X } from 'lucide-react';
+import { KeyRound, LogOut, Menu } from 'lucide-react';
 import { Auth, Catalogo, Mensajes, Pedidos } from '../api/client';
 import { Field, Modal, RequiredLegend, Spinner, useFocusTrap } from '../components/ui';
 import { AsistenciaButton, CambiarRolButtons } from '../components/StaffTools';
@@ -124,7 +124,6 @@ export default function AdminLayout() {
           aria-label="Navegación del panel"
           {...(open ? { role: 'dialog', 'aria-modal': 'true' } : {})}
         >
-          <button type="button" className="icon-btn adm-close" onClick={cerrarMenu} aria-label="Cerrar menú"><X size={20} aria-hidden="true" /></button>
           <Link to="/admin" className="adm-brand">
             <span className="brand-mark" aria-hidden="true"><img src="/favicon.svg" width="38" height="38" alt="" /></span>
             <span>

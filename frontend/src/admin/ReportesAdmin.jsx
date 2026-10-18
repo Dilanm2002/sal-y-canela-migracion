@@ -214,7 +214,7 @@ export default function ReportesAdmin() {
       ) : (
         <>
           <div className="adm-kpi-grid an-kpi-grid">
-            <Kpi icon={DollarSign} tone="cin" value={d2(calc.ingresos)} label={`Ingresos (${rango.periodoLabel})`} />
+            <Kpi icon={DollarSign} tone="cin" value={d2(calc.ingresos)} label="Ingresos" note={rango.periodoLabel} />
             <Kpi icon={TrendingDown} tone="warn" value={d2(calc.gastosNegocio)} label="Gastos" note="Efectivo y transferencia" />
             <Kpi
               icon={calc.neta >= 0 ? TrendingUp : TrendingDown}

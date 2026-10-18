@@ -160,7 +160,7 @@ export default function StockAdmin() {
         />
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabla desplazable: stock de platos">
-          <table className="table">
+          <table className="table tabla-tarjetas stock-tabla">
             <caption className="sr-only">Stock por plato. Las filas resaltadas tienen stock bajo o están agotadas.</caption>
             <thead>
               <tr>
@@ -182,7 +182,7 @@ export default function StockAdmin() {
                 const nombreCat = p.cat_nombre || SIN_CATEGORIA;
                 return (
                   <tr key={p.plat_id} className={`${agotado || bajo ? 'sc-fila-baja' : ''} ${dirty ? 'sc-fila-cambiada' : ''}`}>
-                    <td>
+                    <td className="tt-titulo">
                       <strong style={{ display: 'block' }}>{p.plat_nombre}</strong>
                       <span className="row" style={{ gap: 4, marginTop: 3 }}>
                         {agotado && <span className="badge badge-danger"><PackageX size={12} aria-hidden="true" /> Agotado</span>}
@@ -190,12 +190,12 @@ export default function StockAdmin() {
                         {estaOculto(p) && <span className="badge badge-dark">Oculto</span>}
                       </span>
                     </td>
-                    <td className="nowrap">
+                    <td className="nowrap stock-cat" data-label="Categoría">
                       <span className="sc-cat-dot" style={{ '--cat-c': colorDeCategoria(nombreCat, colores[nombreCat]) }} aria-hidden="true" />
                       {nombreCat}
                     </td>
-                    <td className="num"><strong>{num(p.stock)}</strong></td>
-                    <td>
+                    <td className="num" data-label="Stock actual"><strong>{num(p.stock)}</strong></td>
+                    <td className="stock-nuevo" data-label="Nuevo stock">
                       <div className="sc-stock-ctrl" role="group" aria-label={`Nuevo stock de ${p.plat_nombre}`}>
                         <button type="button" className="icon-btn" onClick={() => sumar(p, -1)} disabled={Number(v.stock) <= 0} aria-label={`Quitar 1 a ${p.plat_nombre}`}>
                           <Minus size={16} aria-hidden="true" />
@@ -211,13 +211,14 @@ export default function StockAdmin() {
                         <button type="button" className="icon-btn" onClick={() => sumar(p, 1)} aria-label={`Sumar 1 a ${p.plat_nombre}`}>
                           <Plus size={16} aria-hidden="true" />
                         </button>
+                        <button type="button" className="btn btn-sm btn-ghost stock-rapido" onClick={() => sumar(p, 5)} aria-label={`Sumar 5 a ${p.plat_nombre}`}>+5</button>
                         <button type="button" className="btn btn-sm btn-ghost" onClick={() => sumar(p, 10)} aria-label={`Sumar 10 a ${p.plat_nombre}`}>+10</button>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Disponible">
                       <Switch checked={v.disponible} onChange={(val) => editar(p, { disponible: val })} ariaLabel={`${p.plat_nombre} disponible`} label={v.disponible ? 'Sí' : 'No'} />
                     </td>
-                    <td>
+                    <td className="tt-acciones stock-acciones">
                       <div className="actions">
                         {dirty && (
                           <button type="button" className="icon-btn sm" onClick={() => descartar(p.plat_id)} aria-label={`Descartar cambios de ${p.plat_nombre}`} data-tip="Descartar">

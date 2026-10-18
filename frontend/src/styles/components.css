@@ -639,3 +639,10 @@ button .spinner, .btn .spinner { display: none; }
 
 /* Login suspendido: cuenta regresiva en cifras fijas */
 .login-cuenta { font-variant-numeric: tabular-nums; }
+
+/* Celulares y tablets: sin desenfoque detrás de los modales y avisos. El blur obliga a re-pintar toda
+   la página (con sus fotos) en cada cuadro y retrasaba medio segundo la apertura; el fondo oscuro basta */
+@media (hover: none), (max-width: 900px) {
+  .modal-sc-backdrop, .modal-backdrop, .actividad-capa, .cart-backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .modal-sc-backdrop { background: rgba(20, 8, 2, 0.78); }
+}
