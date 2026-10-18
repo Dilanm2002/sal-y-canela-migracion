@@ -17,6 +17,16 @@ const LENTO_MS = 4000;
 const CORTE_MS = 8000;
 const EXITO_MS = 1100;
 const DESHACER_MS = 5000;
+// Tiempo mínimo que se ve el ✓ dentro de su ventana antes de irse con ella (si se cierra antes, pasa al centro)
+const VISTO_MS = 600;
+/** Confirmación por defecto según lo que se hizo (si la pantalla no da un mensaje propio). */
+const EXITO_DE = {
+  'Enviando pedido…': 'Pedido enviado',
+  'Cobrando…': 'Cobrado con éxito',
+  'Anulando…': 'Pedido anulado',
+  'Creando tu cuenta…': 'Cuenta creada',
+  'Iniciando sesión…': 'Sesión iniciada',
+};
 
 /** Ventana (diálogo) abierta más arriba, o null. Se sigue con un observador del <body>. */
 function useModalAbierto() {
@@ -83,15 +93,16 @@ export default function Actividad() {
     const t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), exito.action ? DESHACER_MS : EXITO_MS);
     return () => { clearTimeout(t); clearTimeout(t0); };
   }, [exito]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Sincronizado: si se cierra la ventana del ✓ o se cambia de pantalla, el aviso desaparece con ella
+  // Sincronizado: si se cierra la ventana del ✓ (o se cambia de pantalla) cuando ya se vio, se va con ella;
+  // si se cierra al instante de guardar, el ✓ sigue en el centro: SIEMPRE hay confirmación
   useEffect(() => {
-    setVerExito((v) => (v && ((v.en && v.en !== modal) || v.ruta !== pathname) ? null : v));
+    setVerExito((v) => (v && ((v.en && v.en !== modal) || v.ruta !== pathname) && Date.now() - v.t >= VISTO_MS ? null : v));
   }, [modal, pathname]);
   // «Guardando…» siempre en el mismo lugar, haya o no una ventana abierta (un solo indicador en todo el sistema)
   const enCarga = !!document.querySelector('[data-pantalla-carga]');
   const trabajando = visible && enCurso > 0 && !enCarga;
-  // Éxito solo con un mensaje concreto (p. ej. «Gasto registrado»); iniciar/cerrar sesión no dice «Guardado»
-  const enExito = !trabajando && !escrituras && verExito?.msg && !verExito.conModal;
+  // Todo guardado termina con su ✓ (el mensaje de la pantalla o uno por defecto); cerrar sesión es silencioso
+  const enExito = !trabajando && !escrituras && !!verExito && !verExito.conModal;
   // Mientras se ve la ventana, los botones no muestran su propio spinner (un solo indicador)
   useEffect(() => {
     document.documentElement.classList.toggle('actividad-on', !!(trabajando || enExito));
@@ -120,7 +131,7 @@ export default function Actividad() {
           <div className={`actividad-pop${enExito ? ' ok' : ''}`} key={enExito ? `ok-${verExito.id}` : 'trabajando'}>
             <span className="actividad-pop__anillo" aria-hidden="true">{enExito && <Check size={16} strokeWidth={3.5} />}</span>
             <span className="actividad-pop__txt">
-              <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
+              <strong>{enExito ? (verExito.msg || EXITO_DE[verExito.etiqueta] || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
               {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
             </span>
             {enExito && verExito.action && (
@@ -137,7 +148,7 @@ export default function Actividad() {
           <div className={`actividad-pop${enExito ? ' ok' : ''}`} role="status" key={enExito ? `ok-${verExito.id}` : 'trabajando'}>
             <span className="actividad-pop__anillo" aria-hidden="true">{enExito && <Check size={16} strokeWidth={3.5} />}</span>
             <span className="actividad-pop__txt">
-              <strong>{enExito ? (verExito.msg || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
+              <strong>{enExito ? (verExito.msg || EXITO_DE[verExito.etiqueta] || 'Guardado con éxito') : escrituras ? (etiqueta || 'Guardando…') : 'Conectando con el servidor…'}</strong>
               {!enExito && lento && <span>El servidor está despertando, puede tardar unos segundos.</span>}
             </span>
             {enExito && verExito.action && (

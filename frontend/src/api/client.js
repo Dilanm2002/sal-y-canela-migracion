@@ -114,7 +114,7 @@ export const actividad = (() => {
       set(1, escritura ? 1 : 0, escritura ? { exito: null, etiqueta } : {});
       if (!escritura) return p.finally(() => set(-1, 0));
       return p.then(
-        (v) => { finEscritura = Date.now(); set(-1, -1, { exito: { id: ++nExito, msg: null, t: Date.now() } }); return v; },
+        (v) => { finEscritura = Date.now(); set(-1, -1, { exito: { id: ++nExito, msg: null, t: Date.now(), etiqueta } }); return v; },
         (e) => { set(-1, -1, { exito: null }); throw e; },
       );
     },
