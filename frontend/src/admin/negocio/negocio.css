@@ -68,7 +68,7 @@
 @media (max-width: 480px) { .sc-menu-hoy { grid-template-columns: 1fr; } }
 
 /* ── Menú del Día: editor y registro mensual ── */
-.sc-md-editor { padding: 0; position: sticky; top: 0; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(59, 26, 8, 0.08); }
+.sc-md-editor { padding: 0; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(59, 26, 8, 0.08); }
 .sc-md-editor__head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; background: linear-gradient(135deg, var(--brown-dark), #5a2a10); color: #fff; }
 .sc-md-editor__icono { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); color: #F5B78C; }
 .sc-md-editor__head h2, .sc-md-editor__head h3 { margin: 0 0 3px; font-size: 1.12rem; font-weight: 800; color: #fff; }

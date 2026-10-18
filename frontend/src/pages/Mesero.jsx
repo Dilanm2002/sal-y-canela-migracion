@@ -56,6 +56,7 @@ export default function Mesero() {
   const forzadosRef = useRef(forzados);
   forzadosRef.current = forzados;
   const enviando = useRef({});
+  const toques = useRef({}); // n.º de toque por botón: un aviso viejo nunca suelta un toque nuevo
   const [guardando, setGuardando] = useState(false);
   const [buscar, setBuscar] = useState('');
   const q = useDebounce(buscar, 200);
@@ -209,20 +210,25 @@ export default function Mesero() {
     const k = `${p.ped_id}:${campo}`;
     const quitar = () => setForzados(({ [k]: _, ...resto }) => resto);
     // Se ve al instante; varios toques seguidos se envían en orden y gana el último
-    setForzados((fz) => ({ ...fz, [k]: !p[campo] }));
-    forzadosRef.current = { ...forzadosRef.current, [k]: !p[campo] };
+    const valor = !p[campo];
+    toques.current[k] = (toques.current[k] ?? 0) + 1;
+    setForzados((fz) => ({ ...fz, [k]: valor }));
+    forzadosRef.current = { ...forzadosRef.current, [k]: valor };
     if (enviando.current[k]) return;
     enviando.current[k] = true;
-    let enviado;
+    let enviado = valor;
+    let toque;
     try {
       do {
-        enviado = forzadosRef.current[k];
+        toque = toques.current[k];
+        const v = forzadosRef.current[k];
+        if (typeof v === 'boolean') enviado = v; // siempre se envía un sí/no
         if (tipo === 'prioridad') await Pedidos.prioridad(p.ped_id, enviado);
         else await Pedidos.despachado(p.ped_id, enviado);
-      } while (forzadosRef.current[k] !== enviado);
+      } while (toques.current[k] !== toque);
       activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, [campo]: enviado } : x)));
-      // Se suelta cuando la recarga en vivo ya trae el valor nuevo
-      setTimeout(() => { if (forzadosRef.current[k] === enviado) quitar(); }, 4000);
+      // Se suelta cuando la recarga en vivo ya trae el valor nuevo (si no hubo otro toque entretanto)
+      setTimeout(() => { if (toques.current[k] === toque && !enviando.current[k]) quitar(); }, 4000);
     } catch (e) {
       quitar();
       toast(e.message, 'error');

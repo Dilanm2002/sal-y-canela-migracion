@@ -507,3 +507,10 @@
 .mes-card__desp { white-space: nowrap; }
 .mes-card__desp-ico { flex-shrink: 0; opacity: 0; transition: opacity 0.15s; }
 .mes-card__desp.on .mes-card__desp-ico { opacity: 1; }
+
+/* Botón de ingredientes: siempre pegado arriba a la derecha (no tapa nombre ni precio) */
+.mesero-plato__info { top: 6px; right: 6px; transform: none; width: 28px; height: 28px; }
+.mesero-plato__info svg { width: 15px; height: 15px; }
+.mesero-plato-wrap.con-info .mesero-plato { padding-right: 40px; }
+.mesero-ing-pop { bottom: calc(100% - 2px); }
+.mesero-ing-pop::after { right: 13px; }

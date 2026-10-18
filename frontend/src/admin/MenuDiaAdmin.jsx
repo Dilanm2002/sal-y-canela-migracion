@@ -9,7 +9,6 @@ import { fecha as validarFecha } from '../utils/validation';
 import { sinAcentos } from './negocio/comun';
 import { CAMPOS_MENU, valorMenu } from './negocio/menuDia';
 import './negocio/negocio.css';
-import { ResumenModulo } from './kit';
 
 const MAX_CAMPO = 80; // = MaxLength(80) de GuardarMenuDiaDto
 const vacio = { sopa: '', platoFuerte: '', ensalada: '', jugo: '' };
@@ -130,12 +129,6 @@ export default function MenuDiaAdmin() {
 
   return (
     <>
-      <div className="adm-module-head">
-        <div>
-          <ResumenModulo texto="Lo que se publica en el inicio y en la pantalla del local. Los días pasados quedan registrados y no se pueden cambiar." />
-        </div>
-      </div>
-
       <div className="adm-split">
         <section ref={editorRef} className={`card sc-md-editor ${flash ? 'flash' : ''}`} aria-labelledby="md-editor-title">
           {/* Encabezado oscuro como las tablas del registro mensual: el título se distingue del formulario */}
