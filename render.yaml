@@ -60,6 +60,11 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://salycanela-api.onrender.com/api/v1
+      # «Continuar con Google» (Supabase Auth): sin VITE_SUPABASE_URL el botón no aparece
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
     # Cabeceras de seguridad de la web (auditoría B2): sin iframes ajenos (clickjacking) y CSP que
     # solo permite scripts propios y conexiones a la API.
     headers:

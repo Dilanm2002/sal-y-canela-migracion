@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LoginForm, RegisterForm } from '../components/AuthForms';
 import { redirectFor } from '../components/Guards';
-import { Spinner, usePageTitle } from '../components/ui';
+import { Spinner, usePageTitle, Alert } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { ACCESO_POSTER, ACCESO_VIDEO, LEMA_NEGOCIO } from '../utils/negocio';
+import { useToast } from '../context/ToastContext';
+import { leerVueltaGoogle, volverTrasGoogle } from '../utils/google';
 
 /**
  * Ingreso y registro en una página aparte, con la estructura de DescubreEC (AuthLayout): a la izquierda
@@ -32,9 +34,22 @@ export default function Acceso({ tab }) {
   usePageTitle(esLogin ? 'Iniciar sesión' : 'Crear cuenta');
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, loading, loginGoogle } = useAuth();
+  const toast = useToast();
+  const [googleVolver] = useState(() => volverTrasGoogle());
+  const [errorGoogle, setErrorGoogle] = useState(null);
   const from = state?.from;
-  const volver = state?.volver;
+  const volver = state?.volver ?? googleVolver;
+
+  // Vuelta de Google (#access_token=…): la API lo valida y abre la sesión
+  useEffect(() => {
+    const v = leerVueltaGoogle();
+    if (!v) return;
+    if (v.error) { setErrorGoogle(v.error); return; }
+    loginGoogle(v.token)
+      .then((u) => toast(`¡Hola, ${(u.nombre || u.usuario || '').split(' ')[0]}!`, 'success'))
+      .catch((e) => setErrorGoogle(e.message));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Al entrar (o si ya había sesión): página protegida que pidió el login → ahí;
   // personal → su pantalla de trabajo; cliente → la página donde estaba
@@ -67,6 +82,7 @@ export default function Acceso({ tab }) {
             <Link to="/registro" state={state} replace className={`auth-tab ${!esLogin ? 'active' : ''}`} aria-current={!esLogin ? 'page' : undefined}>Registrarse</Link>
           </nav>
 
+          {errorGoogle && <Alert tone="danger">{errorGoogle}</Alert>}
           {loading ? (
             <div className="center" role="status" style={{ padding: 24 }}><Spinner /> Cargando…</div>
           ) : esLogin ? (

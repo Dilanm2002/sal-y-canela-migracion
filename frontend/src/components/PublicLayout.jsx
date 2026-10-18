@@ -104,6 +104,18 @@ function UserMenu() {
       {open && (
         <div className="dropdown-menu" id={panelId} onClick={(e) => e.target.closest('a') && setOpen(false)}>
           {/* Sin cabecera con nombre y correo: el nombre ya está en el botón que abre el menú */}
+          {/* Cliente en el celular: la navegación del sitio vive aquí (sin «☰» aparte) */}
+          {!isStaff && (
+            <>
+              <div className="dropdown-sec solo-movil" aria-hidden="true">Navegar</div>
+              <ul className="dropdown-list solo-movil">
+                {NAV.map((n) => (
+                  <li key={n.to}><Link to={n.to} aria-current={(n.end ? pathname === n.to : pathname.startsWith(n.to)) ? 'page' : undefined}><n.icon size={18} aria-hidden="true" /> {n.label}</Link></li>
+                ))}
+              </ul>
+              <hr className="solo-movil" aria-hidden="true" />
+            </>
+          )}
           {accesos.length > 0 && <div className="dropdown-sec" aria-hidden="true">Pantallas</div>}
           <ul className="dropdown-list">
             {accesos.map((a) => (
@@ -202,8 +214,8 @@ export function Header() {
               <LogIn size={16} aria-hidden="true" /> <span className="hide-xs">Ingresar</span>
             </Link>
           )}
-          {/* El personal cambia de pantalla, marca asistencia y sale desde su menú de usuario: sin «☰» repetido */}
-          {!isStaff && (
+          {/* Con sesión (cliente o personal) todo está en el menú de usuario: el «☰» queda solo para visitantes */}
+          {!isAuth && (
           <button className="icon-btn menu-toggle" onClick={() => setMobile(true)} aria-label="Abrir menú" aria-expanded={mobile} aria-controls="menu-movil" aria-haspopup="dialog">
             <Menu size={22} aria-hidden="true" />
           </button>

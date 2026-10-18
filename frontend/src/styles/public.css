@@ -643,3 +643,16 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .mesa-grid--mapa { gap: 10px; }
 .mesa-grid--mapa button { min-height: 58px; font-size: 1.15rem; border-radius: 12px; }
 @media (max-width: 480px) { .mesa-grid--mapa { gap: 8px; } .mesa-grid--mapa button { min-height: 50px; } }
+
+/* «Continuar con Google» (como el estático): botón blanco con el logo y separador «o con tu correo» */
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 16px; border: 1.5px solid #DADCE0; border-radius: 12px; background: #fff; color: #1F1F1F; font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s; }
+.btn-google:hover { background: #F8F9FA; border-color: #C6C9CE; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.btn-google:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.btn-google:disabled { opacity: 0.7; cursor: progress; }
+.auth-sep { display: flex; align-items: center; gap: 12px; margin: 2px 0; color: var(--text-muted); font-size: 0.82rem; }
+.auth-sep::before, .auth-sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Navegación del sitio dentro del menú de usuario: solo en celular (en escritorio está la barra) */
+.solo-movil { display: none !important; }
+@media (max-width: 900px) { .dropdown-menu .solo-movil { display: block !important; } }
+.dropdown-list a[aria-current="page"] { color: var(--primary); font-weight: 700; }

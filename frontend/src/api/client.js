@@ -152,7 +152,7 @@ export const actividad = (() => {
 
 /** Texto de la ventana de actividad según la operación (por defecto «Guardando…»). */
 const ETIQUETAS_ACTIVIDAD = [
-  [/^\/auth\/login/, 'Iniciando sesión…'],
+  [/^\/auth\/(login|google)/, 'Iniciando sesión…'],
   [/^\/auth\/(register|registro)/, 'Creando tu cuenta…'],
   [/\/cobrar$/, 'Cobrando…'],
   [/\/anular$/, 'Anulando…'],
@@ -249,6 +249,8 @@ export const Auth = {
   login: (usuario, password) => api('/auth/login', { method: 'POST', body: { usuario, password } }),
   /** { usuario, nombre, apellido?, email?, telefono?, password } → { token, expiraEn, usuario } */
   register: (data) => api('/auth/register', { method: 'POST', body: data }),
+  /** Google (vía Supabase Auth): la API valida el access_token y devuelve la sesión del sistema. */
+  google: (accessToken) => api('/auth/google', { method: 'POST', body: { access_token: accessToken } }),
   me: () => api('/auth/me'),
   logout: () => api('/auth/logout', { method: 'POST', silencioso: true }),
   /** Cambia el rol activo de la sesión (multi-rol). → { token, expiraEn, usuario } */

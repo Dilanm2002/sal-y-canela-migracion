@@ -86,6 +86,7 @@ export function AuthProvider({ children }) {
       /** `usuario` acepta nombre de usuario o correo */
       login: async (usuario, password) => applySession(await Auth.login(usuario, password)),
       register: async (data) => applySession(await Auth.register(data)),
+      loginGoogle: async (accessToken) => applySession(await Auth.google(accessToken)),
       /** Cambia el rol activo (solo si el usuario tiene más de uno). Devuelve el usuario nuevo. */
       switchRole: async (rol) => applySession(await Auth.switchRole(rol)),
       refresh: async () => setUser(await Auth.me()),

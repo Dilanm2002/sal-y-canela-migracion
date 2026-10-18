@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Catalogo } from '../api/client';
+import { Catalogo, tokenStore } from '../api/client';
 import { calcularPrecioConExclusiones, lineIdDe, lineKey } from '../utils/reglas-pedido';
 import { useCanal } from './RealtimeContext';
 import { useAuth } from './AuthContext';
@@ -22,10 +22,32 @@ const KEY_UPDATED = 'salycanela_last_updated';
 // Versiones anteriores la guardaban en localStorage (compartida entre pestañas): se descarta
 try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_UPDATED); } catch { /* sin almacenamiento */ }
 
+/**
+ * Copia de la orden de un VISITANTE (sin sesión) en localStorage, por unas horas: si para iniciar
+ * sesión se abre otra pestaña, o el celular cierra la pestaña al cambiar de app, la orden no se pierde.
+ * Las órdenes con sesión (clientes y personal) siguen siendo solo de su pestaña.
+ */
+const KEY_INVITADO = 'salycanela_orden_invitado';
+const INVITADO_MS = 3 * 60 * 60_000;
+const validos = (v) => (Array.isArray(v) ? v.filter((i) => i && i.id && i.cantidad > 0) : []);
+const leerInvitado = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY_INVITADO) ?? 'null');
+    return v && Date.now() - v.t < INVITADO_MS ? validos(v.items) : [];
+  } catch {
+    return [];
+  }
+};
+const borrarInvitado = () => { try { localStorage.removeItem(KEY_INVITADO); } catch { /* sin almacenamiento */ } };
+
+let vinoDeCopia = false; // la orden de esta pestaña salió de la copia del visitante
 const leer = () => {
   try {
-    const v = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((i) => i && i.id && i.cantidad > 0) : [];
+    const v = validos(JSON.parse(sessionStorage.getItem(KEY) ?? '[]'));
+    if (v.length) return v;
+    const copia = leerInvitado();
+    vinoDeCopia = copia.length > 0;
+    return copia;
   } catch {
     return [];
   }
@@ -34,6 +56,9 @@ const guardar = (items) => {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(items));
     sessionStorage.setItem(KEY_UPDATED, new Date().toISOString());
+    if (tokenStore.get()) return;
+    if (items.length) localStorage.setItem(KEY_INVITADO, JSON.stringify({ items, t: Date.now() }));
+    else borrarInvitado();
   } catch { /* sin almacenamiento (modo privado) */ }
 };
 
@@ -209,8 +234,20 @@ export function CartProvider({ children }) {
   useEffect(() => {
     const actual = user?.id ?? null;
     if (usuarioAnterior.current && usuarioAnterior.current !== actual) setItems([]);
+    else if (!usuarioAnterior.current && actual) {
+      if (user?.rolActivo === 'usuario') {
+        // Cliente que inició sesión: si esta pestaña no tenía la orden (se armó en otra), la recupera
+        const copia = leerInvitado();
+        if (copia.length) setItems((prev) => (prev.length ? prev : copia));
+      } else if (vinoDeCopia) {
+        // Personal en una tablet compartida: no hereda la orden de un visitante de otra pestaña
+        setItems([]);
+      }
+      vinoDeCopia = false;
+      borrarInvitado();
+    }
     usuarioAnterior.current = actual;
-  }, [user?.id, setItems]);
+  }, [user?.id, setItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo(() => ({
     items,
