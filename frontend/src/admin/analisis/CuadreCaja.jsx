@@ -40,7 +40,7 @@ function RolPill({ rol, nombre }) {
 function Estado({ estado }) {
   if (estado === 'cobrado') return <span className="cuadre-estado cobrado"><Check size={15} aria-hidden="true" /> Cobrado</span>;
   if (estado === 'anulado') return <span className="cuadre-estado anulado"><X size={15} aria-hidden="true" /> Anulado</span>;
-  return <span className="cuadre-estado pendiente"><Clock size={15} aria-hidden="true" /> Pendiente</span>;
+  return <span className="cuadre-estado pendiente"><Clock size={15} className="reloj-vivo" aria-hidden="true" /> Pendiente</span>;
 }
 
 function CierreEstado({ cierre, labelDia }) {

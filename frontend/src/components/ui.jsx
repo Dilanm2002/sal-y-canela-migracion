@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Info, Minus, Plus, Star, X, XCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Clock, Info, Minus, Plus, Star, X, XCircle } from 'lucide-react';
 import { STATUS } from '../utils/format';
 import { tokenStore } from '../api/client';
 
@@ -278,10 +278,12 @@ export function RatingInline({ ratings, showCount = true }) {
 
 export function StatusBadge({ status }) {
   const s = STATUS[status] ?? { label: status, tone: '' };
-  const Icon = s.tone === 'success' ? CheckCircle2 : s.tone === 'warning' ? AlertCircle : s.tone === 'info' ? Info : XCircle;
+  // Pendiente / en proceso: reloj con las agujas girando mientras el pedido sigue sin cobrarse
+  const vivo = status === 'pendiente' || status === 'en_proceso';
+  const Icon = vivo ? Clock : s.tone === 'success' ? CheckCircle2 : s.tone === 'warning' ? AlertCircle : s.tone === 'info' ? Info : XCircle;
   return (
     <span className={`badge badge-${s.tone}`}>
-      <Icon size={13} aria-hidden="true" /> {s.label}
+      <Icon size={13} className={vivo ? 'reloj-vivo' : undefined} aria-hidden="true" /> {s.label}
     </span>
   );
 }
