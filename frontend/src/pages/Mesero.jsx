@@ -50,9 +50,12 @@ export default function Mesero() {
   const [llevarProximos, setLlevarProximos] = useState(false);
   const [opcionesDe, setOpcionesDe] = useState(null); // { plato, idx?: número de línea que se edita }
   const [cambiarMesa, setCambiarMesa] = useState(null);
-  const [busy, setBusy] = useState({});
-  const busyRef = useRef(busy);
-  busyRef.current = busy;
+  // Prioridad/despachado tocados y aún no confirmados por el servidor: { 'pedId:campo': valor }.
+  // Mandan sobre los datos (también sobre recargas viejas de la caché), así el botón no parpadea.
+  const [forzados, setForzados] = useState({});
+  const forzadosRef = useRef(forzados);
+  forzadosRef.current = forzados;
+  const enviando = useRef({});
   const [guardando, setGuardando] = useState(false);
   const [buscar, setBuscar] = useState('');
   const q = useDebounce(buscar, 200);
@@ -73,7 +76,14 @@ export default function Mesero() {
     }
   });
 
-  const pedidos = useMemo(() => prioridadPrimero(porLlegada((activos.data ?? []).filter(esActivo))), [activos.data]);
+  const pedidos = useMemo(() => {
+    const conToques = (activos.data ?? []).map((x) => {
+      const pr = forzados[`${x.ped_id}:ped_prioridad`];
+      const de = forzados[`${x.ped_id}:ped_despachado`];
+      return pr === undefined && de === undefined ? x : { ...x, ...(pr !== undefined && { ped_prioridad: pr }), ...(de !== undefined && { ped_despachado: de }) };
+    });
+    return prioridadPrimero(porLlegada(conToques.filter(esActivo)));
+  }, [activos.data, forzados]);
   const pedidoSel = target ? pedidos.find((p) => p.ped_id === target.pedId) : null;
 
   // Si el pedido que se editaba ya no está (lo cobraron o anularon), se suelta
@@ -195,21 +205,29 @@ export default function Mesero() {
   // ── Prioridad / despachado ───────────────────────────────────────────
   // Botones críticos: cambian AL INSTANTE (sin ventana ni confirmación); si el servidor falla, se revierte
   const flag = async (p, tipo) => {
-    const k = `${p.ped_id}:${tipo}`;
-    if (busyRef.current[k]) return; // un toque a la vez por botón (sin atenuarlo)
     const campo = tipo === 'prioridad' ? 'ped_prioridad' : 'ped_despachado';
-    const nuevo = !p[campo];
-    const poner = (v) => activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, [campo]: v } : x)));
-    poner(nuevo);
-    setBusy((b) => ({ ...b, [k]: true }));
+    const k = `${p.ped_id}:${campo}`;
+    const quitar = () => setForzados(({ [k]: _, ...resto }) => resto);
+    // Se ve al instante; varios toques seguidos se envían en orden y gana el último
+    setForzados((fz) => ({ ...fz, [k]: !p[campo] }));
+    forzadosRef.current = { ...forzadosRef.current, [k]: !p[campo] };
+    if (enviando.current[k]) return;
+    enviando.current[k] = true;
+    let enviado;
     try {
-      if (tipo === 'prioridad') await Pedidos.prioridad(p.ped_id, nuevo);
-      else await Pedidos.despachado(p.ped_id, nuevo);
+      do {
+        enviado = forzadosRef.current[k];
+        if (tipo === 'prioridad') await Pedidos.prioridad(p.ped_id, enviado);
+        else await Pedidos.despachado(p.ped_id, enviado);
+      } while (forzadosRef.current[k] !== enviado);
+      activos.setData((lista) => (lista ?? []).map((x) => (x.ped_id === p.ped_id ? { ...x, [campo]: enviado } : x)));
+      // Se suelta cuando la recarga en vivo ya trae el valor nuevo
+      setTimeout(() => { if (forzadosRef.current[k] === enviado) quitar(); }, 4000);
     } catch (e) {
-      poner(!nuevo);
+      quitar();
       toast(e.message, 'error');
     } finally {
-      setBusy((b) => ({ ...b, [k]: false }));
+      enviando.current[k] = false;
     }
   };
 
@@ -369,7 +387,7 @@ export default function Mesero() {
                           aria-pressed={!!p.ped_despachado}
                           onClick={() => flag(p, 'despachado')}
                         >
-                          {p.ped_despachado && <Check size={13} aria-hidden="true" />} Despachado
+                          <Check size={13} aria-hidden="true" className="mes-card__desp-ico" /> Despachado
                         </button>
                       </div>
                     </article>
