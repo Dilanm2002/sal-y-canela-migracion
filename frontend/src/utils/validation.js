@@ -259,3 +259,16 @@ export const enDias = (n) => new Date(Date.parse(hoyEc()) + n * 86400000).toISOS
 
 /** Quita las claves sin error: { a: null, b: 'x' } → { b: 'x' }. */
 export const limpiar = (errs) => Object.fromEntries(Object.entries(errs).filter(([, v]) => v));
+
+/**
+ * Descripción de un gasto (Caja y panel): texto real que diga qué se compró o pagó.
+ * 3+ letras, sin series de más de 6 números ni texto repetido («asdasdasd», «12312313123»).
+ */
+export function descripcionGasto(v) {
+  const t = String(v ?? '').trim();
+  const e = texto(t, { min: 3, max: LIMITES.descripcionGasto, que: 'La descripción', maxDigitos: 6 });
+  if (e) return e;
+  if ((t.match(new RegExp(LETRA.source, 'g')) ?? []).length < 3) return 'La descripción debe tener al menos 3 letras (ej. «Compra de gas»)';
+  if (esTextoRepetitivo(t.toLowerCase().replace(/\s+/g, ''))) return 'Escribe qué se compró o pagó, no texto repetido';
+  return null;
+}

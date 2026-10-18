@@ -5,25 +5,24 @@
  * hoy se pueden eliminar (los anteriores quedan «Registrado»); se puede crear una categoría en línea.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Banknote, ChevronLeft, ChevronRight, CreditCard, Landmark, Lock, Plus, ReceiptText, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, Plus, ReceiptText, X } from 'lucide-react';
 import { Gastos } from '../api/client';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useConfirm } from '../components/ui';
 import { addDays, fmtDate, num } from '../utils/format';
-import { GASTO_MAX, LIMITES, limpiar, mascaraNumero, numero, texto } from '../utils/validation';
+import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraNumero, numero, texto } from '../utils/validation';
+import { METODOS_GASTO } from '../components/staff/metodosGasto';
+import { Persona } from '../components/staff/TomadoPor';
+import { useColorPersonal } from '../components/staff/coloresPersonal';
 import { soloFecha } from './analisis/comun';
 import './analisis/analisis.css';
+import '../components/staff/gastoForm.css';
 import { useHoy } from '../utils/useHoy';
 
 const NUEVA = '__nueva__';
 const d2 = (v) => `$${num(v).toFixed(2)}`;
-/** Métodos del estático (select del formulario de gastos). */
-const METODOS = [
-  { value: 'efectivo', label: 'Efectivo', desc: 'Sale de la caja del día', icono: Banknote },
-  { value: 'transferencia', label: 'Transferencia', desc: 'Desde la cuenta del negocio', icono: Landmark },
-  { value: 'externo', label: 'Externo', desc: 'No resta de la ganancia', icono: CreditCard },
-];
+const METODOS = METODOS_GASTO;
 const FORM0 = { descripcion: '', monto: '', categoria: '', metodo: 'efectivo' };
 
 const etiquetaDia = (fecha, hoy) => {
@@ -64,12 +63,17 @@ export default function GastosAdmin() {
   useEffect(() => { Gastos.categorias().then((c) => setCategorias(Array.isArray(c) ? c : [])).catch(() => {}); }, []);
   useCanal('expenses:changed', () => cargar(true));
 
-  const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setErr((e) => ({ ...e, [k]: undefined, api: undefined })); };
+  const set = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    // La descripción se revisa en vivo si ya mostró un error (se ve cuándo queda bien)
+    setErr((e) => ({ ...e, [k]: k === 'descripcion' && e.descripcion ? descripcionGasto(v) ?? undefined : undefined, api: undefined }));
+  };
+  const colorDe = useColorPersonal();
 
   const registrar = async (e) => {
     e.preventDefault();
     const errores = limpiar({
-      descripcion: texto(form.descripcion, { max: LIMITES.descripcionGasto, que: 'La descripción', maxDigitos: 6 }),
+      descripcion: descripcionGasto(form.descripcion),
       monto: numero(form.monto, { min: 0.01, max: GASTO_MAX, que: 'El monto' }),
       categoria: form.categoria === NUEVA ? 'Crea la categoría o elige otra' : null,
     });
@@ -152,7 +156,8 @@ export default function GastosAdmin() {
             <Field label="Descripción" required error={err.descripcion} className="gasto-form2__desc">
               {(p) => (
                 <input {...p} className="input" maxLength={LIMITES.descripcionGasto} autoComplete="off"
-                  placeholder="Ej: Gas, ingredientes, mantenimiento…" value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
+                  placeholder="Ej: Gas, ingredientes, mantenimiento…" value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)}
+                  onBlur={() => form.descripcion.trim() && setErr((x) => ({ ...x, descripcion: descripcionGasto(form.descripcion) ?? undefined }))} />
               )}
             </Field>
             <Field label="Monto" required error={err.monto} className="gasto-form2__monto">
@@ -242,6 +247,7 @@ export default function GastosAdmin() {
                 <th scope="col">Descripción</th>
                 <th scope="col">Categoría</th>
                 <th scope="col">Método</th>
+                <th scope="col">Registró</th>
                 <th scope="col">Fecha</th>
                 <th scope="col">Hora</th>
                 <th scope="col" className="num">Monto</th>
@@ -250,7 +256,7 @@ export default function GastosAdmin() {
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan={7} className="gasto-vacio">
+                <tr><td colSpan={8} className="gasto-vacio">
                   <EmptyState icon={ReceiptText} title={fecha === hoy ? 'No hay gastos registrados hoy' : 'No hay gastos en este día'}>
                     {fecha === hoy ? 'Registra el primero con la barra de arriba.' : 'Usa las flechas para ver otros días.'}
                   </EmptyState>
@@ -266,6 +272,11 @@ export default function GastosAdmin() {
                         const m = METODOS.find((x) => x.value === g.gast_metodo_pago) ?? METODOS[0];
                         return <span className={`gasto-met-tag gasto-met--${m.value}`}><m.icono size={14} aria-hidden="true" /> {m.label}</span>;
                       })()}
+                    </td>
+                    <td className="nowrap">
+                      {g.registrado_por_nombre || g.registrado_por_usuario
+                        ? <Persona usuId={g.usu_id} nombre={(g.registrado_por_nombre || g.registrado_por_usuario).split(' ')[0]} colorDe={colorDe} />
+                        : <span className="gasto-tabla__suave">—</span>}
                     </td>
                     <td className="gasto-tabla__suave nowrap">{fmtDate(soloFecha(g.gast_fecha))}</td>
                     <td className="gasto-tabla__suave nowrap">{String(g.gast_hora ?? '').slice(0, 5) || '—'}</td>

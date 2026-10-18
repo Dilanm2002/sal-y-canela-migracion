@@ -61,15 +61,15 @@ describeDb('Caja y gastos (E2E)', () => {
   });
 
   it('POST /gastos valida (monto, fecha futura, categoría inexistente) y crea con hoy/hora de Ecuador', async () => {
-    const malMonto = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA', monto: 0 });
+    const malMonto = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA gasto', monto: 0 });
     expect(malMonto.status).toBe(400);
     expect(malMonto.body.errors?.length).toBeGreaterThan(0);
-    const futura = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA', monto: 1, fecha: fechaEc(2) });
+    const futura = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA gasto', monto: 1, fecha: fechaEc(2) });
     expect(futura.status).toBe(400);
     const sinCat = await http(app)
       .post('/gastos')
       .set(bearer(cajero))
-      .send({ descripcion: 'QA', monto: 1, categoriaId: '00000000-0000-4000-8000-000000000000' });
+      .send({ descripcion: 'QA gasto', monto: 1, categoriaId: '00000000-0000-4000-8000-000000000000' });
     expect(sinCat.status).toBe(400);
     expect(sinCat.body.detail).toBe('La categoría de gasto no existe.');
 

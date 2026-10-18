@@ -37,6 +37,12 @@ describe('CrearGastoDto', () => {
     expect(errores(CrearGastoDto, { ...ok, descripcion: '   ' })[0]).toMatch(/^descripcion/);
     expect(errores(CrearGastoDto, { monto: 5 })[0]).toMatch(/^descripcion/);
   });
+  it('descripción: texto real (3+ letras, sin series largas de números)', () => {
+    expect(errores(CrearGastoDto, { ...ok, descripcion: '12312313123' })[0]).toMatch(/^descripcion/);
+    expect(errores(CrearGastoDto, { ...ok, descripcion: 'ab' })[0]).toMatch(/^descripcion debe tener al menos 3 letras/);
+    expect(errores(CrearGastoDto, { ...ok, descripcion: 'Gas 1234567' })[0]).toMatch(/^descripcion no puede tener más de 6/);
+    expect(errores(CrearGastoDto, { ...ok, descripcion: 'Compra de 2 tanques de gas' })).toEqual([]);
+  });
   it('metodoPago fuera de la lista, hora o fecha inválidas', () => {
     expect(errores(CrearGastoDto, { ...ok, metodoPago: 'tarjeta' })).toEqual(['metodoPago debe ser efectivo, transferencia o externo']);
     expect(errores(CrearGastoDto, { ...ok, hora: '25:00' })[0]).toMatch(/^hora/);

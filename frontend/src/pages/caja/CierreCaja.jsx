@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Lock, Pencil, Save, Wallet } from 'lucide-react';
+import { Banknote, CheckCircle2, Coins, Lock, Pencil, Save, Wallet } from 'lucide-react';
 import { Caja, descartarClaveIdem, newIdempotencyKey } from '../../api/client';
 import { Alert, ErrorState, Field, Spinner, useAsync, useConfirm } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { addDays, dinero, fmtHora, num, round2 } from '../../utils/format';
+import { addDays, dinero, fmtDateLong, fmtHora, num, round2 } from '../../utils/format';
+import '../../components/staff/gastoForm.css';
 import { CAJA_MAX, LIMITES, mascaraNumero, numero } from '../../utils/validation';
 
 // localStorage (no sessionStorage) a propósito: el fondo con que se abrió la caja debe seguir ahí
@@ -135,13 +136,16 @@ export default function CierreCaja({ fecha, resumen, onCerrado, verCuadre = fals
     const dif = num(cierre.cierre_diferencia);
     const hora = cierre.cierre_actualizado_en ?? cierre.cierre_updated_at ?? cierre.cierre_created_at;
     return (
-      <section className="card card-pad" aria-labelledby="titulo-cierre">
-        <div className="row-between" style={{ marginBottom: 12 }}>
-          <h2 id="titulo-cierre" className="panel-title" style={{ margin: 0 }}>
-            <Lock size={18} aria-hidden="true" /> Caja cerrada
-          </h2>
-          <span className="badge badge-success">CERRADO</span>
-        </div>
+      <section className="gasto-form2 cierre2 cierre2--cerrada" aria-labelledby="titulo-cierre">
+        <header className="gasto-form2__head">
+          <span className="gasto-form2__ico cierre2__ico-ok" aria-hidden="true"><CheckCircle2 size={18} /></span>
+          <div>
+            <h2 id="titulo-cierre">Caja cerrada</h2>
+            <p>{fmtDateLong(fecha)}{hora ? ` · a las ${fmtHora(hora)}` : ''}{cierre.cerrado_por_nombre ? ` · por ${cierre.cerrado_por_nombre}` : ''}</p>
+          </div>
+          <span className="cierre2__estado">Cerrado</span>
+        </header>
+        <div className="gasto-form2__body">
         <dl className="cierre-resumen">
           <dt>Fondo inicial</dt><dd>{dinero(cierre.cierre_fondo_inicial)}</dd>
           {verCuadre && <><dt>Ventas en efectivo</dt><dd>{dinero(cierre.cierre_efectivo_ventas)}</dd></>}
@@ -150,18 +154,19 @@ export default function CierreCaja({ fecha, resumen, onCerrado, verCuadre = fals
           <dt>Efectivo contado</dt><dd>{dinero(cierre.cierre_efectivo_contado)}</dd>
           {verCuadre && <><dt>Diferencia</dt><dd className={Math.abs(dif) < 0.005 ? 'dif-ok' : 'dif-mal'}>{conSigno(dif)}</dd></>}
         </dl>
-        <p className="muted small" style={{ marginTop: 12 }}>
-          Cerrado por {cierre.cerrado_por_nombre ?? '—'}{hora ? ` a las ${fmtHora(hora)}` : ''}
-          {cierre.cierre_notas ? ` — "${cierre.cierre_notas}"` : ''}
-        </p>
+        {cierre.cierre_notas && <p className="cierre2__nota">«{cierre.cierre_notas}»</p>}
         {verCuadre && (round2(cierre.cierre_efectivo_ventas) !== efectivoVentas || round2(cierre.cierre_gastos_caja) !== gastosCaja) && resumen && (
           <Alert tone="warning" title="Hubo movimientos después del cierre">
             Las ventas o los gastos en efectivo cambiaron. Edita el cierre para recalcularlo.
           </Alert>
         )}
-        <button type="button" className="btn" onClick={abrirEdicion} style={{ marginTop: 12 }}>
-          <Pencil size={16} aria-hidden="true" /> Editar cierre
-        </button>
+        <div className="gasto-form2__pie">
+          <span className="gasto-form2__resumen">Si te equivocaste al contar, puedes corregirlo.</span>
+          <button type="button" className="btn" onClick={abrirEdicion}>
+            <Pencil size={16} aria-hidden="true" /> Editar cierre
+          </button>
+        </div>
+        </div>
       </section>
     );
   }
@@ -169,54 +174,78 @@ export default function CierreCaja({ fecha, resumen, onCerrado, verCuadre = fals
   // ── Formulario ──
   return (
     <div className={verCuadre ? 'cierre-grid' : 'cierre-grid cierre-grid--ciego'}>
-      <section className="card card-pad" aria-labelledby="titulo-cierre-form">
-        <h2 id="titulo-cierre-form" className="panel-title">
-          <Wallet size={18} aria-hidden="true" /> {cierre ? 'Editar cierre de caja' : 'Cierre de caja'}
-        </h2>
-        <form onSubmit={cerrar} noValidate className="stack">
+      <form className="gasto-form2 cierre2" onSubmit={cerrar} noValidate aria-labelledby="titulo-cierre-form">
+        <header className="gasto-form2__head">
+          <span className="gasto-form2__ico" aria-hidden="true"><Wallet size={18} /></span>
+          <div>
+            <h2 id="titulo-cierre-form">{cierre ? 'Editar cierre de caja' : 'Cierre de caja'}</h2>
+            <p>{fmtDateLong(fecha)}</p>
+          </div>
+        </header>
+        <div className="gasto-form2__body">
           {err.api && <Alert tone="danger">{err.api}</Alert>}
-          <Field label="Fondo inicial" required hint="Lo que había en la caja al abrir." error={err.fondo}>
-            {(p) => (
-              <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                <input
-                  {...p}
-                  className="input"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                  value={fondo}
-                  onChange={(e) => { tocado.current = true; setFondo(mascaraNumero(e.target.value, { enteros: 4 })); }}
-                />
-                <button type="button" className="icon-btn" onClick={guardarFondoLocal} aria-label="Guardar fondo inicial en este equipo" data-tip="Guardar fondo">
-                  <Save size={18} aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </Field>
-          <Field label="Efectivo contado" required hint="Cuenta los billetes y monedas de la caja." error={err.contado}>
-            {(p) => (
-              <input
-                {...p}
-                className="input"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0.00"
-                value={contado}
-                onChange={(e) => setContado(mascaraNumero(e.target.value, { enteros: 4 }))}
-              />
-            )}
-          </Field>
+          {/* Los dos montos del cierre, lado a lado y en grande */}
+          <div className="cierre2__montos">
+            <div className="cierre2__monto">
+              <span className="cierre2__monto-ico" aria-hidden="true"><Coins size={18} /></span>
+              <Field label="Fondo inicial" required hint="Lo que había en la caja al abrir." error={err.fondo}>
+                {(p) => (
+                  <div className="cierre2__fila">
+                    <div className="gasto-form2__dinero">
+                      <span aria-hidden="true">$</span>
+                      <input
+                        {...p}
+                        className="input"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="0.00"
+                        value={fondo}
+                        onChange={(e) => { tocado.current = true; setFondo(mascaraNumero(e.target.value, { enteros: 4 })); setErr((x) => ({ ...x, fondo: undefined })); }}
+                      />
+                    </div>
+                    <button type="button" className="icon-btn cierre2__guardar" onClick={guardarFondoLocal} aria-label="Guardar fondo inicial en este equipo" data-tip="Guardar fondo">
+                      <Save size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </Field>
+            </div>
+            <div className="cierre2__monto cierre2__monto--contado">
+              <span className="cierre2__monto-ico" aria-hidden="true"><Banknote size={18} /></span>
+              <Field label="Efectivo contado" required hint="Cuenta los billetes y monedas de la caja." error={err.contado}>
+                {(p) => (
+                  <div className="gasto-form2__dinero">
+                    <span aria-hidden="true">$</span>
+                    <input
+                      {...p}
+                      className="input"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      placeholder="0.00"
+                      value={contado}
+                      onChange={(e) => { setContado(mascaraNumero(e.target.value, { enteros: 4 })); setErr((x) => ({ ...x, contado: undefined })); }}
+                    />
+                  </div>
+                )}
+              </Field>
+            </div>
+          </div>
           <Field label="Notas (opcional)" hint={`${notas.length}/${LIMITES.notas}`}>
             {(p) => <textarea {...p} className="textarea" rows={2} maxLength={LIMITES.notas} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Ej. faltó cambio de $1" />}
           </Field>
-          <div className="row" style={{ gap: 8 }}>
-            {cierre && <button type="button" className="btn" onClick={() => setEditando(false)} disabled={busy}>Cancelar</button>}
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? <Spinner /> : <Lock size={16} aria-hidden="true" />} {cierre ? 'Guardar cierre' : 'Cerrar caja'}
-            </button>
+          <div className="gasto-form2__pie">
+            <span className="gasto-form2__resumen" aria-live="polite">
+              {contado !== '' ? <>Fondo <strong className="cierre2__res">{dinero(fondoN)}</strong> · contado <strong className="cierre2__res">{dinero(contado)}</strong></> : 'Escribe el fondo inicial y el efectivo contado'}
+            </span>
+            <div className="row" style={{ gap: 8 }}>
+              {cierre && <button type="button" className="btn" onClick={() => setEditando(false)} disabled={busy}>Cancelar</button>}
+              <button type="submit" className="btn btn-primary gasto-form2__btn" disabled={busy}>
+                <Lock size={16} aria-hidden="true" /> {busy ? 'Guardando…' : cierre ? 'Guardar cierre' : 'Cerrar caja'}
+              </button>
+            </div>
           </div>
-        </form>
-      </section>
+        </div>
+      </form>
 
       {verCuadre && (
       <section className="card card-pad" aria-labelledby="titulo-cuadre" aria-live="polite">

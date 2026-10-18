@@ -1,0 +1,69 @@
+/* Formulario «Registrar gasto» (Caja y panel) y nombre de quién lo registró. */
+/* ── Gastos: formulario de registro en tarjeta (descripción, monto, categoría, método con íconos) ── */
+.gasto-form2 { margin-bottom: 16px; border: 1.5px solid #EADBC8; border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.05); }
+.gasto-form2__head { display: flex; align-items: center; gap: 12px; padding: 11px 16px; background: #F7EBDD; border-bottom: 1px solid #EADBC8; }
+.gasto-form2__ico { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brown-dark); color: #F5B78C; }
+.gasto-form2__head h2 { margin: 0; font-family: var(--font-body); font-size: 1rem; font-weight: 800; color: var(--brown-dark); }
+.gasto-form2__head p { margin: 1px 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.gasto-form2__body { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.gasto-form2__fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(130px, 0.8fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.gasto-form2__fila .field { margin: 0; }
+.gasto-form2__dinero { position: relative; }
+.gasto-form2__dinero > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--text-muted); pointer-events: none; }
+.gasto-form2__dinero .input { padding-left: 30px; font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gasto-form2__metodos { border: 0; margin: 0; padding: 0; min-width: 0; }
+.gasto-form2__metodos legend { padding: 0; margin-bottom: 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.gasto-form2__met-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.gasto-met { --c: var(--metodo-efectivo); --c-bg: #E7F3EC; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 12px; border: 1.5px solid #E2D2BF; border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.gasto-met--transferencia { --c: var(--metodo-transferencia); --c-bg: #E8EEFC; }
+.gasto-met--externo { --c: var(--metodo-externo); --c-bg: #F3E8FB; }
+.gasto-met:hover { border-color: var(--c); }
+.gasto-met:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.gasto-met__ico { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--c-bg); color: var(--c); }
+.gasto-met__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.gasto-met__txt strong { color: var(--brown-dark); }
+.gasto-met__txt span { font-size: 0.78rem; color: var(--text-muted); }
+.gasto-met.on { border-color: var(--c); background: var(--c-bg); box-shadow: 0 0 0 1px var(--c) inset; }
+.gasto-met.on .gasto-met__ico { background: var(--c); color: #fff; }
+.gasto-form2__pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px dashed #EADBC8; }
+.gasto-form2__resumen { font-size: 0.9rem; color: var(--text-muted); }
+.gasto-form2__resumen strong { color: #B42318; }
+.gasto-form2__btn { min-height: 46px; padding: 0 20px; }
+@media (max-width: 900px) { .gasto-form2__fila { grid-template-columns: 1fr 1fr; } .gasto-form2__desc { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .gasto-form2__fila, .gasto-form2__met-grid { grid-template-columns: 1fr; } .gasto-form2__btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .gasto-met { transition: none; } }
+
+
+/* Quién registró el gasto: nombre con el color de esa persona (igual que en Empleados) */
+.persona-chip { --p-c: var(--brown-mid); display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--p-c) 12%, #fff); border: 1px solid color-mix(in srgb, var(--p-c) 35%, #fff); color: var(--brown-dark); font-weight: 700; font-size: 0.86rem; }
+.persona-chip__punto { width: 9px; height: 9px; border-radius: 50%; background: var(--p-c); }
+
+/* Registrar gasto en Caja (columna angosta): monto y categoría juntos; métodos en una columna si no caben */
+.gasto-form2--caja { margin-bottom: 0; }
+.gasto-form2--caja .gasto-form2__body > .field { margin: 0; }
+.gasto-form2--caja .gasto-form2__fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.gasto-form2--caja .gasto-form2__met-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+@media (max-width: 520px) { .gasto-form2--caja .gasto-form2__fila { grid-template-columns: minmax(0, 1fr); } .gasto-form2--caja .gasto-form2__btn { width: 100%; justify-content: center; } }
+
+/* ── Cierre de caja: mismo lenguaje que «Registrar gasto» (encabezado, montos grandes con $, pie) ── */
+.cierre2 { margin-bottom: 0; }
+.cierre2 .gasto-form2__body > .field { margin: 0; }
+.cierre2__montos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cierre2__monto { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid #EADBC8; border-radius: 12px; background: #FFFCF8; }
+.cierre2__monto .field { flex: 1; min-width: 0; margin: 0; }
+.cierre2__monto-ico { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; margin-top: 24px; border-radius: 10px; background: #F7EBDD; color: var(--primary); }
+.cierre2__monto--contado { border-color: color-mix(in srgb, var(--metodo-efectivo) 35%, #fff); background: #F4FAF6; }
+.cierre2__monto--contado .cierre2__monto-ico { background: #E7F3EC; color: var(--metodo-efectivo); }
+.cierre2 .gasto-form2__dinero .input { min-height: 50px; font-size: 1.25rem; }
+.cierre2__fila { display: flex; gap: 8px; align-items: center; }
+.cierre2__fila .gasto-form2__dinero { flex: 1; min-width: 0; }
+.cierre2__guardar { flex-shrink: 0; width: 44px; height: 44px; border: 1.5px solid #E2D2BF; border-radius: 10px; background: #fff; color: var(--primary); }
+.cierre2__guardar:hover { border-color: var(--primary); background: #FDF3EA; }
+.gasto-form2__resumen .cierre2__res { color: var(--brown-dark); font-variant-numeric: tabular-nums; }
+/* Cerrada: estado verde en el encabezado y el resumen como lista limpia */
+.cierre2__ico-ok { background: #1E7A4C; color: #fff; }
+.cierre2--cerrada .gasto-form2__head { background: #EEF8F2; border-bottom-color: #CBE7D7; }
+.cierre2__estado { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #1E7A4C; color: #fff; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.cierre2--cerrada .cierre-resumen { margin: 0; }
+.cierre2__nota { margin: 0; padding: 10px 12px; border-left: 3px solid #EADBC8; border-radius: 0 8px 8px 0; background: #FFFCF8; color: var(--text-2); font-style: italic; }
+@media (max-width: 640px) { .cierre2__montos { grid-template-columns: minmax(0, 1fr); } .cierre2 .gasto-form2__pie .row { width: 100%; } .cierre2 .gasto-form2__btn { flex: 1; justify-content: center; } }

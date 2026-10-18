@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Lock, Plus, ReceiptText, Trash2 } from 'lucide-react';
+import { METODOS_GASTO } from '../../components/staff/metodosGasto';
+import { Persona } from '../../components/staff/TomadoPor';
+import { useColorPersonal } from '../../components/staff/coloresPersonal';
+import '../../components/staff/gastoForm.css';
 import { Gastos } from '../../api/client';
-import { Alert, EmptyState, ErrorState, Field, Segmented, Spinner, useAsync, useConfirm } from '../../components/ui';
+import { Alert, EmptyState, ErrorState, Field, Spinner, useAsync, useConfirm } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { GASTO_METODO, dinero, fmtDateLong, fmtHora, num, round2 } from '../../utils/format';
-import { GASTO_MAX, LIMITES, limpiar, mascaraNumero, numero, texto } from '../../utils/validation';
+import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraNumero, numero } from '../../utils/validation';
 
-const METODOS = Object.entries(GASTO_METODO).map(([value, { label }]) => ({ value, label }));
 const VACIO = { descripcion: '', monto: '', categoriaId: '', metodoPago: 'efectivo' };
 
 /**
@@ -14,12 +17,6 @@ const VACIO = { descripcion: '', monto: '', categoriaId: '', metodoPago: 'efecti
  * eliminar (solo los de hoy). Los pagados en efectivo se descuentan del cierre de caja.
  * `soloLectura` (día anterior, vista-cajero.js): sin formulario ni eliminar, cada gasto «Registrado».
  */
-const AYUDA_METODO = {
-  efectivo: 'Sale de la caja: se descuenta del efectivo esperado del cierre.',
-  transferencia: 'Pagado por transferencia: no se descuenta de la caja.',
-  externo: 'Pagado fuera de la caja (otra cuenta o persona): no se descuenta.',
-};
-
 export default function GastosDelDia({ fecha, query, onCambio, soloLectura = false }) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -33,13 +30,18 @@ export default function GastosDelDia({ fecha, query, onCambio, soloLectura = fal
   const lista = (data ?? []).filter((g) => String(g.gast_fecha ?? '').slice(0, 10) === fecha);
   const total = round2(lista.reduce((s, g) => s + num(g.gast_monto), 0));
   const deCaja = round2(lista.filter((g) => g.gast_metodo_pago === 'efectivo').reduce((s, g) => s + num(g.gast_monto), 0));
-  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const set = (k) => (v) => {
+    setF((x) => ({ ...x, [k]: v }));
+    // Un error se va apenas el campo queda bien (la descripción se revisa en vivo)
+    setErr((e) => ({ ...e, [k]: k === 'descripcion' && e.descripcion ? descripcionGasto(v) ?? undefined : undefined, api: undefined }));
+  };
+  const colorDe = useColorPersonal();
 
   const registrar = async (ev) => {
     ev.preventDefault();
     if (busy) return;
     const e = limpiar({
-      descripcion: texto(f.descripcion, { min: 2, max: LIMITES.descripcionGasto, que: 'La descripción' }),
+      descripcion: descripcionGasto(f.descripcion),
       monto: numero(f.monto, { min: 0.01, max: GASTO_MAX, que: 'El monto' }),
     });
     setErr(e);
@@ -88,34 +90,63 @@ export default function GastosDelDia({ fecha, query, onCambio, soloLectura = fal
   return (
     <div className={soloLectura ? '' : 'cierre-grid'}>
       {!soloLectura && (
-      <section className="card card-pad" aria-labelledby="titulo-nuevo-gasto">
-        <h2 id="titulo-nuevo-gasto" className="panel-title"><Plus size={18} aria-hidden="true" /> Registrar gasto</h2>
-        <form onSubmit={registrar} noValidate className="stack">
+      <form className="gasto-form2 gasto-form2--caja" onSubmit={registrar} noValidate aria-labelledby="titulo-nuevo-gasto">
+        <header className="gasto-form2__head">
+          <span className="gasto-form2__ico" aria-hidden="true"><ReceiptText size={18} /></span>
+          <div>
+            <h2 id="titulo-nuevo-gasto">Registrar gasto</h2>
+            <p>Queda con la fecha y hora actuales</p>
+          </div>
+        </header>
+        <div className="gasto-form2__body">
           {err.api && <Alert tone="danger">{err.api}</Alert>}
           <Field label="Descripción" required error={err.descripcion}>
-            {(p) => <input {...p} className="input" maxLength={LIMITES.descripcionGasto} value={f.descripcion} onChange={(e) => set('descripcion')(e.target.value)} placeholder="Ej. Compra de gas" autoComplete="off" />}
-          </Field>
-          <Field label="Monto" required hint={`Máximo ${dinero(GASTO_MAX)}`} error={err.monto}>
-            {(p) => <input {...p} className="input" inputMode="decimal" autoComplete="off" placeholder="0.00" value={f.monto} onChange={(e) => set('monto')(mascaraNumero(e.target.value, { enteros: 3 }))} />}
-          </Field>
-          <Field label="Categoría (opcional)">
             {(p) => (
-              <select {...p} className="select" value={f.categoriaId} onChange={(e) => set('categoriaId')(e.target.value)} disabled={categorias.loading && !categorias.data}>
-                <option value="">Sin categoría</option>
-                {(categorias.data ?? []).map((c) => <option key={c.catgast_id} value={c.catgast_id}>{c.catgast_nombre}</option>)}
-              </select>
+              <input {...p} className="input" maxLength={LIMITES.descripcionGasto} value={f.descripcion} onChange={(e) => set('descripcion')(e.target.value)}
+                onBlur={() => f.descripcion.trim() && setErr((x) => ({ ...x, descripcion: descripcionGasto(f.descripcion) ?? undefined }))}
+                placeholder="Ej: Gas, ingredientes, mantenimiento…" autoComplete="off" />
             )}
           </Field>
-          {/* Método + su explicación en un bloque fijo: al cambiar de método nada se mueve */}
-          <div className="gasto-metodo">
-            <Segmented label="Pagado con" options={METODOS} value={f.metodoPago} onChange={set('metodoPago')} />
-            <p className="hint">{AYUDA_METODO[f.metodoPago]}</p>
+          <div className="gasto-form2__fila">
+            <Field label="Monto" required hint={`Máximo ${dinero(GASTO_MAX)}`} error={err.monto}>
+              {(p) => (
+                <div className="gasto-form2__dinero">
+                  <span aria-hidden="true">$</span>
+                  <input {...p} className="input" inputMode="decimal" autoComplete="off" placeholder="0.00" value={f.monto} onChange={(e) => set('monto')(mascaraNumero(e.target.value, { enteros: 3 }))} />
+                </div>
+              )}
+            </Field>
+            <Field label="Categoría">
+              {(p) => (
+                <select {...p} className="select" value={f.categoriaId} onChange={(e) => set('categoriaId')(e.target.value)} disabled={categorias.loading && !categorias.data}>
+                  <option value="">Sin categoría</option>
+                  {(categorias.data ?? []).map((c) => <option key={c.catgast_id} value={c.catgast_id}>{c.catgast_nombre}</option>)}
+                </select>
+              )}
+            </Field>
           </div>
-          <button type="submit" className="btn btn-primary gasto-registrar" disabled={busy}>
-            {busy ? <Spinner /> : <Plus size={16} aria-hidden="true" />} Registrar gasto
-          </button>
-        </form>
-      </section>
+          <fieldset className="gasto-form2__metodos">
+            <legend>Método de pago</legend>
+            <div className="gasto-form2__met-grid">
+              {METODOS_GASTO.map(({ value, label, desc, icono: Icono }) => (
+                <label key={value} className={`gasto-met gasto-met--${value}${f.metodoPago === value ? ' on' : ''}`}>
+                  <input type="radio" name="caja-gasto-metodo" className="sr-only" value={value} checked={f.metodoPago === value} onChange={() => set('metodoPago')(value)} />
+                  <span className="gasto-met__ico" aria-hidden="true"><Icono size={18} /></span>
+                  <span className="gasto-met__txt"><strong>{label}</strong><span>{desc}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="gasto-form2__pie">
+            <span className="gasto-form2__resumen" aria-live="polite">
+              {Number(f.monto) > 0 ? <>Se registrará <strong>{dinero(f.monto)}</strong> en {METODOS_GASTO.find((m) => m.value === f.metodoPago)?.label.toLowerCase()}</> : 'Completa la descripción y el monto'}
+            </span>
+            <button type="submit" className="btn btn-primary gasto-form2__btn" disabled={busy}>
+              <Plus size={18} aria-hidden="true" /> {busy ? 'Registrando…' : 'Registrar gasto'}
+            </button>
+          </div>
+        </div>
+      </form>
       )}
 
       <section className="card card-pad" aria-labelledby="titulo-gastos-hoy">
@@ -142,6 +173,9 @@ export default function GastosDelDia({ fecha, query, onCambio, soloLectura = fal
                     <div className="tiny muted">
                       {fmtHora(g.gast_hora)}{g.catgast_nombre ? ` · ${g.catgast_nombre}` : ''} ·{' '}
                       <span style={{ borderLeft: `3px solid ${met.color}`, paddingLeft: 4, fontWeight: 700, color: 'var(--text-2)' }}>{met.label}</span>
+                      {(g.registrado_por_nombre || g.registrado_por_usuario) && (
+                        <> · <Persona usuId={g.usu_id} nombre={(g.registrado_por_nombre || g.registrado_por_usuario).split(' ')[0]} colorDe={colorDe} /></>
+                      )}
                     </div>
                   </div>
                   <span className="gasto-monto">{dinero(g.gast_monto)}</span>

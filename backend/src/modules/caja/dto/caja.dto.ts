@@ -12,6 +12,9 @@ export class CrearGastoDto {
   @ApiProperty({ example: 'Compra de gas' })
   @Transform(trim) @IsString({ message: 'descripcion es obligatoria' })
   @Length(1, 200, { message: 'descripcion es obligatoria (máximo 200 caracteres)' })
+  // Texto real: al menos 3 letras y sin series largas de números (p. ej. «12312313123»)
+  @Matches(/^(?:[^\p{L}]*\p{L}){3}/u,{ message: 'descripcion debe tener al menos 3 letras (ej. «Compra de gas»)' })
+  @Matches(/^(?!.*\d{7})/u,{ message: 'descripcion no puede tener más de 6 números seguidos' })
   descripcion: string;
 
   @ApiProperty({ example: 12.5, minimum: GASTO_MIN, maximum: GASTO_MAX })

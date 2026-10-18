@@ -14,8 +14,12 @@ const FECHA_FACT = `(f.fact_fecha AT TIME ZONE 'America/Guayaquil')::date`;
 
 const SELECT_GASTO = `
   SELECT g.gast_id, g.gast_descripcion, g.gast_monto, g.gast_fecha, g.gast_hora, g.gast_metodo_pago,
-         g.usu_id, g.gast_categoria_id, c.catgast_nombre
-  FROM gastos g LEFT JOIN categorias_gasto c ON c.catgast_id = g.gast_categoria_id`;
+         g.usu_id, g.gast_categoria_id, c.catgast_nombre,
+         -- Quién lo registró (nombre del personal; el color sale de /employees/personal por usu_id)
+         NULLIF(trim(concat_ws(' ', u.usu_nombre, u.usu_apellido)), '') AS registrado_por_nombre,
+         u.usu_usuario AS registrado_por_usuario
+  FROM gastos g LEFT JOIN categorias_gasto c ON c.catgast_id = g.gast_categoria_id
+  LEFT JOIN usuarios u ON u.usu_id = g.usu_id`;
 
 /**
  * Ventas del día SIN doble conteo (17.2): el total y el número de facturas salen de `facturas`

@@ -4,7 +4,7 @@ import { fmtHora } from '../../utils/format';
 import { useColorPersonal } from './coloresPersonal';
 
 /** Nombre de una persona del personal con su color (el mismo que en Empleados). */
-function Persona({ usuId, nombre, colorDe }) {
+export function Persona({ usuId, nombre, colorDe }) {
   const color = colorDe(usuId);
   return (
     <span className="persona-chip" style={color ? { '--p-c': color } : undefined}>
