@@ -4,7 +4,7 @@
    de contenido con scroll propio) con la paleta café/canela/crema.
    ========================================================================== */
 /* Variables del panel: también en .adm-modal (los modales se renderizan en <body>) */
-.adm-layout, .adm-modal {
+.adm-layout, .adm-modal, .caja-productos {
   --adm-brand: #B04E1A;
   --adm-brand-2: #6B3015;
   --adm-accent: #E07B3A;
@@ -496,3 +496,14 @@ a.adm-kpi:hover { transform: translateY(-5px); }
   .md-tabla td.tt-acciones .icon-btn { width: 44px; height: 44px; border: 1.5px solid var(--border-strong); }
   .md-tabla tr.sc-hoy { border-color: var(--primary); }
 }
+
+/* Productos, Stock y Menú del día dentro de Caja: las tablas con el mismo estilo que en el panel
+   (encabezado café oscuro, filas alternadas, borde suave) */
+.caja-productos .table-wrap { border-radius: 14px; border-color: rgba(59, 26, 8, 0.1); box-shadow: 0 2px 12px rgba(59, 26, 8, 0.06); }
+.caja-productos .table th { background: var(--adm-dark, #3B1A08); color: #FDF6EE; border-bottom: 0; font-size: 0.72rem; }
+.caja-productos .table tbody tr:nth-child(even) { background: rgba(59, 26, 8, 0.02); }
+.caja-productos .table tbody tr:hover { background: rgba(169, 72, 26, 0.05); }
+.caja-productos .table tbody tr.sc-hoy { background: color-mix(in srgb, var(--primary-50) 70%, #fff); }
+.caja-productos .table tbody tr.sc-fila-baja { background: color-mix(in srgb, var(--danger-bg) 75%, #fff); }
+.caja-productos .table tbody tr.sc-fila-cambiada td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+@media (max-width: 640px) { .caja-productos .tabla-tarjetas tbody tr, .caja-productos .tabla-tarjetas tbody tr:hover { background: #fff; } }
