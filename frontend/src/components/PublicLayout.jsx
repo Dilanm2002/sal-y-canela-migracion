@@ -197,7 +197,8 @@ export function Header() {
           </nav>
         )}
         {/* El buscador de la carta es para clientes (y visitantes); el personal usa el de cada pantalla */}
-        {!isStaff && <HeaderSearch />}
+        {/* En Iniciar sesión / Registrarse no hace falta (vuelve al ir al inicio o a la carta) */}
+        {!isStaff && !/^\/(login|registro)/.test(pathname) && <HeaderSearch />}
         <div className="header-actions">
           {/* «Mi Orden»: clientes y visitantes siempre; el personal solo en Mesero (en Caja/Cocina no arma pedidos) */}
           {(!isStaff || pathname.startsWith('/mesero')) && (
