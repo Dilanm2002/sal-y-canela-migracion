@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown,
-  BookOpen, ChefHat, ClipboardList, Clock, Home, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Phone, Receipt, Search, ShoppingBag, UtensilsCrossed,
+  BookOpen, ChefHat, ClipboardList, Clock, Home, LayoutDashboard, LogOut, Mail, MapPin, Phone, Receipt, Search, ShoppingBag, UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AccesoLegacy, useAccesoLink } from './AuthModal';
@@ -206,8 +206,8 @@ export function Header() {
           {isAuth ? (
             <UserMenu />
           ) : (
-            <Link {...acceso} className="staff-link" aria-label="Iniciar sesión">
-              <LogIn size={16} aria-hidden="true" /> <span>Iniciar sesión</span>
+            <Link {...acceso} className="staff-link">
+              Iniciar sesión
             </Link>
           )}
         </div>
