@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown,
-  BookOpen, ChefHat, ClipboardList, Clock, Home, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Menu, Phone, Receipt, Search, ShoppingBag, User, UtensilsCrossed, X,
+  BookOpen, ChefHat, ClipboardList, Clock, Home, LayoutDashboard, LogIn, LogOut, Mail, MapPin, Phone, Receipt, Search, ShoppingBag, UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AccesoLegacy, useAccesoLink } from './AuthModal';
@@ -14,7 +14,7 @@ import { LIMITES } from '../utils/validation';
 import Actividad from './Actividad';
 import CartDrawer from './CartDrawer';
 import { AsistenciaButton, CambiarRolButtons } from './StaffTools';
-import { Drawer, Spinner } from './ui';
+import { Spinner } from './ui';
 
 /** Logo: la taza del favicon (04 Anexo D). */
 export function BrandMark({ size = 20 }) {
@@ -171,13 +171,8 @@ export function Header() {
   // El logo lleva al inicio solo a clientes y visitantes; el personal vuelve a su pantalla de trabajo
   const inicio = isStaff ? INICIO_POR_ROL[user?.rolActivo] ?? '/mi-cuenta' : '/';
   const { count, abrir } = useCart();
-  const accesos = useAccesosStaff();
   const { pathname } = useLocation();
-  const [mobile, setMobile] = useState(false);
   const acceso = useAccesoLink('login');
-  const registro = useAccesoLink('registro');
-
-  useEffect(() => { setMobile(false); }, [pathname]);
 
   return (
     <header className="site-header">
@@ -215,49 +210,8 @@ export function Header() {
               <LogIn size={16} aria-hidden="true" /> <span className="hide-xs">Ingresar</span>
             </Link>
           )}
-          {/* Con sesión (cliente o personal) todo está en el menú de usuario: el «☰» queda solo para visitantes */}
-          {!isAuth && (
-          <button className="icon-btn menu-toggle" onClick={() => setMobile(true)} aria-label="Abrir menú" aria-expanded={mobile} aria-controls="menu-movil" aria-haspopup="dialog">
-            <Menu size={22} aria-hidden="true" />
-          </button>
-          )}
         </div>
       </div>
-      <Drawer open={mobile} onClose={() => setMobile(false)} label="Menú" id="menu-movil" className="mobile-nav">
-        <div className="row-between" style={{ marginBottom: 10 }}>
-          <span className="brand"><BrandMark /> <BrandText /></span>
-          <button className="icon-btn" onClick={() => setMobile(false)} aria-label="Cerrar menú"><X size={22} aria-hidden="true" /></button>
-        </div>
-        <nav aria-label="Menú móvil" className="mobile-nav-links">
-          {!isStaff && NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className="nav-link"><n.icon size={20} aria-hidden="true" /> {n.label}</NavLink>
-          ))}
-          {isAuth && <NavLink to="/mi-cuenta" className="nav-link"><User size={20} aria-hidden="true" /> Mi cuenta y mis pedidos</NavLink>}
-          {accesos.length > 0 && (
-            <>
-              <hr className="mobile-nav-sep" aria-hidden="true" />
-              <span className="mobile-nav-label">Personal</span>
-              {accesos.map((a) => (
-                <NavLink key={a.to} to={a.to} end={a.to === '/admin'} className="nav-link"><a.icon size={20} aria-hidden="true" /> {a.label === 'Admin' ? 'Panel de administración' : a.label}</NavLink>
-              ))}
-            </>
-          )}
-          {isStaff && (
-            <>
-              <hr className="mobile-nav-sep" aria-hidden="true" />
-              <AsistenciaButton className="btn btn-block" />
-              <CambiarRolButtons className="btn btn-block" onDone={() => setMobile(false)} />
-            </>
-          )}
-          {!isAuth && (
-            <>
-              <hr className="mobile-nav-sep" aria-hidden="true" />
-              <Link {...acceso} className="nav-link" onClick={() => setMobile(false)}><LogIn size={20} aria-hidden="true" /> Iniciar sesión</Link>
-              <Link {...registro} className="nav-link" onClick={() => setMobile(false)}><User size={20} aria-hidden="true" /> Crear cuenta</Link>
-            </>
-          )}
-        </nav>
-      </Drawer>
     </header>
   );
 }
