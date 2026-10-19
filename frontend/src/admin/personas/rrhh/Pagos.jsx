@@ -27,7 +27,7 @@ export default function TabPagos({ empleados, nombreDe, version }) {
   return (
     <>
       <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
-        <div style={{ minWidth: 220 }}>
+        <div className="pa-emp">
           <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
         </div>
         <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />

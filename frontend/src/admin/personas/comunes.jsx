@@ -1,5 +1,6 @@
 import { Field } from '../../components/ui';
 import { TZ, addDays, parseDate, todayEc } from '../../utils/format';
+import EmpleadoPicker from './EmpleadoPicker';
 import './personas.css';
 
 /** "Nombre Apellido" de una fila con usu_nombre / usu_apellido. */
@@ -41,12 +42,16 @@ export function EmpleadoSelect({ empleados, value, onChange, todos = false, labe
   return (
     <Field label={label} required={required} error={error}>
       {(p) => (
-        <select {...p} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
-          {todos ? <option value="">Todos los empleados</option> : <option value="" disabled>Elige un empleado</option>}
-          {empleados.map((e) => (
-            <option key={e.usu_id} value={e.usu_id}>{nombreCompleto(e)}</option>
-          ))}
-        </select>
+        <EmpleadoPicker
+          empleados={empleados}
+          value={value}
+          onChange={onChange}
+          todos={todos}
+          id={p.id}
+          invalid={p['aria-invalid']}
+          describedBy={p['aria-describedby']}
+          required={required}
+        />
       )}
     </Field>
   );

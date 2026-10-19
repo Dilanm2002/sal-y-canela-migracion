@@ -234,3 +234,35 @@
 .emp-pw-reqs { margin-top: 8px; }
 /* Título del modal de empleado con la letra de la marca, grande */
 .modal-empleado .modal-head h2 { font-family: var(--font-brand); font-size: 2rem; font-weight: 700; line-height: 1.1; letter-spacing: 0; }
+
+/* ── Selector de empleado: avatar con su color, nombre, @usuario y roles; buscador y teclado ── */
+.emp-pick { position: relative; min-width: 260px; }
+.emp-pick__btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px 6px 8px; border: 1.5px solid var(--border-strong); border-radius: 12px; background: #fff; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.emp-pick__btn:hover { border-color: var(--primary); }
+.emp-pick__btn:focus-visible, .emp-pick.abierto .emp-pick__btn { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+.emp-pick__btn.invalido { border-color: var(--danger); }
+.emp-pick__av { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--p-c); color: #fff; font-size: 0.8rem; font-weight: 800; }
+.emp-pick__av--todos { background: #F7EBDD; color: var(--primary); }
+.emp-pick__av--vacio { background: #F2E8DD; }
+.emp-pick__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.emp-pick__txt strong { font-weight: 700; color: var(--brown-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emp-pick__txt small { font-size: 0.76rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emp-pick__chev { flex-shrink: 0; color: var(--text-muted); transition: transform 0.15s; }
+.emp-pick.abierto .emp-pick__chev { transform: rotate(180deg); }
+.emp-pick__panel { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: max(100%, 300px); max-width: calc(100vw - 32px); padding: 6px; border: 1px solid #EADBC8; border-radius: 14px; background: #fff; box-shadow: 0 14px 36px rgba(28, 12, 4, 0.18); animation: empPick 0.12s ease-out; }
+@keyframes empPick { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.emp-pick__buscar { display: flex; align-items: center; gap: 8px; margin: 2px 2px 6px; padding: 0 10px; min-height: 42px; border: 1.5px solid var(--border); border-radius: 10px; color: var(--text-muted); }
+.emp-pick__buscar:focus-within { border-color: var(--primary); }
+.emp-pick__buscar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--text); }
+.emp-pick__lista { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
+.emp-pick__op { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: 10px; cursor: pointer; }
+.emp-pick__op.activa { background: #FBF3E9; }
+.emp-pick__op.sel strong { color: var(--primary); }
+.emp-pick__ok { flex-shrink: 0; color: var(--primary); }
+.emp-pick__vacio { padding: 14px 10px; color: var(--text-muted); font-size: 0.9rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .emp-pick__panel { animation: none; } .emp-pick__chev { transition: none; } }
+@media (max-width: 560px) { .emp-pick { min-width: 0; width: 100%; } .emp-pick__panel { width: 100%; } }
+
+/* Contenedor del selector de empleado en las barras de filtros de RRHH */
+.pa-emp { min-width: 260px; }
+@media (max-width: 560px) { .pa-emp { min-width: 0; width: 100%; flex: 1 1 100%; } }
