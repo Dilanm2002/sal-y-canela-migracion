@@ -38,6 +38,19 @@ export function calcularPrecioConExclusiones(producto: { precio: number; categor
   return Math.max(0, Math.round((producto.precio - descuento) * 100) / 100);
 }
 
+/**
+ * Recargo por envase: un almuerzo para llevar cuesta $0.25 más por unidad (por ahora solo 'Almuerzos').
+ * Aplica si la línea va para llevar o si todo el pedido es para llevar.
+ */
+export const RECARGO_PARA_LLEVAR = 0.25;
+export const recargoParaLlevar = (categoria: string | null | undefined, paraLlevar: boolean): number =>
+  paraLlevar && categoria === CATEGORIA_ALMUERZOS ? RECARGO_PARA_LLEVAR : 0;
+
+/** Precio unitario final de una línea: regla de la sopa + recargo por envase si va para llevar. */
+export function precioLinea(producto: { precio: number; categoria?: string | null }, exclusiones: Exclusion[] = [], paraLlevar = false): number {
+  return Math.round((calcularPrecioConExclusiones(producto, exclusiones) + recargoParaLlevar(producto.categoria, paraLlevar)) * 100) / 100;
+}
+
 /** Igual que `calcularPrecioConExclusiones` con argumentos sueltos (precio del catálogo como número o string numeric). */
 export function precioConExclusiones(precioCatalogo: number | string, categoria: string | null | undefined, exclusiones: Exclusion[] = []): number {
   return calcularPrecioConExclusiones({ precio: Number(precioCatalogo), categoria }, exclusiones);

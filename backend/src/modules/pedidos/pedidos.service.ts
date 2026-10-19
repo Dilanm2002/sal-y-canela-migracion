@@ -30,7 +30,7 @@ import {
   sumaNetaPagos,
 } from './pedido.calculos';
 import { aPedido, aPedidos, esParaLlevar, Pedido, PedidoFila } from './pedido.mapper';
-import { calcularPrecioConExclusiones, subtotalLinea } from './reglas/reglas-pedido';
+import { precioLinea, subtotalLinea } from './reglas/reglas-pedido';
 
 /** «+2 Americano, −1 Batido» entre dos resúmenes de líneas; si solo cambiaron detalles: «detalles de los platos». */
 export function difLineas(antes: Record<string, number>, despues: Record<string, number>): string {
@@ -725,15 +725,17 @@ export class PedidosService {
     for (const item of items) {
       const plato = cat.platos.get(item.plat_id)!;
       const exclIds = [...new Set(item.exclusiones ?? [])];
-      const precio = calcularPrecioConExclusiones(
+      const paraLlevar = paraLlevarPedido || !!item.para_llevar;
+      const precio = precioLinea(
         { precio: Number(plato.plat_precio), categoria: plato.cat_nombre },
         exclIds.map((iid) => cat.ingredientes.get(iid)),
+        paraLlevar,
       );
       const detpedId = await genId(tx, 'seq_detped', 'detped');
       await tx.exec(
         `INSERT INTO detalle_pedidos (detped_id, ped_id, plat_id, detped_cantidad, detped_precio_unit, detped_subtotal, detped_para_llevar)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [detpedId, pedId, item.plat_id, item.cantidad, precio, subtotalLinea(item.cantidad, precio), paraLlevarPedido || !!item.para_llevar],
+        [detpedId, pedId, item.plat_id, item.cantidad, precio, subtotalLinea(item.cantidad, precio), paraLlevar],
       );
       if (exclIds.length) {
         await tx.exec(

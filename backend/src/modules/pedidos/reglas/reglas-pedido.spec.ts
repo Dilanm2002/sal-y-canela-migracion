@@ -1,5 +1,7 @@
 import {
   calcularPrecioConExclusiones,
+  precioLinea,
+  recargoParaLlevar,
   clasificarLinea,
   esSegundo,
   esSopa,
@@ -59,5 +61,22 @@ describe('reglas-pedido (port de logica-carrito.js)', () => {
 
   it('subtotalLinea', () => {
     expect(subtotalLinea(3, 1.15)).toBe(3.45);
+  });
+});
+
+describe('recargo por envase (almuerzo para llevar +$0.25)', () => {
+  const almuerzo = { precio: 3.5, categoria: 'Almuerzos' };
+  it('suma $0.25 solo a los almuerzos para llevar', () => {
+    expect(precioLinea(almuerzo, [], true)).toBe(3.75);
+    expect(precioLinea(almuerzo, [], false)).toBe(3.5);
+    expect(precioLinea({ precio: 1.5, categoria: 'Bebidas' }, [], true)).toBe(1.5);
+  });
+  it('se combina con la regla de la sopa (segundo para llevar)', () => {
+    expect(precioLinea(almuerzo, ['Sopa del día'], true)).toBe(3.25);
+  });
+  it('recargoParaLlevar', () => {
+    expect(recargoParaLlevar('Almuerzos', true)).toBe(0.25);
+    expect(recargoParaLlevar('Almuerzos', false)).toBe(0);
+    expect(recargoParaLlevar(null, true)).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularPrecioConExclusiones, esSegundo, formatoExclusiones, lineIdDe, lineKey, tipoLinea } from '../src/utils/reglas-pedido.js';
+import { calcularPrecioConExclusiones, esSegundo, formatoExclusiones, lineIdDe, lineKey, precioLinea, tipoLinea } from '../src/utils/reglas-pedido.js';
 import { esTextoRepetitivo, validarContacto } from '../src/utils/validation.js';
 
 test('almuerzo sin sopa = −$0.50 (regla del segundo)', () => {
@@ -30,4 +30,12 @@ test('contacto: texto repetitivo y correo restringido', () => {
   assert.equal(esTextoRepetitivo('María José'), false);
   assert.deepEqual(validarContacto({ nombre: 'Ana Pérez', email: 'ana@gmail.com', mensaje: 'Quisiera reservar una mesa.' }), {});
   assert.ok(validarContacto({ nombre: 'Ana', email: 'ana@empresa.com', mensaje: 'Hola, buenas tardes.' }).email);
+});
+
+test('almuerzo para llevar = +$0.25 de envase (solo Almuerzos, igual que el servidor)', () => {
+  const almuerzo = { precio: 3.5, categoria: 'Almuerzos' };
+  assert.equal(precioLinea(almuerzo, [], true), 3.75);
+  assert.equal(precioLinea(almuerzo, [], false), 3.5);
+  assert.equal(precioLinea(almuerzo, ['Sopa del día'], true), 3.25);
+  assert.equal(precioLinea({ precio: 1.5, categoria: 'Bebidas' }, [], true), 1.5);
 });

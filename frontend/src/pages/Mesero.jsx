@@ -149,7 +149,7 @@ export default function Mesero() {
       if (unidadesEnPedido(plato.plat_id) + 1 > maxEnPedido(plato.plat_id)) { avisoStock(plato.plat_id); return; }
       const llevar = pedidoSel.es_para_llevar ? false : paraLlevar || llevarProximos;
       // Se agrega y listo: la línea nueva ya se ve resaltada en la mesa (sin confirmación)
-      setLineas((ls) => agregarLinea(ls, lineaDesdePlato(plato, { exclusiones, opciones, paraLlevar: llevar })));
+      setLineas((ls) => agregarLinea(ls, lineaDesdePlato(plato, { exclusiones, opciones, paraLlevar: llevar, pedidoParaLlevar: !!pedidoSel.es_para_llevar })));
     } else {
       cart.agregar(
         plato,
@@ -171,7 +171,7 @@ export default function Mesero() {
     // Editar una línea existente: se reemplaza por la variante nueva (y se fusiona si ya existía)
     setLineas((ls) => {
       const vieja = ls[idx];
-      const nueva = { ...lineaDesdePlato(plato, { ...sel, paraLlevar: vieja.para_llevar }), cantidad: vieja.cantidad };
+      const nueva = { ...lineaDesdePlato(plato, { ...sel, paraLlevar: vieja.para_llevar, pedidoParaLlevar: !!pedidoSel?.es_para_llevar }), cantidad: vieja.cantidad };
       return agregarLinea(ls.filter((_, k) => k !== idx), nueva);
     });
   };
@@ -305,7 +305,7 @@ export default function Mesero() {
                         <span className="mes-edit__qty">{num(l.cantidad)}×</span>
                         <div className="mes-edit__nombre">
                           {l.plat_nombre}
-                          <DetalleLinea exclusiones={l.exclusiones} opciones={l.opciones} paraLlevar={l.para_llevar} pedidoParaLlevar={!!pedidoSel.es_para_llevar} />
+                          <DetalleLinea exclusiones={l.exclusiones} opciones={l.opciones} paraLlevar={l.para_llevar} pedidoParaLlevar={!!pedidoSel.es_para_llevar} categoria={l.cat_nombre} />
                         </div>
                         <span className="mes-edit__precio">{dinero(subtotalLinea(l))}</span>
                         <div className="mes-edit__ctrl" role="group" aria-label={`Cantidad de ${l.plat_nombre}`}>
@@ -510,6 +510,7 @@ export default function Mesero() {
           plato={opcionesDe.plato}
           inicial={opcionesDe.idx != null ? { exclusiones: target?.lineas[opcionesDe.idx]?.exclusiones, opciones: target?.lineas[opcionesDe.idx]?.opciones } : { paraLlevar: !!(target && llevarProximos) }}
           mostrarParaLlevar={opcionesDe.idx == null && !(pedidoSel?.es_para_llevar)}
+          pedidoParaLlevar={!!pedidoSel?.es_para_llevar || (opcionesDe.idx != null && !!target?.lineas[opcionesDe.idx]?.para_llevar)}
           confirmText={opcionesDe.idx != null ? 'Guardar' : 'Agregar'}
           onClose={() => setOpcionesDe(null)}
           onConfirm={confirmarOpciones}

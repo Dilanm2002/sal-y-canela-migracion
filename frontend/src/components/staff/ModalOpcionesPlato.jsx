@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Check, ShoppingBag } from 'lucide-react';
 import { dinero, num } from '../../utils/format';
-import { CATEGORIA_ALMUERZOS, DESCUENTO_SOPA_ALMUERZO, calcularPrecioConExclusiones, esSopa } from '../../utils/reglas-pedido';
+import { CATEGORIA_ALMUERZOS, DESCUENTO_SOPA_ALMUERZO, RECARGO_PARA_LLEVAR, esSopa, precioLinea } from '../../utils/reglas-pedido';
 import { Modal } from '../ui';
 
 /**
@@ -11,7 +11,7 @@ import { Modal } from '../ui';
  *
  * onConfirm({ exclusiones: [{ id, nombre }], opciones: [{ grupo_id, grupo_nombre, opcion_id, opcion_nombre }], paraLlevar })
  */
-export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm, confirmText = 'Agregar', mostrarParaLlevar = true }) {
+export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm, confirmText = 'Agregar', mostrarParaLlevar = true, pedidoParaLlevar = false }) {
   const uid = useId();
   const ingredientes = plato.plat_permite_excluir ? (plato.ingredientes ?? []) : [];
   const grupos = plato.grupos_opciones ?? [];
@@ -29,7 +29,8 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
       return op ? { grupo_id: g.grupo_id, grupo_nombre: g.grupo_nombre, opcion_id: op.opcion_id, opcion_nombre: op.opcion_nombre } : null;
     })
     .filter(Boolean);
-  const precio = calcularPrecioConExclusiones({ precio: num(plato.plat_precio), categoria: plato.cat_nombre }, exclusiones);
+  // Con el envase si es un almuerzo para llevar (esta línea o todo el pedido)
+  const precio = precioLinea({ precio: num(plato.plat_precio), categoria: plato.cat_nombre }, exclusiones, (mostrarParaLlevar && paraLlevar) || pedidoParaLlevar);
   const esAlmuerzo = plato.cat_nombre === CATEGORIA_ALMUERZOS;
 
   const toggle = (id) =>
@@ -117,7 +118,7 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
             <span className="opc-llevar__icono" aria-hidden="true"><ShoppingBag size={20} /></span>
             <span className="opc-llevar__txt">
               <strong>Para llevar</strong>
-              <span>{paraLlevar ? 'Se empaca para llevar' : 'Se sirve en la mesa'}</span>
+              <span>{paraLlevar ? `Se empaca para llevar${esAlmuerzo ? ` (+${dinero(RECARGO_PARA_LLEVAR)} de envase)` : ''}` : 'Se sirve en la mesa'}</span>
             </span>
             <span className="opc-llevar__switch" aria-hidden="true" />
           </label>

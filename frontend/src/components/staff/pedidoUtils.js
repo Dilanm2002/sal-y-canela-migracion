@@ -1,5 +1,5 @@
 import { num, round2 } from '../../utils/format';
-import { calcularPrecioConExclusiones, formatoExclusiones } from '../../utils/reglas-pedido';
+import { formatoExclusiones, precioLinea } from '../../utils/reglas-pedido';
 
 /**
  * Utilidades de las pantallas del personal sobre la forma `Pedido` de la API (03 §17.7):
@@ -56,15 +56,18 @@ export const claveLinea = (i) =>
 export const platoTieneOpciones = (plato) =>
   !!plato && ((plato.plat_permite_excluir && (plato.ingredientes ?? []).length > 0) || (plato.grupos_opciones ?? []).length > 0);
 
-/** Línea nueva en forma API a partir de un plato de la carta (precio con la regla del segundo). */
-export function lineaDesdePlato(plato, { exclusiones = [], opciones = [], paraLlevar = false } = {}) {
+/**
+ * Línea nueva en forma API a partir de un plato de la carta (precio con la regla del segundo y, si es un
+ * almuerzo para llevar —la línea o todo el pedido—, con los $0.25 del envase, igual que el servidor).
+ */
+export function lineaDesdePlato(plato, { exclusiones = [], opciones = [], paraLlevar = false, pedidoParaLlevar = false } = {}) {
   return {
     _nueva: true,
     plat_id: plato.plat_id,
     plat_nombre: plato.plat_nombre,
     cat_nombre: plato.cat_nombre,
     cantidad: 1,
-    precio_unit: calcularPrecioConExclusiones({ precio: num(plato.plat_precio), categoria: plato.cat_nombre }, exclusiones),
+    precio_unit: precioLinea({ precio: num(plato.plat_precio), categoria: plato.cat_nombre }, exclusiones, paraLlevar || pedidoParaLlevar),
     para_llevar: !!paraLlevar,
     exclusiones,
     opciones,

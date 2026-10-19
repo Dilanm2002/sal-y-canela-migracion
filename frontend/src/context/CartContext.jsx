@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Catalogo, tokenStore } from '../api/client';
-import { calcularPrecioConExclusiones, lineIdDe, lineKey } from '../utils/reglas-pedido';
+import { calcularPrecioConExclusiones, lineIdDe, lineKey, recargoParaLlevar } from '../utils/reglas-pedido';
 import { useCanal } from './RealtimeContext';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
@@ -81,6 +81,15 @@ export const platoParaCarrito = (p) => ({
 export const verStock = () => /^\/(mesero|caja)/.test(window.location.pathname);
 
 const unidadesDe = (items, platId, excepto) => items.reduce((s, i) => s + (i.id === platId && i.lineId !== excepto ? i.cantidad : 0), 0);
+
+/**
+ * Precio unitario de una línea del carrito: `precio` (con la regla de la sopa) + $0.25 de envase si es un
+ * almuerzo para llevar (la línea o todo el pedido). El servidor cobra lo mismo.
+ */
+export const precioDe = (i, pedidoParaLlevar = false) =>
+  Math.round((i.precio + recargoParaLlevar(i.categoria, !!i.paraLlevar || pedidoParaLlevar)) * 100) / 100;
+export const totalDe = (items, pedidoParaLlevar = false) =>
+  Math.round(items.reduce((s, i) => s + precioDe(i, pedidoParaLlevar) * i.cantidad, 0) * 100) / 100;
 
 /** Mapea las líneas del carrito al DTO de POST /pedidos (03 §17.3, 02 §20.5). */
 export const itemsParaPedido = (items) =>
@@ -252,7 +261,7 @@ export function CartProvider({ children }) {
   const value = useMemo(() => ({
     items,
     count: items.reduce((s, i) => s + i.cantidad, 0),
-    total: Math.round(items.reduce((s, i) => s + i.precio * i.cantidad, 0) * 100) / 100,
+    total: totalDe(items),
     actualizado,
     abierto,
     abrir: () => setAbierto(true),

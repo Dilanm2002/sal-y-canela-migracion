@@ -4,24 +4,27 @@ import { Check, RectangleHorizontal, ShoppingBag, Trash2, Utensils, X } from 'lu
 import { Catalogo, Pedidos, descartarClaveIdem, esIdemConflicto, esIdemEnCurso, newIdempotencyKey, actividad } from '../api/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { itemsParaPedido, useCart, verStock } from '../context/CartContext';
+import { itemsParaPedido, precioDe, totalDe, useCart, verStock } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { TZ, dinero } from '../utils/format';
 import { MESAS_FISICAS } from '../utils/negocio';
-import { formatoExclusiones, textoOpciones } from '../utils/reglas-pedido';
+import { RECARGO_PARA_LLEVAR, formatoExclusiones, recargoParaLlevar, textoOpciones } from '../utils/reglas-pedido';
 import { SCOPES } from '../utils/scopes';
 import { LIMITES, esTextoRepetitivo, nombrePersona, soloNombre } from '../utils/validation';
 import { CategoryIcon } from '../utils/icons';
 import { Alert, Drawer, Field, Qty, Spinner, useConfirm, useFocusTrap } from './ui';
 
 /** Detalle de una línea: Individual · opciones · sin: … (orden de 05 §2.2). */
-export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = false, pedidoParaLlevar = false }) {
+export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = false, pedidoParaLlevar = false, categoria }) {
   const { individual, resto } = formatoExclusiones(exclusiones);
   const ops = textoOpciones(opciones);
-  if (!individual && !ops && !resto.length && !(paraLlevar && !pedidoParaLlevar)) return null;
+  // Con `categoria` (líneas que se están armando) se avisa del recargo por envase del almuerzo para llevar
+  const envase = categoria !== undefined && recargoParaLlevar(categoria, paraLlevar || pedidoParaLlevar) > 0;
+  if (!individual && !ops && !resto.length && !(paraLlevar && !pedidoParaLlevar) && !envase) return null;
   return (
     <div className="linea-detalle">
       {paraLlevar && !pedidoParaLlevar && <span className="tag-individual">Para llevar</span>}
+      {envase && <span className="tag-individual">Envase +{dinero(RECARGO_PARA_LLEVAR)}</span>}
       {individual && <span className="tag-individual">Individual</span>}
       {ops && <div>{ops}</div>}
       {resto.length > 0 && <div className="sin">sin: {resto.join(', ')}</div>}
@@ -185,10 +188,10 @@ export default function CartDrawer() {
                   <div className="cart-item__info">
                     <div className="cart-item__name">{i.nombre}</div>
                     <div className="cart-item__price">
-                      {dinero(i.precio * i.cantidad)}
-                      {i.cantidad > 1 && <span className="cart-item__unit"> · {dinero(i.precio)} c/u</span>}
+                      {dinero(precioDe(i) * i.cantidad)}
+                      {i.cantidad > 1 && <span className="cart-item__unit"> · {dinero(precioDe(i))} c/u</span>}
                     </div>
-                    <DetalleLinea exclusiones={i.exclusiones} opciones={i.opcionesElegidas} />
+                    <DetalleLinea exclusiones={i.exclusiones} opciones={i.opcionesElegidas} categoria={i.categoria} paraLlevar={!!i.paraLlevar} pedidoParaLlevar={!!i.paraLlevar} />
                     <button
                       type="button"
                       className={`cart-item__llevar ${i.paraLlevar ? 'active' : ''}`}
@@ -253,7 +256,7 @@ export default function CartDrawer() {
           placeholderNombre={isAuth && !esPersonal ? user?.nombre : esPersonal || llevar ? 'Ej: Carlos Pérez' : 'Ej: María López'}
           isAuth={isAuth}
           items={items}
-          total={total}
+          total={totalDe(items, llevar)}
         />
       )}
     </>
@@ -334,7 +337,7 @@ function ConfirmarPedido({
               {items.map((i) => (
                 <li key={i.lineId}>
                   <span><strong>{i.cantidad}×</strong> {i.nombre}</span>
-                  <span>{dinero(i.precio * i.cantidad)}</span>
+                  <span>{dinero(precioDe(i, llevar) * i.cantidad)}</span>
                 </li>
               ))}
             </ul>
