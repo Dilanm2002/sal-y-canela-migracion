@@ -35,10 +35,12 @@ export default function Acceso({ tab }) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const { user, loading, loginGoogle } = useAuth();
-  const [googleVolver] = useState(() => volverTrasGoogle());
+  // Con Google siempre se entra al inicio (cliente: la página principal; personal: su pantalla),
+  // no a la página donde estaba antes de salir a Google
+  useState(() => volverTrasGoogle()); // limpia lo que guardó iniciarConGoogle
   const [errorGoogle, setErrorGoogle] = useState(null);
   const from = state?.from;
-  const volver = state?.volver ?? googleVolver;
+  const volver = state?.volver;
 
   // Vuelta de Google (#access_token=…): la API lo valida y abre la sesión
   useEffect(() => {

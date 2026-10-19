@@ -552,7 +552,7 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .ci-quote { font-size: 0.85rem; color: rgba(255, 255, 255, 0.75); line-height: 1.6; font-style: italic; margin: 0; }
 .contacto-card { background: #fff; border-radius: 18px; padding: 2rem 1.75rem; box-shadow: 0 4px 24px rgba(59, 26, 8, 0.08); }
 .cf-success { padding: 0.8rem 1rem; border-radius: 10px; background: #d1fae5; color: #065f46; font-size: 0.88rem; font-weight: 500; }
-@media (min-width: 769px) { .contacto-info { position: sticky; top: calc(var(--header-h) + 16px); } }
+/* La tarjeta de datos de Contacto queda fija en su lugar (no acompaña al desplazarse) */
 @media (max-width: 768px) {
   .contacto-grid { grid-template-columns: 1fr; }
   .contacto-info::before, .contacto-info::after { display: none; }
