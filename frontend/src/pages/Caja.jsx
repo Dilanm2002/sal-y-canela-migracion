@@ -34,6 +34,7 @@ const TABS = [
   { id: 'gastos', label: 'Gastos' },
   { id: 'productos', label: 'Productos' },
   { id: 'stock', label: 'Stock' },
+  { id: 'menu', label: 'Menú del día' },
   { id: 'cierre', label: 'Cierre de caja' },
 ];
 
@@ -210,7 +211,7 @@ export default function Caja() {
       </div>
 
       <div className="tabs staff-tabs" role="group" aria-label="Secciones de caja">
-        {TABS.filter((t) => !['productos', 'stock'].includes(t.id) || hasScope(SCOPES.CATALOGO_ESCRIBIR)).map((t) => (
+        {TABS.filter((t) => !['productos', 'stock', 'menu'].includes(t.id) || hasScope(SCOPES.CATALOGO_ESCRIBIR)).map((t) => (
           <button key={t.id} type="button" className="tab" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}
             {contadores[t.id] != null && <span className="count">{contadores[t.id]}</span>}
@@ -302,7 +303,7 @@ export default function Caja() {
 
       {tab === 'gastos' && <GastosDelDia fecha={fechaVer} soloLectura={!esHoyVer} query={gastos} onCambio={resumen.reload} />}
 
-      {(tab === 'productos' || tab === 'stock') && (
+      {(tab === 'productos' || tab === 'stock' || tab === 'menu') && (
         <Suspense fallback={<p className="muted">Cargando…</p>}>
           <ProductosCaja
             seccion={tab}

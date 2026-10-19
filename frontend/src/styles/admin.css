@@ -486,3 +486,13 @@ a.adm-kpi:hover { transform: translateY(-5px); }
   .sc-sticky-save .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sc-sticky-save .btn { justify-content: center; min-height: 44px; }
 }
+
+/* Menú del día en el celular: cada día es una tarjeta (día arriba; sopa, plato fuerte, ensalada y jugo
+   con su etiqueta; editar/eliminar abajo); el título del día y su fecha en una sola línea */
+@media (max-width: 640px) {
+  .md-tabla td.tt-titulo strong { display: inline !important; margin-right: 8px; }
+  .md-tabla td[data-label] { align-items: flex-start; text-align: right; }
+  .md-tabla td.tt-acciones .actions { display: flex; gap: 8px; }
+  .md-tabla td.tt-acciones .icon-btn { width: 44px; height: 44px; border: 1.5px solid var(--border-strong); }
+  .md-tabla tr.sc-hoy { border-color: var(--primary); }
+}

@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import ProductosAdmin from '../../admin/ProductosAdmin';
 import StockAdmin from '../../admin/StockAdmin';
+import MenuDiaAdmin from '../../admin/MenuDiaAdmin';
 import '../../styles/admin.css';
 
 /**
@@ -11,7 +12,10 @@ export default function ProductosCaja({ seccion, onIrAStock }) {
   const [params] = useSearchParams();
   return (
     <div className="caja-productos">
-      {seccion === 'stock' ? (
+      {seccion === 'menu' ? (
+        // El cajero también registra el menú del día (mismo permiso que productos)
+        <MenuDiaAdmin />
+      ) : seccion === 'stock' ? (
         <StockAdmin key={params.get('buscar') ?? ''} />
       ) : (
         <ProductosAdmin onAjustarStock={onIrAStock} />

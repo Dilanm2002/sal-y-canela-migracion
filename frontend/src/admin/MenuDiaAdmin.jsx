@@ -205,7 +205,7 @@ export default function MenuDiaAdmin() {
                   Semana del {fmtDate(lunes, { day: '2-digit', month: 'short' })} al {fmtDate(addDays(lunes, 5), { day: '2-digit', month: 'short' })}
                 </h3>
                 <div className="table-wrap" tabIndex={0} role="region" aria-label={`Tabla desplazable: menús de la semana del ${fmtDate(lunes, { day: '2-digit', month: 'short' })}`}>
-                  <table className="table">
+                  <table className="table tabla-tarjetas md-tabla">
                     <caption className="sr-only">Menús de la semana del {fmtDateLong(lunes)}</caption>
                     <thead>
                       <tr>
@@ -221,7 +221,7 @@ export default function MenuDiaAdmin() {
                         const t = parseDate(f).toLocaleDateString('es-EC', { weekday: 'long' });
                         return (
                           <tr key={f} className={f === hoy ? 'sc-hoy' : ''}>
-                            <td className="nowrap">
+                            <td className="nowrap tt-titulo">
                               <strong style={{ display: 'block' }}>
                                 {t.charAt(0).toUpperCase() + t.slice(1)} {f === hoy && <span className="badge badge-primary">Hoy</span>}
                               </strong>
@@ -229,9 +229,9 @@ export default function MenuDiaAdmin() {
                             </td>
                             {CAMPOS_MENU.map((c) => {
                               const val = valorMenu(fila, c.col);
-                              return <td key={c.key}>{val || <span className="sc-sin-definir">Sin definir</span>}</td>;
+                              return <td key={c.key} data-label={c.label}>{val || <span className="sc-sin-definir">Sin definir</span>}</td>;
                             })}
-                            <td>
+                            <td className="tt-acciones">
                               {pasado ? (
                                 <span className="sc-registrado"><Lock size={14} aria-hidden="true" /> Registrado</span>
                               ) : (
