@@ -3,7 +3,7 @@ import { CalendarCheck, CalendarDays, Clock, UserCheck } from 'lucide-react';
 import { Asistencia } from '../../../api/client';
 import { EmptyState, ErrorState, useAsync } from '../../../components/ui';
 import { fmtDate, fmtHora } from '../../../utils/format';
-import { EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla } from '../comunes';
+import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, mismosFiltros } from '../comunes';
 
 /** «8 h 15 min» entre dos timestamps ISO; vacío si falta la salida. */
 export function horasTrabajadas(entrada, salida) {
@@ -18,6 +18,14 @@ export const fmtDiaCorto = (s) => fmtDate(s, { weekday: 'short', day: '2-digit',
 /** Pestaña Asistencia: registros de entrada y salida del período (por defecto la semana laboral actual). */
 export default function TabAsistencia({ empleados, nombreDe, rango, setRango }) {
   const [usuId, setUsuId] = useState('');
+  const [borrador, setBorrador] = useState({ usuId: '', desde: rango.desde, hasta: rango.hasta });
+  const aplicado = { usuId, desde: rango.desde, hasta: rango.hasta };
+  const validoB = borrador.desde && borrador.hasta && borrador.desde <= borrador.hasta;
+  const buscar = () => {
+    if (!validoB) return;
+    setUsuId(borrador.usuId);
+    setRango({ desde: borrador.desde, hasta: borrador.hasta });
+  };
   const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;
   const { data, loading, error, reload } = useAsync(
     () => (valido ? Asistencia.list(rango.desde, rango.hasta) : Promise.resolve([])),
@@ -38,11 +46,12 @@ export default function TabAsistencia({ empleados, nombreDe, rango, setRango }) 
 
   return (
     <>
-      <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
+      <div className="adm-toolbar pa-filtros" style={{ alignItems: 'flex-end' }} onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') buscar(); }}>
         <div className="pa-emp">
-          <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
+          <EmpleadoSelect empleados={empleados} value={borrador.usuId} onChange={(v) => setBorrador((b) => ({ ...b, usuId: v }))} todos />
         </div>
-        <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
+        <RangoFechas desde={borrador.desde} hasta={borrador.hasta} onChange={(r) => setBorrador((b) => ({ ...b, ...r }))} />
+        <BotonBuscar onClick={buscar} pendiente={!mismosFiltros(borrador, aplicado)} disabled={!validoB} />
       </div>
 
       {data && (

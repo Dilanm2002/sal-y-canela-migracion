@@ -136,6 +136,11 @@ export const actividad = (() => {
     }),
     /** Espera a que se vea el ✓ antes de cerrar la ventana o cambiar de pantalla (todo a la vez). */
     pausaExito: () => new Promise((r) => setTimeout(r, 750)),
+    /** Bienvenida al iniciar sesión o registrarse: se muestra ya en la pantalla del rol, cargada. */
+    bienvenida: (msg) => {
+      estado = { ...estado, exito: { id: ++nExito, msg, t: Date.now(), etiqueta: 'Iniciando sesión…' } };
+      emitir();
+    },
     /** Éxito que no viene de un guardado recién hecho (o con «Deshacer»): igual en la ventana central. */
     avisar: (msg, action = null) => {
       estado = { ...estado, exito: { id: ++nExito, msg, t: Date.now(), action } };

@@ -266,3 +266,10 @@
 /* Contenedor del selector de empleado en las barras de filtros de RRHH */
 .pa-emp { min-width: 260px; }
 @media (max-width: 560px) { .pa-emp { min-width: 0; width: 100%; flex: 1 1 100%; } }
+
+/* Botón «Buscar» de los filtros de RRHH: se destaca cuando hay cambios sin aplicar */
+.pa-buscar { min-height: 48px; padding: 0 20px; border-radius: 12px; }
+.pa-buscar.pendiente { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent); animation: paBuscar 1.6s ease-in-out infinite; }
+@keyframes paBuscar { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 12%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .pa-buscar.pendiente { animation: none; } }
+@media (max-width: 560px) { .pa-filtros .pa-buscar { width: 100%; justify-content: center; } }

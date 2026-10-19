@@ -91,9 +91,16 @@ export default function Actividad() {
     // Al entrar (login/registro): el ✓ se muestra ya en la pantalla de destino, cuando terminó de cargar
     if (ENTRADA.has(exito.etiqueta)) {
       let t;
-      const listo = () => !document.querySelector('[data-pantalla-carga]') && !/^\/(login|registro)/.test(window.location.pathname);
+      // «Lista» = ya en su pantalla, sin pantalla de carga, sin peticiones en curso y sin recuadros grises
+      // (Caja, Mesero, Cocina y el panel cargan sus datos después de aparecer)
+      const listo = () => !document.querySelector('[data-pantalla-carga]')
+        && !/^\/(login|registro)/.test(window.location.pathname)
+        && actividad.get().enCurso === 0
+        && !document.querySelector('main .skeleton, main [aria-busy="true"], .adm-content .skeleton');
+      let seguidos = 0;
       const iv = setInterval(() => {
-        if (!listo() && Date.now() - exito.t < 20000) return;
+        seguidos = listo() ? seguidos + 1 : 0;
+        if (seguidos < 3 && Date.now() - exito.t < 20000) return; // estable ~¼ s, para no adelantarse
         clearInterval(iv);
         if (!listo()) return;
         setVerExito({ ...exito, t: Date.now(), ruta: window.location.pathname, en: null });

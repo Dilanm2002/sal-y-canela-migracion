@@ -5,8 +5,8 @@ import { redirectFor } from '../components/Guards';
 import { Spinner, usePageTitle, Alert } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { ACCESO_POSTER, ACCESO_VIDEO, LEMA_NEGOCIO } from '../utils/negocio';
-import { useToast } from '../context/ToastContext';
 import { leerVueltaGoogle, volverTrasGoogle } from '../utils/google';
+import { actividad } from '../api/client';
 
 /**
  * Ingreso y registro en una página aparte, con la estructura de DescubreEC (AuthLayout): a la izquierda
@@ -35,7 +35,6 @@ export default function Acceso({ tab }) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const { user, loading, loginGoogle } = useAuth();
-  const toast = useToast();
   const [googleVolver] = useState(() => volverTrasGoogle());
   const [errorGoogle, setErrorGoogle] = useState(null);
   const from = state?.from;
@@ -47,7 +46,7 @@ export default function Acceso({ tab }) {
     if (!v) return;
     if (v.error) { setErrorGoogle(v.error); return; }
     loginGoogle(v.token)
-      .then((u) => toast(`¡Hola, ${(u.nombre || u.usuario || '').split(' ')[0]}!`, 'success'))
+      .then((u) => actividad.bienvenida(`¡Hola, ${(u.nombre || u.usuario || '').split(' ')[0]}!`))
       .catch((e) => setErrorGoogle(e.message));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

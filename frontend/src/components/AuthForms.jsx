@@ -3,11 +3,11 @@ import { useLocation } from 'react-router-dom';
 import { googleDisponible, iniciarConGoogle } from '../utils/google';
 import { Check, Eye, EyeOff, Lock, Mail, Phone, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { Alert, Field, RequiredLegend, Spinner } from './ui';
 import {
   correo, LIMITES, limpiar, mascaraCorreo, nombrePersona, password, PASSWORD_MIN, requisitosPassword, soloDigitos, soloNombre, telefono,
 } from '../utils/validation';
+import { actividad } from '../api/client';
 
 /**
  * Formularios de acceso (estructura de DescubreEC, contrato de Sal y Canela, 02 §20.4):
@@ -55,7 +55,6 @@ function ConGoogle({ texto = 'Continuar con Google' }) {
 
 export function LoginForm({ onSuccess }) {
   const { login } = useAuth();
-  const toast = useToast();
   const [form, setForm] = useState({ usuario: '', password: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
@@ -88,7 +87,7 @@ export function LoginForm({ onSuccess }) {
     setError(null);
     try {
       const u = await login(form.usuario.trim(), form.password);
-      toast(`¡Hola, ${(u.nombre || u.usuario || '').split(' ')[0]}!`, 'success');
+      actividad.bienvenida(`¡Hola, ${(u.nombre || u.usuario || '').split(' ')[0]}!`);
       onSuccess?.(u);
     } catch (err) {
       if (err.code === 'LOGIN_BLOQUEADO') {
@@ -136,7 +135,6 @@ export function LoginForm({ onSuccess }) {
 
 export function RegisterForm({ onSuccess }) {
   const { register } = useAuth();
-  const toast = useToast();
   const [form, setForm] = useState({ nombre: '', apellido: '', email: '', telefono: '', password: '', terms: false });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
@@ -173,7 +171,7 @@ export function RegisterForm({ onSuccess }) {
         telefono: form.telefono,
         password: form.password,
       });
-      toast(`¡Bienvenido/a a Sal y Canela, ${u.nombre.split(' ')[0]}!`, 'success');
+      actividad.bienvenida(`¡Bienvenido/a a Sal y Canela, ${u.nombre.split(' ')[0]}!`);
       onSuccess?.(u);
     } catch (err) {
       setError(err.message);

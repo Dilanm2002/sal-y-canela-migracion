@@ -3,7 +3,7 @@ import { HandCoins, MinusCircle, PiggyBank, Plus } from 'lucide-react';
 import { Rrhh } from '../../../api/client';
 import { EmptyState, ErrorState, Segmented, useAsync } from '../../../components/ui';
 import { dinero, fmtDate, num, round2, todayEc } from '../../../utils/format';
-import { EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla } from '../comunes';
+import { BotonBuscar, EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla, mismosFiltros } from '../comunes';
 import MovimientoModal from './MovimientoModal';
 
 const FILTRO_SALDO = [
@@ -51,6 +51,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
   const cfg = SALDOS[tipo];
   const { data, loading, error, reload } = useAsync(() => cfg.cargar(), [tipo]);
   const [usuId, setUsuId] = useState('');
+  const [usuBorrador, setUsuBorrador] = useState('');
   const [filtro, setFiltro] = useState('pendientes');
   const [modal, setModal] = useState(false);
 
@@ -72,8 +73,9 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
     <>
       <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
         <div className="pa-emp">
-          <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
+          <EmpleadoSelect empleados={empleados} value={usuBorrador} onChange={setUsuBorrador} todos />
         </div>
+        <BotonBuscar onClick={() => setUsuId(usuBorrador)} pendiente={usuBorrador !== usuId} />
         <Segmented options={FILTRO_SALDO} value={filtro} onChange={setFiltro} label="Filtrar por estado" />
         <button type="button" className={`nom-mov mov-${tipo} pa-toolbar-end`} onClick={() => setModal(true)}>
           <Plus size={18} aria-hidden="true" /> {cfg.boton}
@@ -143,8 +145,12 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
 /** Pestaña Descuentos: filtro por empleado y período, alta con «Registrar descuento». */
 export function TabDescuentos({ empleados, nombreDe }) {
   const hoy = todayEc();
-  const [rango, setRango] = useState({ desde: hoy, hasta: hoy });
-  const [usuId, setUsuId] = useState('');
+  const [borrador, setBorrador] = useState({ usuId: '', desde: hoy, hasta: hoy });
+  const [aplicado, setAplicado] = useState(borrador);
+  const rango = aplicado;
+  const usuId = aplicado.usuId;
+  const validoB = borrador.desde && borrador.hasta && borrador.desde <= borrador.hasta;
+  const buscar = () => validoB && setAplicado(borrador);
   const [modal, setModal] = useState(false);
   const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;
   const { data, loading, error, reload } = useAsync(
@@ -159,11 +165,12 @@ export function TabDescuentos({ empleados, nombreDe }) {
 
   return (
     <>
-      <div className="adm-toolbar" style={{ alignItems: 'flex-end' }}>
+      <div className="adm-toolbar pa-filtros" style={{ alignItems: 'flex-end' }} onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') buscar(); }}>
         <div className="pa-emp">
-          <EmpleadoSelect empleados={empleados} value={usuId} onChange={setUsuId} todos />
+          <EmpleadoSelect empleados={empleados} value={borrador.usuId} onChange={(v) => setBorrador((b) => ({ ...b, usuId: v }))} todos />
         </div>
-        <RangoFechas desde={rango.desde} hasta={rango.hasta} onChange={setRango} />
+        <RangoFechas desde={borrador.desde} hasta={borrador.hasta} onChange={(r) => setBorrador((b) => ({ ...b, ...r }))} />
+        <BotonBuscar onClick={buscar} pendiente={!mismosFiltros(borrador, aplicado)} disabled={!validoB} />
         <button type="button" className="nom-mov mov-descuento pa-toolbar-end" onClick={() => setModal(true)}>
           <MinusCircle size={18} aria-hidden="true" /> Registrar descuento
         </button>

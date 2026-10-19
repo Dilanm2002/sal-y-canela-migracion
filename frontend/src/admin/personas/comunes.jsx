@@ -1,5 +1,6 @@
 import { Field } from '../../components/ui';
 import { TZ, addDays, parseDate, todayEc } from '../../utils/format';
+import { Search } from 'lucide-react';
 import EmpleadoPicker from './EmpleadoPicker';
 import './personas.css';
 
@@ -36,6 +37,21 @@ export function RangoFechas({ desde, hasta, onChange, max }) {
     </div>
   );
 }
+
+/**
+ * «Buscar»: los filtros (empleado, fechas) se aplican al tocarlo, no al cambiar cada uno.
+ * `pendiente`: hay cambios sin aplicar (el botón se destaca para que se note).
+ */
+export function BotonBuscar({ onClick, pendiente, disabled }) {
+  return (
+    <button type="button" className={`btn btn-primary pa-buscar${pendiente ? ' pendiente' : ''}`} onClick={onClick} disabled={disabled}>
+      <Search size={18} aria-hidden="true" /> Buscar
+    </button>
+  );
+}
+
+/** Igualdad simple de filtros { usuId, desde, hasta }. */
+export const mismosFiltros = (a, b) => a.usuId === b.usuId && a.desde === b.desde && a.hasta === b.hasta;
 
 /** Selector de empleado (usu_id). `todos` agrega la opción «Todos los empleados». */
 export function EmpleadoSelect({ empleados, value, onChange, todos = false, label = 'Empleado', required, error }) {
