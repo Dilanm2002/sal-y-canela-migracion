@@ -207,7 +207,7 @@ export function Header() {
             <UserMenu />
           ) : (
             <Link {...acceso} className="staff-link" aria-label="Iniciar sesión">
-              <LogIn size={16} aria-hidden="true" /> <span className="hide-xs">Ingresar</span>
+              <LogIn size={16} aria-hidden="true" /> <span>Iniciar sesión</span>
             </Link>
           )}
         </div>

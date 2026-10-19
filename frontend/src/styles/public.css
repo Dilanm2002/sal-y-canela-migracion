@@ -365,6 +365,9 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .staff-link:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
 .staff-link.active { border-color: var(--cinnamon-lt); color: #fff; background: rgba(224, 123, 58, 0.22); }
 @media (max-width: 1024px) { .staff-links { display: none; } }
+/* Sin el ☰ hay espacio: en móvil se ve «Iniciar sesión» completo, un poco más compacto */
+@media (max-width: 440px) { .header-actions .staff-link { padding: 0 10px; font-size: 0.8rem; gap: 5px; } }
+@media (max-width: 360px) { .header-actions .staff-link svg { display: none; } }
 /* Menú de la cuenta: sin repetir los accesos del header en escritorio, nombre legible y una sola línea divisoria */
 /* Caja/Mesero/Cocina/Panel viven en el menú de la cuenta (la barra queda libre) */
 .site-header .dropdown-menu { color: var(--text); }
