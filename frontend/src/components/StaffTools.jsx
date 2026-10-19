@@ -22,12 +22,25 @@ import { Spinner, useConfirm } from './ui';
  * de 10 s, así que el botón desfasado permitía marcar la salida justo después de la entrada.
  * { usuario, hoy: undefined (cargando) | null (sin registro) | { entrada, salida }, busy, bloqueado }
  */
+/** Último estado conocido por usuario y día: al reabrir el menú se ve al instante el botón correcto. */
+const CLAVE_ASIS = 'salycanela_asistencia';
+const leerAsis = (usuario) => {
+  try { const c = JSON.parse(localStorage.getItem(CLAVE_ASIS) || 'null'); return c?.usuario === usuario ? c.hoy : undefined; } catch { return undefined; }
+};
+const guardarAsis = (usuario, hoy) => {
+  try { localStorage.setItem(CLAVE_ASIS, JSON.stringify({ usuario, hoy })); } catch { /* sin almacenamiento: solo se pierde el atajo */ }
+};
+
 const asistenciaStore = (() => {
   let estado = { usuario: null, hoy: undefined, busy: false, bloqueado: false };
   let carga = null;
   let timer = null;
   const subs = new Set();
-  const set = (parcial) => { estado = { ...estado, ...parcial }; subs.forEach((f) => f()); };
+  const set = (parcial) => {
+    estado = { ...estado, ...parcial };
+    if ('hoy' in parcial && estado.usuario && estado.hoy !== undefined) guardarAsis(estado.usuario, estado.hoy);
+    subs.forEach((f) => f());
+  };
   return {
     get: () => estado,
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
@@ -36,7 +49,8 @@ const asistenciaStore = (() => {
     cargar: (usuario) => {
       if (estado.usuario === usuario && (estado.hoy !== undefined || carga)) return;
       clearTimeout(timer);
-      set({ usuario, hoy: undefined, busy: false, bloqueado: false });
+      // Se muestra lo último que se sabía (si hay) mientras se confirma con el servidor
+      set({ usuario, hoy: leerAsis(usuario), busy: false, bloqueado: false });
       const actual = Asistencia.hoy()
         .then((r) => { if (estado.usuario === usuario) set({ hoy: r ?? null }); })
         .catch(() => { if (estado.usuario === usuario) set({ hoy: null }); })
@@ -116,6 +130,16 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
       asistenciaStore.set({ busy: false });
     }
   };
+
+  // Aún sin saber si ya marcó la entrada: un hueco neutro (no «Marcar entrada» que luego cambia a «salida»)
+  if (propio === undefined) {
+    return (
+      <span className={`${className} asis-cargando`} aria-busy="true" aria-label="Cargando asistencia">
+        <Spinner />
+        {!compacto && <span>Asistencia…</span>}
+      </span>
+    );
+  }
 
   const Icon = completa ? CheckCircle2 : tipo === 'salida' ? Salida : Clock;
   const texto = completa ? 'Asistencia de hoy completa' : tipo === 'salida' ? 'Marcar salida' : 'Marcar entrada';

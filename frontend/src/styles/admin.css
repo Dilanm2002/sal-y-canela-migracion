@@ -418,6 +418,9 @@ a.adm-kpi:hover { transform: translateY(-5px); }
   .tabla-tarjetas tr { margin: 0 0 10px; padding: 6px 14px; border: 1.5px solid #EADBC8; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px rgba(59, 26, 8, 0.05); }
   .tabla-tarjetas td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-bottom: 1px dashed #F0E4D6; text-align: right; white-space: normal; }
   .tabla-tarjetas td:last-child { border-bottom: 0; }
+  /* La última fila de cada tabla también lleva sus líneas (la regla general de .table se las quitaba) */
+  .table.tabla-tarjetas tbody tr:nth-child(n) td { border-bottom: 1px dashed #F0E4D6; }
+  .table.tabla-tarjetas tbody tr:nth-child(n) td:last-child { border-bottom: 0; }
   .tabla-tarjetas td[data-label]::before { content: attr(data-label); flex-shrink: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); text-align: left; }
   /* El dato principal va arriba, grande y sin etiqueta */
   .tabla-tarjetas td.tt-titulo { justify-content: flex-start; padding-top: 10px; text-align: left; font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }

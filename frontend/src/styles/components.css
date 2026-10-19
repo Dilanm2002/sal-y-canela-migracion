@@ -79,6 +79,10 @@
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
 .textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+/* Fecha y hora en iPhone (Safari): sin esto el campo tiene un ancho propio y se sale de su tarjeta */
+input[type='date'], input[type='time'], input[type='datetime-local'] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+.input::-webkit-date-and-time-value { text-align: left; }
+.field { min-width: 0; }
 .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 1; }
 .input:hover, .select:hover, .textarea:hover { border-color: #86664A; }
 .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(169, 72, 26, 0.35); }
@@ -507,6 +511,7 @@
 /* Asistencia de hoy completa: etiqueta de estado (no botón), check verde */
 .asis-completa { display: inline-flex; align-items: center; gap: 6px; cursor: default; opacity: 1 !important; pointer-events: auto; }
 .asis-completa svg { color: #2FB36D; flex-shrink: 0; }
+.asis-cargando { display: inline-flex; align-items: center; gap: 6px; opacity: 0.7; cursor: default; }
 
 /* Anular pedido: ícono en círculo rojo y motivo dentro de la ventana centrada */
 .confirm-c--anular .confirm-c__icono--svg { background: #FDECEC; color: #C62828; box-shadow: 0 0 0 8px #FEF5F5; }

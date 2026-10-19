@@ -147,6 +147,13 @@
 .nom-periodo { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.05); }
 .nom-periodo__lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .nom-periodo .pa-rango { gap: 10px; }
+.pa-rango .field { flex: 1 1 140px; }
+/* Celular: el período ocupa todo el ancho (Desde y Hasta a la par, sin salirse) y los botones se reparten la fila */
+@media (max-width: 640px) {
+  .nom-periodo, .nom-acciones { width: 100%; }
+  .nom-periodo .pa-rango .field { flex: 1 1 0; min-width: 0; }
+  .nom-mov { flex: 1 1 auto; justify-content: center; }
+}
 .nom-atajos { display: flex; gap: 6px; flex-wrap: wrap; }
 .nom-atajos button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--cream); color: var(--text-2); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .nom-atajos button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
