@@ -421,6 +421,9 @@ a.adm-kpi:hover { transform: translateY(-5px); }
   /* La última fila de cada tabla también lleva sus líneas (la regla general de .table se las quitaba) */
   .table.tabla-tarjetas tbody tr:nth-child(n) td { border-bottom: 1px dashed #F0E4D6; }
   .table.tabla-tarjetas tbody tr:nth-child(n) td:last-child { border-bottom: 0; }
+  /* Todas las tarjetas blancas (sin el sombreado alterno de la tabla de escritorio); solo «Hoy» y stock bajo se distinguen */
+  .table.tabla-tarjetas tbody tr:nth-child(n):not(.sc-hoy):not(.sc-fila-baja),
+  .table.tabla-tarjetas tbody tr:nth-child(n):not(.sc-hoy):not(.sc-fila-baja):hover { background: #fff; }
   .tabla-tarjetas td[data-label]::before { content: attr(data-label); flex-shrink: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); text-align: left; }
   /* El dato principal va arriba, grande y sin etiqueta */
   .tabla-tarjetas td.tt-titulo { justify-content: flex-start; padding-top: 10px; text-align: left; font-size: 1.02rem; font-weight: 800; color: var(--brown-dark); }
