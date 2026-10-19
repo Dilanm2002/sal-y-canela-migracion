@@ -25,6 +25,12 @@ protegerCamposDelTeclado();
 precargarRuta(window.location.pathname);
 
 // Orden de providers (02 §20.7): Toast > Auth > Realtime > Cart > Confirm
+// Vuelta de Google (Supabase Auth): si Supabase devolvió el #access_token a otra página (por ejemplo,
+// la principal, cuando /login no está en sus «Redirect URLs»), se lleva a /login, que termina el ingreso
+if (/[#&](access_token|error_description)=/.test(window.location.hash) && window.location.pathname !== '/login') {
+  window.history.replaceState(null, '', `/login${window.location.hash}`);
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
