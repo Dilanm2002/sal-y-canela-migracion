@@ -74,8 +74,9 @@ export default function Caja() {
   const [tab, setTab] = useState('pendientes');
   const [, setParams] = useSearchParams();
   // Día que se revisa en «Cobrados» y «Gastos» (el resumen y el cierre son siempre de hoy)
+  // Solo el administrador revisa días pasados; el cajero trabaja únicamente con el día de hoy
   const [diaVer, setDiaVer] = useState(hoy);
-  const fechaVer = diaVer > hoy ? hoy : diaVer;
+  const fechaVer = !verVentas || diaVer > hoy ? hoy : diaVer;
   const esHoyVer = fechaVer === hoy;
 
   const activos = useAsync(() => Pedidos.activos(), [], { clave: 'pedidos:activos' });
@@ -292,7 +293,7 @@ export default function Caja() {
         )
       )}
 
-      {(tab === 'cobrados' || tab === 'gastos') && (
+      {verVentas && (tab === 'cobrados' || tab === 'gastos') && (
         <div className="row-between" style={{ marginBottom: 12 }}>
           <DiaNav fecha={fechaVer} hoy={hoy} onChange={setDiaVer} />
           {!esHoyVer && <span className="muted small">Día anterior: solo lectura</span>}

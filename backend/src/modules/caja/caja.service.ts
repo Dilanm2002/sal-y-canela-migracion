@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { AuthUser } from '../../common/auth/scopes';
+import { AuthUser, esAdmin } from '../../common/auth/scopes';
 import { ACCIONES, BitacoraService } from '../../common/db/bitacora.service';
 import { DbService, genId } from '../../common/db/db.service';
 import { esErrorPg } from '../../common/filters/problem-details.filter';
@@ -66,7 +66,8 @@ export class CajaService {
   }
 
   async registrarGasto(u: AuthUser, dto: CrearGastoDto) {
-    const { fecha, hora } = fechaHoraGasto(hoyEc(), horaEc(), dto.fecha, dto.hora);
+    // Caja registra solo en el día de hoy (con la hora actual); el administrador puede indicar otra fecha
+    const { fecha, hora } = esAdmin(u) ? fechaHoraGasto(hoyEc(), horaEc(), dto.fecha, dto.hora) : fechaHoraGasto(hoyEc(), horaEc());
     let gastId: string;
     try {
       gastId = await this.db.tx(async (tx) => {

@@ -3,9 +3,10 @@ import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger
 import type { Request } from 'express';
 import { CurrentUser, Scopes } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
-import { AuthUser, SCOPES, esAdmin } from '../../common/auth/scopes';
+import { AuthUser, SCOPES, diaPermitido, esAdmin } from '../../common/auth/scopes';
 import { IdempotencyKeyGuard } from '../../common/guards/idempotency-key.guard';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
+import { hoyEc } from '../../common/utils/fechas';
 import { CajaService } from './caja.service';
 import { CerrarCajaDto, FechaQueryDto } from './dto/caja.dto';
 
@@ -36,7 +37,7 @@ export class CashController {
   @Get('summary')
   @ApiOperation({ summary: 'Resumen del día: ventas (sin doble conteo) y gastos por método' })
   async resumen(@Query() q: FechaQueryDto, @CurrentUser() u: AuthUser) {
-    const r = await this.caja.resumenDia(q.fecha);
+    const r = await this.caja.resumenDia(diaPermitido(u, q.fecha, hoyEc()));
     return esAdmin(u) ? r : { fecha: r.fecha, gastos: r.gastos };
   }
 

@@ -19,7 +19,8 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentUser, Scopes } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
-import { AuthUser, SCOPES } from '../../common/auth/scopes';
+import { AuthUser, SCOPES, diaPermitido } from '../../common/auth/scopes';
+import { hoyEc } from '../../common/utils/fechas';
 import { IdempotencyKeyGuard } from '../../common/guards/idempotency-key.guard';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
@@ -91,15 +92,15 @@ export class PedidosController {
   @Get('cobrados')
   @Scopes(SCOPES.CAJA_GESTIONAR)
   @ApiOperation({ summary: 'Pedidos cobrados de un día, con factura y pagos (por defecto hoy)' })
-  cobrados(@Query() q: FechaQueryDto) {
-    return this.service.cobrados(q.fecha);
+  cobrados(@Query() q: FechaQueryDto, @CurrentUser() u: AuthUser) {
+    return this.service.cobrados(diaPermitido(u, q.fecha, hoyEc()));
   }
 
   @Get('historial')
   @Scopes(SCOPES.CAJA_GESTIONAR)
   @ApiOperation({ summary: 'Pedidos cobrados y anulados de un día (por defecto hoy)' })
-  historial(@Query() q: FechaQueryDto) {
-    return this.service.historial(q.fecha);
+  historial(@Query() q: FechaQueryDto, @CurrentUser() u: AuthUser) {
+    return this.service.historial(diaPermitido(u, q.fecha, hoyEc()));
   }
 
   // ── Edición (mesero, caja, cocina) ─────────────────────────────────────────

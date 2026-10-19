@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { randomBytes } from 'crypto';
 import { IS_PUBLIC_KEY, SCOPES_ANY_KEY, SCOPES_KEY } from './auth.decorators';
 import { JwtAuthGuard, OptionalJwtGuard } from './jwt-auth.guard';
-import { AuthUser, Rol, SCOPES, scopesDe } from './scopes';
+import { AuthUser, Rol, SCOPES, diaPermitido, scopesDe } from './scopes';
 import { SessionService } from './session.service';
 
 const jwt = new JwtService({ secret: randomBytes(32).toString('hex') });
@@ -112,5 +112,16 @@ describe('SessionService.resolver', () => {
   it('null si falta jti o sub', async () => {
     expect(await svc({}).resolver({ ...cajero, jti: undefined })).toBeNull();
     expect(await svc({}).resolver({ ...cajero, sub: '' })).toBeNull();
+  });
+});
+
+describe('diaPermitido (historial de caja solo para el administrador)', () => {
+  const admin: AuthUser = { ...cajero, roles: [Rol.ADMINISTRADOR], rolActivo: Rol.ADMINISTRADOR, scope: scopesDe(Rol.ADMINISTRADOR) };
+  it('el cajero siempre consulta hoy, pida el día que pida', () => {
+    expect(diaPermitido(cajero, '2026-10-13', '2026-10-19')).toBe('2026-10-19');
+    expect(diaPermitido(cajero, undefined, '2026-10-19')).toBe('2026-10-19');
+  });
+  it('el administrador consulta el día que pida', () => {
+    expect(diaPermitido(admin, '2026-10-13', '2026-10-19')).toBe('2026-10-13');
   });
 });

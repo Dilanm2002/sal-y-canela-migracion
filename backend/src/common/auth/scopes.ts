@@ -66,3 +66,10 @@ export interface AuthUser {
 }
 export const tieneScope = (u: AuthUser, s: Scope) => u.scope.includes(s);
 export const esAdmin = (u: AuthUser | undefined | null) => !!u && u.scope.includes(SCOPES.ADMIN);
+
+/**
+ * Día que puede consultar la sesión: el administrador cualquiera; el resto del personal (caja) solo hoy.
+ * Lo de días pasados (cobrados, gastos, resumen) es historial y queda para el panel del administrador.
+ */
+export const diaPermitido = (u: AuthUser | undefined | null, fecha: string | undefined, hoy: string): string | undefined =>
+  esAdmin(u) ? fecha : hoy;

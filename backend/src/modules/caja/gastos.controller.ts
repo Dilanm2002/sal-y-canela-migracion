@@ -2,7 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Scopes } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
-import { AuthUser, SCOPES } from '../../common/auth/scopes';
+import { AuthUser, SCOPES, esAdmin } from '../../common/auth/scopes';
+import { hoyEc } from '../../common/utils/fechas';
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
 import { CajaService } from './caja.service';
 import { CrearCategoriaGastoDto, CrearGastoDto, RangoGastosQueryDto } from './dto/caja.dto';
@@ -17,7 +18,9 @@ export class GastosController {
 
   @Get()
   @ApiOperation({ summary: 'Listar gastos por rango de fechas (por defecto, los últimos 30 días)' })
-  listar(@Query() q: RangoGastosQueryDto) {
+  listar(@Query() q: RangoGastosQueryDto, @CurrentUser() u: AuthUser) {
+    // Caja solo ve los gastos de hoy; el historial es del administrador
+    if (!esAdmin(u)) { const hoy = hoyEc(); return this.caja.listarGastos(hoy, hoy); }
     return this.caja.listarGastos(q.desde, q.hasta);
   }
 
