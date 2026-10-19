@@ -74,7 +74,7 @@ export default function Acceso({ tab }) {
           <p className="acceso-marca">Sal <span>y</span> Canela</p>
           <p className="acceso-marca-sub">Restaurante Artesanal</p>
           <h1>{esLogin ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}</h1>
-          <p className="muted">{esLogin ? 'Ingresa para seguir tus pedidos o entrar a tu pantalla de trabajo.' : 'Tarda menos de un minuto y podrás ver tus pedidos.'}</p>
+          <p className="muted">{esLogin ? 'Ingresa para hacer tus pedidos y seguirlos en tiempo real.' : 'Tarda menos de un minuto y podrás ver tus pedidos.'}</p>
 
           <nav className="auth-tabs acceso-tabs" aria-label="Acceso">
             <Link to="/login" state={state} replace className={`auth-tab ${esLogin ? 'active' : ''}`} aria-current={esLogin ? 'page' : undefined}>Iniciar Sesión</Link>

@@ -79,7 +79,7 @@ export function LoginForm({ onSuccess }) {
     e.preventDefault();
     if (bloqueado) return;
     const errs = {};
-    if (!form.usuario.trim()) errs.usuario = 'Ingresa tu correo (o tu usuario si eres del personal)';
+    if (!form.usuario.trim()) errs.usuario = 'Ingresa tu correo o usuario';
     if (!form.password) errs.password = 'Ingresa tu contraseña';
     setErrors(errs);
     if (Object.keys(errs).length) return;
