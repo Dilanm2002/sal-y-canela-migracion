@@ -7,7 +7,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, MapPin, Phone, Store, UtensilsCrossed } from 'lucide-react';
 import { DIRECCION_NEGOCIO, TELEFONO_NEGOCIO } from '../../utils/negocio';
 
-const MAPA_SYC = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Sal y Canela, ${DIRECCION_NEGOCIO}`)}`;
+// Sal y Canela está dentro del Mercado Iñaquito: un solo local (el enlace de mapa es el del mercado)
+const MAPA_SYC = 'https://maps.app.goo.gl/v5N5dzXKxwTzeDbB9';
 
 /**
  * `horario[d]`: tramos [desde, hasta] del día d (0 = domingo … 6 = sábado); [] = cerrado;
@@ -15,16 +16,12 @@ const MAPA_SYC = `https://www.google.com/maps/search/?api=1&query=${encodeURICom
  */
 const LOCALES = [
   {
-    id: 'syc', nombre: 'Sal y Canela', zona: 'Quito', etiqueta: 'Colaboración', direccion: DIRECCION_NEGOCIO, telefono: TELEFONO_NEGOCIO, mapa: MAPA_SYC,
+    id: 'syc', nombre: 'Sal y Canela', zona: 'Mercado Iñaquito, Quito', etiqueta: 'Colaboración', direccion: `Mercado Iñaquito · ${DIRECCION_NEGOCIO}`, telefono: TELEFONO_NEGOCIO, mapa: MAPA_SYC,
     horario: [[], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']]],
   },
   {
     id: 'ambato', nombre: 'Ponche Frío Ambato', zona: 'Ambato', etiqueta: 'Donde nació', direccion: 'Bolívar y Lalama, Ambato, Tungurahua', telefono: '03-242-5305', mapa: 'https://maps.app.goo.gl/uFmj5bBfJLkXs42w7',
     horario: [[['09:00', '22:00']], [], [['10:00', '22:00']], [['10:00', '22:00']], [['10:00', '22:00']], [['12:00', '22:00']], [['09:00', '22:00']]],
-  },
-  {
-    id: 'inaquito', nombre: 'Mercado Iñaquito', zona: 'Quito', direccion: 'Mercado Iñaquito, Quito, Pichincha', mapa: 'https://maps.app.goo.gl/v5N5dzXKxwTzeDbB9',
-    horario: ['pronto', [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], 'pronto'],
   },
   {
     id: 'conocoto', nombre: 'Conocoto', zona: 'Valle de los Chillos', direccion: 'Sucre A, Pedro María Proaño y Bruning 1-56, Conocoto', mapa: 'https://maps.app.goo.gl/sZ3PuH8Zi6veGxPCA',

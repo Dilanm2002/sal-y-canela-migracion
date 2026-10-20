@@ -19,7 +19,8 @@ import './ponche/ponche-show.css';
 import './ponche/ponche-fotos.css';
 
 const VIDEO = '/media/acceso.mp4';
-const MAPA = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Sal y Canela, ${DIRECCION_NEGOCIO}`)}`;
+// Sal y Canela está en el Mercado Iñaquito (enlace de Google Maps del mercado)
+const MAPA = 'https://maps.app.goo.gl/v5N5dzXKxwTzeDbB9';
 const MENU_PONCHE = '/menu?q=Ponche';
 
 const HISTORIA = [
@@ -35,7 +36,7 @@ const CIFRAS = [
   { valor: 1952, sufijo: '', etiqueta: 'Año en que nació en Ambato' },
   { valor: 70, sufijo: '+', etiqueta: 'Años con la receta original' },
   { valor: 100, sufijo: '%', etiqueta: 'Preparado a mano' },
-  { valor: 5, sufijo: '', etiqueta: 'Lugares para tomarlo, con Sal y Canela' },
+  { valor: 4, sufijo: '', etiqueta: 'Lugares para tomarlo, con Sal y Canela' },
 ];
 
 /** «Deliciosa tradición» (ponchefrio.com): lo que hace único al ponche, con sus imágenes. */
@@ -442,7 +443,7 @@ export default function PoncheSuizo() {
               <h2 id="ps-visita-t">Tu ponche te espera <em>en Quito</em></h2>
               <p className="ps-visita__lead">Pásate por Sal y Canela y pídelo para la mesa o para llevar.</p>
               <ul className="ps-datos">
-                <li><MapPin size={18} aria-hidden="true" /><span><strong>Dirección</strong>{DIRECCION_NEGOCIO}</span></li>
+                <li><MapPin size={18} aria-hidden="true" /><span><strong>Dirección</strong>Mercado Iñaquito · {DIRECCION_NEGOCIO}</span></li>
                 <li><Clock size={18} aria-hidden="true" /><span><strong>Horario</strong>{HORARIO_NEGOCIO}</span></li>
                 <li><Phone size={18} aria-hidden="true" /><span><strong>Teléfono</strong><a href={`tel:${TELEFONO_NEGOCIO.replace(/\s/g, '')}`}>{TELEFONO_NEGOCIO}</a></span></li>
               </ul>
