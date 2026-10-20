@@ -6,12 +6,13 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, Clock, Cookie, CupSoda, HandHeart, MapPin, Phone, Snowflake, Sparkle, Sparkles, UtensilsCrossed, Wheat } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, CakeSlice, Clock, Cookie, CupSoda, Facebook, HandHeart, Instagram, Leaf, MapPin, Music2, Phone, ScrollText, Snowflake, Sparkle, Sparkles, UtensilsCrossed, Wheat } from 'lucide-react';
 import { api } from '../api/client';
 import { usePageTitle } from '../components/ui';
 import { dinero, sinAcentos } from '../utils/format';
 import { DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
 import { useSinBandasNegras } from '../utils/useSinBandasNegras';
+import Locales from './ponche/Locales';
 import './ponche/ponche.css';
 
 const VIDEO = '/media/acceso.mp4';
@@ -31,7 +32,21 @@ const CIFRAS = [
   { valor: 1952, sufijo: '', etiqueta: 'Año en que nació en Ambato' },
   { valor: 70, sufijo: '+', etiqueta: 'Años con la receta original' },
   { valor: 100, sufijo: '%', etiqueta: 'Preparado a mano' },
-  { valor: 1, sufijo: '', etiqueta: 'Mesa nueva en Quito: la nuestra' },
+  { valor: 5, sufijo: '', etiqueta: 'Lugares para tomarlo, con Sal y Canela' },
+];
+
+/** «Deliciosa tradición» (ponchefrio.com): lo que hace único al ponche. */
+const VALORES = [
+  { icono: Award, titulo: 'Producto 100% ambateño', texto: 'Nació en 1952, en la primera Fiesta de las Flores y las Frutas de Ambato.' },
+  { icono: Leaf, titulo: 'Tradición gastronómica', texto: 'Más de siete décadas de elaboración artesanal lo hicieron parte de la memoria de la ciudad.' },
+  { icono: ScrollText, titulo: 'Receta original', texto: 'Conserva los sabores de sus inicios: la misma receta, preparada a mano.' },
+];
+
+const REDES = [
+  { icono: Instagram, label: 'Instagram Ponche Suizo Quito', href: 'https://www.instagram.com/ponchesuizouio' },
+  { icono: Instagram, label: 'Instagram Ponche Suizo New Jersey', href: 'https://www.instagram.com/ponchesuizonj' },
+  { icono: Facebook, label: 'Facebook Ponche Frío', href: 'https://www.facebook.com/share/1BkX6AvzmA/' },
+  { icono: Music2, label: 'TikTok Ponche Frío', href: 'https://www.tiktok.com/@ponchefriodeambato' },
 ];
 
 const CINTA = ['Desde 1952', 'Receta original', 'Servido bien frío', '100% artesanal', 'Tradición ambateña', 'Ahora en Sal y Canela'];
@@ -154,11 +169,13 @@ export default function PoncheSuizo() {
   }, []);
   const ponche = useMemo(() => buscarPlato(platos, /ponche/i), [platos]);
   const aplanchado = useMemo(() => buscarPlato(platos, /aplanch/i), [platos]);
+  const postre = useMemo(() => buscarPlato(platos, /cheesecake|torta|pastel/i), [platos]);
   const precioPonche = precioDe(ponche);
 
   const MARIDAJE = [
     { icono: CupSoda, titulo: ponche?.plat_nombre ?? 'Ponche Suizo', texto: 'Espumoso, cremoso y servido bien frío. La receta ambateña de siempre.', precio: precioPonche, to: MENU_PONCHE, destacado: true },
     { icono: Wheat, titulo: aplanchado?.plat_nombre ?? 'Aplanchados', texto: 'Hojaldre crocante y dulce: el compañero clásico del ponche en Ambato.', precio: precioDe(aplanchado), to: '/menu?q=Aplanch' },
+    { icono: CakeSlice, titulo: postre?.plat_nombre ?? 'Algo dulce', texto: 'En Ambato el ponche va con torta artesanal; aquí lo acompaña el postre de la casa.', precio: precioDe(postre), to: postre ? `/menu?q=${encodeURIComponent(postre.plat_nombre)}` : '/menu' },
     { icono: Cookie, titulo: 'Bocaditos de la casa', texto: 'Empanadas, sanduches y dulces de nuestra cocina para completar la tarde.', to: '/menu' },
   ];
 
@@ -184,9 +201,9 @@ export default function PoncheSuizo() {
             <a href="#ps-colab" onClick={irA('ps-colab')}>La colaboración</a>
             <a href="#ps-historia" onClick={irA('ps-historia')}>Historia</a>
             <a href="#ps-disfruta" onClick={irA('ps-disfruta')}>Cómo se disfruta</a>
-            <a href="#ps-visita" onClick={irA('ps-visita')}>Visítanos</a>
+            <a href="#ps-locales" onClick={irA('ps-locales')}>Locales</a>
           </nav>
-          <Link to="/menu" className="ps-btn ps-btn--sm" aria-label="Ver el menú"><span className="ps-solo-ancho">Ver el </span>menú <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to="/menu" className="ps-btn ps-btn--sm" aria-label="Ver el menú"><span><span className="ps-solo-ancho">Ver el </span>menú</span> <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </header>
 
@@ -261,6 +278,19 @@ export default function PoncheSuizo() {
                 <p>{LEMA_NEGOCIO}</p>
               </Inclinable>
             </div>
+            {/* «Deliciosa tradición»: lo que hace único al ponche */}
+            <div className="ps-valores">
+              <p className="ps-valores__titulo" data-ps-reveal><span>Deliciosa tradición</span> · el batido ecuatoriano que sabe a tradición</p>
+              <ul>
+                {VALORES.map((v) => (
+                  <li key={v.titulo} data-ps-reveal>
+                    <span className="ps-valores__ico" aria-hidden="true"><v.icono size={22} /></span>
+                    <strong>{v.titulo}</strong>
+                    <p>{v.texto}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -334,6 +364,18 @@ export default function PoncheSuizo() {
           </div>
         </section>
 
+        {/* ── Dónde encontrarlo (locales y horarios) ── */}
+        <section id="ps-locales" className="ps-seccion ps-donde" aria-labelledby="ps-locales-t">
+          <div className="ps-wrap">
+            <header className="ps-cabeza" data-ps-reveal>
+              <p className="ps-capitulo">Dónde encontrarlo</p>
+              <h2 id="ps-locales-t">De Ambato <em>a tu mesa</em></h2>
+              <p>Además de Sal y Canela, el ponche se sirve en sus locales de siempre. Mira cuál está abierto ahora (hora de Ecuador).</p>
+            </header>
+            <div data-ps-reveal><Locales menuPonche={MENU_PONCHE} /></div>
+          </div>
+        </section>
+
         {/* ── Visítanos ── */}
         <section id="ps-visita" className="ps-seccion ps-visita" aria-labelledby="ps-visita-t">
           <div className="ps-wrap ps-visita__grid">
@@ -368,12 +410,23 @@ export default function PoncheSuizo() {
             <span className="ps-lockup__x" aria-hidden="true">×</span>
             <span className="ps-lockup__syc">Sal <b>y</b> Canela</span>
           </span>
-          <p>Ponche Frío / Ponche Suizo es una tradición gastronómica de Ambato desde 1952. Historia según <a href="https://ponchefrio.com/historia.html" target="_blank" rel="noopener noreferrer">ponchefrio.com</a>.</p>
-          <nav aria-label="Enlaces">
-            <Link to="/">Sal y Canela</Link>
-            <Link to="/menu">Menú</Link>
-            <a href="https://www.instagram.com/ponchesuizouio" target="_blank" rel="noopener noreferrer">Instagram Ponche Suizo</a>
-          </nav>
+          <div>
+            <p className="ps-pie__lema">Desde 1952 · Tradición gastronómica de Ambato</p>
+            <p>Ponche Frío / Ponche Suizo. Historia, locales y horarios según <a href="https://ponchefrio.com/" target="_blank" rel="noopener noreferrer">ponchefrio.com</a>.</p>
+          </div>
+          <div className="ps-pie__der">
+            <ul className="ps-redes" aria-label="Redes de Ponche Suizo">
+              {REDES.map((r) => (
+                <li key={r.label}>
+                  <a href={r.href} target="_blank" rel="noopener noreferrer" aria-label={r.label} data-tip={r.label}><r.icono size={18} aria-hidden="true" /></a>
+                </li>
+              ))}
+            </ul>
+            <nav aria-label="Enlaces">
+              <Link to="/">Sal y Canela</Link>
+              <Link to="/menu">Menú</Link>
+            </nav>
+          </div>
         </div>
       </footer>
     </div>
