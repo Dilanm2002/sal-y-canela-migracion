@@ -5,7 +5,7 @@
  * hoy se pueden eliminar (los anteriores quedan «Registrado»); se puede crear una categoría en línea.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Lock, Plus, ReceiptText, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, Plus, ReceiptText, Trash2, X } from 'lucide-react';
 import { Gastos } from '../api/client';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
@@ -240,7 +240,7 @@ export default function GastosAdmin() {
         <div className="skeleton" style={{ height: 280 }} />
       ) : (
         <div className="gasto-tabla-wrap" tabIndex={0} role="region" aria-label="Gastos del día">
-          <table className="gasto-tabla tabla-tarjetas">
+          <table className="gasto-tabla">
             <caption className="sr-only">Gastos del {fmtDate(fecha)}</caption>
             <thead>
               <tr>
@@ -265,26 +265,26 @@ export default function GastosAdmin() {
                 const esHoy = soloFecha(g.gast_fecha) === hoy;
                 return (
                   <tr key={g.gast_id}>
-                    <td className="gasto-tabla__desc tt-titulo" data-label="Descripción">{g.gast_descripcion}</td>
-                    <td className="gasto-tabla__suave" data-label="Categoría">{g.catgast_nombre ?? 'Sin categoría'}</td>
-                    <td data-label="Método">
+                    <td className="gasto-tabla__desc">{g.gast_descripcion}</td>
+                    <td className="gasto-tabla__suave">{g.catgast_nombre ?? 'Sin categoría'}</td>
+                    <td>
                       {(() => {
                         const m = METODOS.find((x) => x.value === g.gast_metodo_pago) ?? METODOS[0];
                         return <span className={`gasto-met-tag gasto-met--${m.value}`}><m.icono size={14} aria-hidden="true" /> {m.label}</span>;
                       })()}
                     </td>
-                    <td className="nowrap" data-label="Registró">
+                    <td className="nowrap">
                       {g.registrado_por_nombre || g.registrado_por_usuario
                         ? <Persona usuId={g.usu_id} nombre={(g.registrado_por_nombre || g.registrado_por_usuario).split(' ')[0]} colorDe={colorDe} />
                         : <span className="gasto-tabla__suave">—</span>}
                     </td>
-                    <td className="gasto-tabla__suave nowrap" data-label="Fecha">{fmtDate(soloFecha(g.gast_fecha))}</td>
-                    <td className="gasto-tabla__suave nowrap" data-label="Hora">{String(g.gast_hora ?? '').slice(0, 5) || '—'}</td>
-                    <td className="num gasto-tabla__monto" data-label="Monto">−{d2(g.gast_monto)}</td>
-                    <td className="num tt-acciones">
+                    <td className="gasto-tabla__suave nowrap">{fmtDate(soloFecha(g.gast_fecha))}</td>
+                    <td className="gasto-tabla__suave nowrap">{String(g.gast_hora ?? '').slice(0, 5) || '—'}</td>
+                    <td className="num gasto-tabla__monto">−{d2(g.gast_monto)}</td>
+                    <td className="num">
                       {esHoy ? (
                         <button type="button" className="gasto-eliminar" onClick={() => eliminar(g)} disabled={busy === g.gast_id} aria-label={`Eliminar gasto ${g.gast_descripcion}`}>
-                          {busy === g.gast_id ? <Spinner /> : <span aria-hidden="true">🗑️</span>} Eliminar
+                          {busy === g.gast_id ? <Spinner /> : <Trash2 size={15} aria-hidden="true" />} <span className="gasto-eliminar__txt">Eliminar</span>
                         </button>
                       ) : (
                         <span className="gasto-lock" title="Solo se pueden eliminar gastos de hoy"><Lock size={14} aria-hidden="true" /> Registrado</span>

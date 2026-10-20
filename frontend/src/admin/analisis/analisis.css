@@ -315,3 +315,16 @@
   .rep-emp__tabla thead th { font-size: 0.68rem; }
   .rep-emp__tabla tfoot .rep-emp__total th, .rep-emp__tabla tfoot .rep-emp__total td { font-size: 0.9rem; }
 }
+
+/* Gastos (panel) en el celular: tabla compacta (una fila por gasto), no tarjetas; se desliza de lado si no cabe */
+@media (max-width: 640px) {
+  .gasto-tabla { font-size: 0.84rem; }
+  .gasto-tabla thead th { padding: 10px 9px; font-size: 0.66rem; letter-spacing: 0.04em; }
+  .gasto-tabla tbody td { padding: 9px; white-space: nowrap; }
+  .gasto-tabla tbody td.gasto-tabla__desc { min-width: 120px; white-space: normal; overflow-wrap: anywhere; }
+  .gasto-tabla__suave { font-size: 0.82rem; }
+  .gasto-tabla .gasto-met-tag { padding: 2px 8px; font-size: 0.74rem; }
+  .gasto-tabla .persona-chip { font-size: 0.76rem; }
+  .gasto-tabla .gasto-eliminar { min-width: 40px; min-height: 40px; padding: 0 10px; justify-content: center; }
+  .gasto-tabla .gasto-eliminar__txt { display: none; }
+}
