@@ -175,6 +175,9 @@ button:disabled { cursor: not-allowed; }
   overflow: hidden; clip: rect(0, 0, 0, 0);
   white-space: nowrap; border: 0;
 }
+/* Opción con su casilla oculta (sr-only) dentro: la casilla queda dentro de su etiqueta. Sin esto, al
+   tocarla el navegador enfoca la casilla, que está arriba del todo, y la ventana salta hacia arriba. */
+label:has(input.sr-only) { position: relative; }
 
 .skip-link {
   position: absolute;
