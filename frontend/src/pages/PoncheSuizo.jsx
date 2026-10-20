@@ -228,7 +228,7 @@ export default function PoncheSuizo() {
         {/* ── Hero ── */}
         <section className="ps-hero" aria-labelledby="ps-titulo">
           <div className="ps-hero__fondo" aria-hidden="true">
-            {conVideo && <video ref={video} className={`ps-hero__video${videoListo ? ' listo' : ''}`} src={VIDEO} autoPlay muted loop playsInline preload="auto" />}
+            {conVideo && <video ref={video} className={`ps-hero__video${videoListo ? ' listo' : ''}`} src={VIDEO} autoPlay muted loop playsInline preload="auto" disablePictureInPicture disableRemotePlayback />}
             <span className="ps-hero__velo" />
             <span className="ps-hero__brillo" />
           </div>

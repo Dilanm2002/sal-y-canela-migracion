@@ -5,7 +5,8 @@ import { LoginForm, RegisterForm } from '../components/AuthForms';
 import { redirectFor } from '../components/Guards';
 import { Spinner, usePageTitle, Alert } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { ACCESO_POSTER, ACCESO_VIDEO, LEMA_NEGOCIO } from '../utils/negocio';
+import { Clock, MapPin } from 'lucide-react';
+import { ACCESO_POSTER, ACCESO_VIDEO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO } from '../utils/negocio';
 import { leerVueltaGoogle, volverTrasGoogle } from '../utils/google';
 import { actividad } from '../api/client';
 
@@ -30,7 +31,7 @@ function FondoVisual() {
   // luego cambie ni toma sin ajustar; aparece de una vez
   const listo = useSinBandasNegras(videoRef, conVideo);
   return conVideo ? (
-    <video ref={videoRef} className={`acceso-visual__media acceso-visual__media--video${listo ? ' listo' : ''}`} src={ACCESO_VIDEO} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+    <video ref={videoRef} className={`acceso-visual__media acceso-visual__media--video${listo ? ' listo' : ''}`} src={ACCESO_VIDEO} autoPlay muted loop playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-hidden="true" />
   ) : (
     <img className="acceso-visual__media" src={ACCESO_POSTER} alt="" loading="lazy" decoding="async" />
   );
@@ -72,6 +73,7 @@ export default function Acceso({ tab }) {
     <div className="acceso-page">
       <aside className="acceso-visual" aria-hidden="true">
         <FondoVisual />
+        <span className="acceso-visual__chip">Restaurante artesanal · Quito</span>
         <div className="acceso-visual__texto">
           <p className="acceso-visual__titulo">Sabor que <span>enamora el alma</span></p>
           <p>{LEMA_NEGOCIO}</p>
@@ -105,6 +107,11 @@ export default function Acceso({ tab }) {
               : <>¿Ya tienes cuenta? <Link to="/login" state={state} replace>Inicia sesión</Link></>}
           </p>
         </div>
+        {/* Dónde y cuándo: le da contexto a la tarjeta (antes flotaba sola sobre un crema plano) */}
+        <p className="acceso-info">
+          <span><MapPin size={14} aria-hidden="true" /> Mercado Iñaquito · {DIRECCION_NEGOCIO}</span>
+          <span><Clock size={14} aria-hidden="true" /> {HORARIO_NEGOCIO}</span>
+        </p>
       </div>
     </div>
   );

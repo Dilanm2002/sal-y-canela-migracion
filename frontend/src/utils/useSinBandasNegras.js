@@ -29,7 +29,9 @@ export function useSinBandasNegras(ref, activo) {
     // Sin «listo» hasta tener el primer cuadro (un lienzo vacío se vería negro)
     lienzo.className = v.className.replace(/\blisto\b/g, '').trim();
     v.after(lienzo);
-    v.style.opacity = '0'; // el video sigue andando, pero lo que se ve es el lienzo
+    // El video sigue andando, pero lo que se ve es el lienzo. Se deja de 2 px (visible, para que el
+    // navegador no lo pause) y así ningún navegador le pone encima sus botones («sacar video», etc.)
+    Object.assign(v.style, { opacity: '0', width: '2px', height: '2px', inset: 'auto', left: '0', top: '0', pointerEvents: 'none' });
     const ctx = lienzo.getContext('2d', { alpha: false });
 
     // Miniatura para medir bandas y detectar cortes
@@ -147,7 +149,7 @@ export function useSinBandasNegras(ref, activo) {
       cancelAnimationFrame(raf);
       io?.disconnect();
       lienzo.remove();
-      v.style.opacity = '';
+      Object.assign(v.style, { opacity: '', width: '', height: '', inset: '', left: '', top: '', pointerEvents: '' });
     };
   }, [ref, activo]);
   return listo;

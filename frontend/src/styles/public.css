@@ -683,3 +683,28 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
   .footer-col--menu a, .footer-col--legal a { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
   .footer-bottom { flex-direction: column; align-items: center; gap: 4px; margin-top: 26px; padding-top: 16px; text-align: center; font-size: 0.78rem; }
 }
+
+/* ── Acceso (/login, /registro): fondo rediseñado ──
+   Izquierda: el video en un marco redondeado con margen (no pegado a los bordes), sin el velo café que lo
+   apagaba: solo un degradado abajo para leer el texto (≥ 4.5:1) y una viñeta suave en los bordes.
+   Derecha: fondo cálido con brillos suaves y una textura de puntos muy tenue, en vez de crema plano. */
+.acceso-page { background:
+  radial-gradient(60% 50% at 85% 15%, rgba(232, 168, 92, 0.18), transparent 70%),
+  radial-gradient(50% 45% at 70% 95%, rgba(169, 72, 26, 0.1), transparent 70%),
+  radial-gradient(rgba(107, 58, 31, 0.07) 1px, transparent 1.4px) 0 0 / 22px 22px,
+  var(--cream); }
+.acceso-visual { margin: 16px 0 16px 16px; border-radius: 28px; min-height: calc(100dvh - var(--header-h) - 32px); box-shadow: 0 30px 60px -30px rgba(43, 18, 5, 0.6); }
+.acceso-visual::before { background:
+  linear-gradient(180deg, rgba(30, 12, 3, 0.25) 0%, rgba(30, 12, 3, 0) 22%, rgba(30, 12, 3, 0) 48%, rgba(30, 12, 3, 0.62) 76%, rgba(30, 12, 3, 0.9) 100%),
+  radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(30, 12, 3, 0.45) 100%); }
+.acceso-visual canvas.acceso-visual__media { filter: saturate(1.08) contrast(1.04); }
+.acceso-visual__chip { position: absolute; top: 22px; left: 22px; z-index: 1; padding: 7px 14px; border-radius: 999px; background: rgba(255, 248, 239, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 248, 239, 0.32); backdrop-filter: blur(8px); color: #FFF8EF; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.acceso-visual__texto { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35); }
+.acceso-visual p:not(.acceso-visual__titulo) { color: #FBEFE0; }
+.acceso-form-wrap { align-content: center; gap: 16px; }
+.acceso-form { box-shadow: 0 30px 60px -32px rgba(74, 37, 16, 0.45), 0 2px 8px rgba(74, 37, 16, 0.06); border-color: rgba(74, 37, 16, 0.1); }
+.acceso-info { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; font-size: 0.84rem; color: var(--text-2); }
+.acceso-info span { display: inline-flex; align-items: center; gap: 6px; }
+.acceso-info svg { color: var(--primary); flex-shrink: 0; }
+@media (max-width: 900px) { .acceso-info { padding: 0 8px; } }
+@media (prefers-reduced-transparency: reduce) { .acceso-visual__chip { backdrop-filter: none; background: rgba(30, 12, 3, 0.6); } }
