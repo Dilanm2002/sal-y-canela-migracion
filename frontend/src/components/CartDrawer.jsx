@@ -83,7 +83,10 @@ export default function CartDrawer() {
     return () => { vivo = false; };
   }, [abierto, isAuth, isStaff]);
 
-  const llevar = modo === 'llevar';
+  // Si todos los platos ya están marcados «Para llevar», el pedido es para llevar (sin elegir mesa)
+  const todoLlevar = items.length > 0 && items.every((i) => i.paraLlevar);
+  const modoEf = todoLlevar ? 'llevar' : modo;
+  const llevar = modoEf === 'llevar';
 
   const enviar = async () => {
     const errs = {};
@@ -242,8 +245,9 @@ export default function CartDrawer() {
           error={error}
           errors={errors}
           setErrors={setErrors}
-          modo={modo}
+          modo={modoEf}
           setModo={setModo}
+          soloLlevar={todoLlevar}
           mesa={mesa}
           setMesa={setMesa}
           mesaPropia={mesaPropia}
@@ -274,7 +278,7 @@ function FotoLinea({ item }) {
 }
 
 function ConfirmarPedido({
-  onClose, onEnviar, sending, error, errors, setErrors, modo, setModo, mesa, setMesa, mesaPropia, ocupadas, esPersonal,
+  onClose, onEnviar, sending, error, errors, setErrors, modo, setModo, soloLlevar = false, mesa, setMesa, mesaPropia, ocupadas, esPersonal,
   pideNombre, nombreObligatorio, nombre, setNombre, placeholderNombre, isAuth, items, total,
 }) {
   const ref = useRef(null);
@@ -294,9 +298,10 @@ function ConfirmarPedido({
         <form className="confirmar-pedido__body" onSubmit={(e) => { e.preventDefault(); onEnviar(); }} noValidate>
           {error && <Alert tone="danger">{error}</Alert>}
           <div className="confirmar-tipo" role="group" aria-label="Tipo de pedido">
-            <button type="button" aria-pressed={!llevar} onClick={() => cambiarModo('mesa')}><RectangleHorizontal size={18} aria-hidden="true" /> Mesa</button>
+            <button type="button" aria-pressed={!llevar} onClick={() => cambiarModo('mesa')} disabled={soloLlevar} aria-describedby={soloLlevar ? `${uid}-solo-llevar` : undefined}><RectangleHorizontal size={18} aria-hidden="true" /> Mesa</button>
             <button type="button" aria-pressed={llevar} onClick={() => cambiarModo('llevar')}><ShoppingBag size={18} aria-hidden="true" /> Para llevar</button>
           </div>
+          {soloLlevar && <span className="hint" id={`${uid}-solo-llevar`}>Todos tus platos están marcados «Para llevar».</span>}
 
           {pideNombre && (
             <Field label={etiquetaNombre} required={nombreObligatorio} error={errors.nombre}>
