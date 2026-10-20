@@ -45,6 +45,9 @@
 .acceso-centro:has(.acceso-form--registro) .acceso-lado { width: min(580px, 100%); }
 .acceso-centro:has(.acceso-form--registro) .acceso-lado__lista, .acceso-centro:has(.acceso-form--registro) .acceso-lado__titulo { display: none; }
 @media (max-width: 900px) {
+  /* Celular: la columna va debajo del formulario (como la versión anterior) */
+  .acceso-centro { flex-direction: column; gap: 16px; }
+  .acceso-lado { width: min(440px, 100%); }
   .acceso-deco__marca, .acceso-deco__grano, .acceso-deco__anis { display: none; }
   .acceso-deco__canela { width: 90px; top: auto; bottom: 2%; right: 2%; opacity: 0.2; }
   .acceso-lado__lista { grid-template-columns: 1fr; }
