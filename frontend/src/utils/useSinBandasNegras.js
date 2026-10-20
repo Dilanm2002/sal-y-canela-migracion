@@ -23,11 +23,54 @@ export function useSinBandasNegras(ref, activo) {
     let vivo = true;
     let primero = true;
 
+    /*
+     * Fundido en los cortes: el video pasa de una foto a otra de golpe («pantallazo»). Se guarda en
+     * pequeño el cuadro anterior; si el siguiente es muy distinto (un corte, no movimiento), se pone ese
+     * cuadro anterior encima y se desvanece en ~½ s: el corte se ve como una transición suave.
+     */
+    const conFundido = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const previo = document.createElement('canvas');
+    const pctx = previo.getContext('2d');
+    const capa = document.createElement('canvas');
+    capa.setAttribute('aria-hidden', 'true');
+    Object.assign(capa.style, { position: 'absolute', pointerEvents: 'none', objectFit: 'cover', opacity: '0', transformOrigin: 'center' });
+    v.after(capa);
+    let lumPrev = null;
+    let transformPrev = '';
+    const fundir = () => {
+      if (!previo.width) return;
+      const cs = getComputedStyle(v);
+      capa.width = previo.width; capa.height = previo.height;
+      capa.getContext('2d').drawImage(previo, 0, 0);
+      Object.assign(capa.style, {
+        left: `${v.offsetLeft}px`, top: `${v.offsetTop}px`, width: `${v.offsetWidth}px`, height: `${v.offsetHeight}px`,
+        zIndex: cs.zIndex, translate: cs.translate, transform: transformPrev, transition: 'none', opacity: '1',
+      });
+      void capa.offsetWidth; // aplica la opacidad 1 antes de empezar a desvanecer
+      capa.style.transition = 'opacity 0.55s ease-out';
+      capa.style.opacity = '0';
+    };
+
     const medir = () => {
       if (!ctx || v.readyState < 2 || !v.videoWidth) return false;
       try { ctx.drawImage(v, 0, 0, W, H); } catch { return false; }
       let px;
       try { px = ctx.getImageData(0, 0, W, H).data; } catch { return false; }
+      // ¿Corte de toma? Diferencia media de brillo con el cuadro anterior (una muestra de cada 4 píxeles)
+      if (conFundido) {
+        const lum = new Float32Array((W * H) >> 2);
+        let dif = 0;
+        for (let i = 0, j = 0; j < lum.length; i += 16, j++) {
+          lum[j] = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+          if (lumPrev) dif += Math.abs(lum[j] - lumPrev[j]);
+        }
+        if (lumPrev && dif / lum.length > 24) fundir();
+        lumPrev = lum;
+        // Copia del cuadro actual (reducida) para el próximo corte
+        const bw = 480, bh = Math.round((bw * v.videoHeight) / v.videoWidth);
+        if (previo.width !== bw) { previo.width = bw; previo.height = bh; }
+        try { pctx.drawImage(v, 0, 0, bw, bh); } catch { /* sin copia: ese corte no se funde */ }
+      }
       const lum = (x, y) => { const i = (y * W + x) * 4; return 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; };
       const col = (x) => { let t = 0; for (let y = 0; y < H; y++) t += lum(x, y); return t / H; };
       const fila = (y) => { let t = 0; for (let x = 0; x < W; x++) t += lum(x, y); return t / W; };
@@ -51,6 +94,7 @@ export function useSinBandasNegras(ref, activo) {
       // Redondeo: dentro de una misma toma el valor no «tiembla» de un cuadro a otro
       const nuevo = k > 1.01 ? `translate(${Math.round(-cx)}px, ${Math.round(-cy)}px) scale(${k.toFixed(2)})` : '';
       if (nuevo !== ultimo) { v.style.transform = nuevo; ultimo = nuevo; }
+      transformPrev = nuevo; // el ajuste con que se ve el cuadro guardado en `previo`
       return true;
     };
 
@@ -70,6 +114,7 @@ export function useSinBandasNegras(ref, activo) {
       vivo = false;
       if (conCuadro) v.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id);
       v.removeEventListener('loadeddata', alCargar);
+      capa.remove();
     };
   }, [ref, activo]);
   return listo;

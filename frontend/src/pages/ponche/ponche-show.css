@@ -2,8 +2,11 @@
 
 .ps-showcase { background: radial-gradient(70% 70% at 30% 40%, #5A2E14 0%, var(--ps-cafe-2) 55%, var(--ps-cafe) 100%); color: var(--ps-crema-2); overflow: hidden; }
 .ps-showcase .ps-capitulo { color: var(--ps-caramelo); }
-.ps-show { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
-.ps-show__escena { position: relative; display: grid; place-items: center; }
+/* Escritorio: vaso a la izquierda; título arriba y compra abajo a la derecha. Celular: título → vaso → compra */
+.ps-show { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); grid-template-areas: "escena cab" "escena compra"; column-gap: clamp(24px, 5vw, 72px); row-gap: 0; align-items: center; }
+.ps-show__escena { grid-area: escena; position: relative; display: grid; place-items: center; }
+.ps-show__cab { grid-area: cab; align-self: end; }
+.ps-show__compra { grid-area: compra; align-self: start; }
 .ps-show__vaso { position: relative; width: min(100%, 420px); aspect-ratio: 300 / 460; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 24px; }
 .ps-show__vaso:active { cursor: grabbing; }
 .ps-show__vaso > .ps-show__svg { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.35)); }
@@ -63,8 +66,8 @@
 @keyframes ps-pista { 50% { transform: translateX(6px); } }
 
 /* Texto y compra */
-.ps-show__texto h2 { font-family: var(--ps-serif); font-weight: 800; font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1.02; letter-spacing: -0.015em; }
-.ps-show__texto h2 em { font-weight: 500; color: var(--ps-caramelo); }
+.ps-show__cab h2 { font-family: var(--ps-serif); font-weight: 800; font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1.02; letter-spacing: -0.015em; }
+.ps-show__cab h2 em { font-weight: 500; color: var(--ps-caramelo); }
 .ps-show__lead { margin-top: 18px; max-width: 46ch; font-size: 1.08rem; line-height: 1.7; color: rgba(255, 248, 239, 0.86); }
 .ps-show__precio { display: inline-flex; align-items: baseline; gap: 12px; margin-top: 26px; padding: 12px 18px; border-radius: 16px; background: rgba(255, 248, 239, 0.07); box-shadow: inset 0 0 0 1px rgba(232, 168, 92, 0.35); }
 .ps-show__precio span { font-weight: 700; color: var(--ps-crema); }
@@ -113,15 +116,18 @@
 .ps-acomp__fila:hover .ps-acomp__ir { background: var(--ps-canela); color: #fff; box-shadow: none; transform: translateX(3px); }
 
 @media (max-width: 980px) {
-  .ps-show { grid-template-columns: 1fr; text-align: center; }
-  .ps-show__texto { order: -1; }
+  .ps-show { grid-template-columns: 1fr; grid-template-areas: "cab" "escena" "compra"; row-gap: 22px; text-align: center; }
+  .ps-show__cab, .ps-show__compra { align-self: auto; }
   .ps-show__lead { margin-inline: auto; }
   .ps-show__ctas { align-items: center; }
   .ps-show__mini { justify-content: center; }
   .ps-bento { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .ps-show__vaso { width: min(70%, 300px); }
+  .ps-show__vaso { width: min(62%, 250px); }
+  .ps-show__etq { display: none; }
+  .ps-show__precio { margin-top: 0; }
+  .ps-show__ctas { margin-top: 16px; }
   .ps-show__etq { padding: 6px 9px; }
   .ps-show__etq strong { font-size: 0.76rem; }
   .ps-show__etq small { display: none; }
@@ -148,3 +154,19 @@
 /* Sin precio todavía (la carta no respondió): texto chico, no parece un precio */
 .ps-estrella__precio.sin-precio { font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 700; color: var(--ps-crema); }
 .ps-acomp__precio.sin-precio { font-family: 'Inter', sans-serif; font-size: 0.86rem; font-weight: 700; }
+
+/* Fichas con lo que es el ponche (solo celular, debajo del vaso) */
+.ps-show__fichas { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; margin: 18px 0 0; padding: 0; }
+.ps-show__fichas li { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: rgba(255, 248, 239, 0.94); color: var(--ps-tinta); font-size: 0.82rem; font-weight: 700; opacity: 0; transform: translateY(6px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.ps-show__fichas li svg { color: #2A7A8C; }
+.ps-show__fichas.on li { opacity: 1; transform: none; }
+.ps-show__fichas.on li:nth-child(2) { transition-delay: 0.1s; }
+.ps-show__fichas.on li:nth-child(3) { transition-delay: 0.2s; }
+.ps-show__fichas.on li:nth-child(4) { transition-delay: 0.3s; }
+@media (max-width: 760px) {
+  .ps-show__fichas { display: flex; }
+  .ps-show__escena { padding-bottom: 6px; }
+  .ps-show__pista { bottom: -14px; }
+  .ps-show__copo.c1, .ps-show__copo.c3 { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ps-show__fichas li { opacity: 1; transform: none; transition: none; } }
