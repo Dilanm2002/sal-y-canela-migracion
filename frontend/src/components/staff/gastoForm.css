@@ -67,3 +67,53 @@
 .cierre2--cerrada .cierre-resumen { margin: 0; }
 .cierre2__nota { margin: 0; padding: 10px 12px; border-left: 3px solid #EADBC8; border-radius: 0 8px 8px 0; background: #FFFCF8; color: var(--text-2); font-style: italic; }
 @media (max-width: 640px) { .cierre2__montos { grid-template-columns: minmax(0, 1fr); } .cierre2 .gasto-form2__pie .row { width: 100%; } .cierre2 .gasto-form2__btn { flex: 1; justify-content: center; } }
+
+/* ── Lista «Gastos de hoy» (Caja): encabezado con resumen por método y cada gasto como tarjeta ──
+   Fondo crema para que las tarjetas blancas se distingan; franja e ícono del color de su método. */
+.gastos-dia { --gd-borde: #EADBC8; display: flex; flex-direction: column; border: 1px solid var(--gd-borde); border-radius: 16px; background: #FBF5EE; box-shadow: 0 4px 18px rgba(59, 26, 8, 0.07); overflow: hidden; }
+.gastos-dia__head { padding: 16px 18px 14px; background: linear-gradient(135deg, var(--brown-dark, #3B1A08), #5a2a10); color: #fff; }
+.gastos-dia__titulo { display: flex; align-items: center; gap: 12px; }
+.gastos-dia__ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: rgba(255, 255, 255, 0.12); color: #F5B78C; }
+.gastos-dia__titulo h2 { margin: 0; font-size: 1.08rem; font-weight: 800; color: #fff; }
+.gastos-dia__titulo > div > span { font-size: 0.8rem; color: #F4E8D6; }
+.gastos-dia__total { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 1.35rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
+.gastos-dia__total span { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #F4E8D6; }
+.gastos-dia__resumen { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gastos-dia__met { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 10px; border-radius: 10px; background: #fff; color: var(--c); font-size: 0.78rem; font-weight: 700; }
+.gastos-dia__met span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2, #5C3A21); }
+.gastos-dia__met strong { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--c); }
+.gastos-dia__met.cero { opacity: 0.6; }
+.gastos-dia__body { padding: 12px; }
+.gastos-dia__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+/* Colores por método (franja, ícono, etiqueta y resumen); efectivo por defecto */
+.gasto-item, .gastos-dia__met { --c: var(--metodo-efectivo); --c-bg: #E7F3EC; }
+.gasto-item.gasto-met--transferencia, .gastos-dia__met.gasto-met--transferencia { --c: var(--metodo-transferencia); --c-bg: #E8EEFC; }
+.gasto-item.gasto-met--externo, .gastos-dia__met.gasto-met--externo { --c: var(--metodo-externo); --c-bg: #F3E8FB; }
+
+.gasto-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border: 1px solid var(--gd-borde); border-left: 4px solid var(--c); border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(59, 26, 8, 0.05); transition: box-shadow 0.15s, border-color 0.15s; }
+.gasto-item:hover { box-shadow: 0 4px 12px rgba(59, 26, 8, 0.09); }
+.gasto-item__ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--c-bg); color: var(--c); }
+.gasto-item__info { min-width: 0; }
+.gasto-item__desc { display: block; font-size: 1rem; font-weight: 700; color: var(--brown-dark, #3B1A08); overflow-wrap: anywhere; }
+.gasto-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; font-size: 0.78rem; color: var(--text-muted, #7A5A44); }
+.gasto-item__hora { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.gasto-item__cat { padding: 2px 8px; border-radius: 999px; background: #F5EDE3; color: var(--text-2, #5C3A21); font-weight: 600; }
+.gasto-item__met { padding: 2px 8px; border-radius: 999px; background: var(--c-bg); color: var(--c); font-weight: 700; }
+.gasto-item__meta .persona-chip { font-size: 0.78rem; }
+.gasto-item__monto { font-size: 1.12rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brown-dark, #3B1A08); white-space: nowrap; }
+.gasto-item__borrar { display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--gd-borde); border-radius: 10px; background: #fff; color: var(--text-2, #5C3A21); cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.gasto-item__borrar:hover:not(:disabled) { background: #FDECEA; border-color: #E4A49B; color: #B42318; }
+.gasto-item__borrar:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.gasto-item__lock { display: grid; place-items: center; width: 32px; height: 32px; color: var(--text-muted, #7A5A44); }
+
+/* Celular: el monto y la acción bajan junto a la descripción sin apretarla */
+@media (max-width: 520px) {
+  .gastos-dia__resumen { grid-template-columns: 1fr; }
+  .gasto-item { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'ico info monto' 'ico info accion'; row-gap: 6px; }
+  .gasto-item__ico { grid-area: ico; align-self: start; }
+  .gasto-item__info { grid-area: info; }
+  .gasto-item__monto { grid-area: monto; justify-self: end; }
+  .gasto-item__borrar, .gasto-item__lock { grid-area: accion; justify-self: end; }
+}
+@media (prefers-reduced-motion: reduce) { .gasto-item, .gasto-item__borrar { transition: none; } }

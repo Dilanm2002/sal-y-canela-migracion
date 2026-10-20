@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ClipboardList, Flame, Info, Minus, Pencil, Plus, RefreshCw, Search, Settings2, ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { Check, ChevronDown, ClipboardList, Flame, Info, Minus, Pencil, Plus, RefreshCw, Search, Settings2, ShoppingBag, UserRound, UtensilsCrossed } from 'lucide-react';
 import { Catalogo, Pedidos } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -26,6 +26,12 @@ import '../components/staff/staff.css';
  * despachado, mapa de mesas ocupadas, edición de un pedido (agregar/quitar platos, opciones,
  * cambiar mesa) y toma de pedidos nuevos con el drawer «Mi Orden» (mesa o para llevar).
  */
+/** Nombre del cliente del pedido (el que se dio al pedir o el de su cuenta); null si no hay. */
+const cliente = (p) => {
+  const n = (p?.cliente_nombre || p?.nombre_mostrar || '').trim();
+  return n && n !== 'Invitado' ? n : null;
+};
+
 export default function Mesero() {
   usePageTitle('Mesas');
   const { user } = useAuth();
@@ -378,8 +384,10 @@ export default function Mesero() {
                   const u = contarUnidades(p);
                   return (
                     <article key={p.ped_id} className={`mes-card${sel ? ' sel' : ''}${p.ped_prioridad ? ' prioridad' : ''}`}>
-                      <button type="button" className="mes-card__abrir" aria-pressed={sel} onClick={() => seleccionar(p)} aria-label={`${textoMesa(p)}, ${u} ${u === 1 ? 'ítem' : 'ítems'}, ${dinero(p.ped_total)}${sel ? ', seleccionada' : ', tocar para editar'}`}>
+                      <button type="button" className="mes-card__abrir" aria-pressed={sel} onClick={() => seleccionar(p)} aria-label={`${textoMesa(p)}${cliente(p) ? `, ${cliente(p)}` : ''}, ${u} ${u === 1 ? 'ítem' : 'ítems'}, ${dinero(p.ped_total)}${sel ? ', seleccionada' : ', tocar para editar'}`}>
                         <span className="mes-card__mesa"><span aria-hidden="true">{p.es_para_llevar ? '🥡' : '🍽️'}</span> {textoMesa(p)}</span>
+                        {/* A nombre de quién está el pedido (en móvil y en web) */}
+                        {cliente(p) && <span className="mes-card__cliente" title={cliente(p)}><UserRound size={13} aria-hidden="true" /> <span>{cliente(p)}</span></span>}
                         <span className="mes-card__items">{u} {u === 1 ? 'item' : 'items'}</span>
                         <span className="mes-card__total">{dinero(p.ped_total)}</span>
                         {sel && <span className="mes-card__sel"><Check size={12} aria-hidden="true" /> Seleccionada</span>}

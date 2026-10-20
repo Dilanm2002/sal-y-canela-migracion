@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, Plus, ReceiptText, Trash2 } from 'lucide-react';
+import { Clock, Lock, Plus, ReceiptText, Trash2 } from 'lucide-react';
 import { METODOS_GASTO } from '../../components/staff/metodosGasto';
 import { Persona } from '../../components/staff/TomadoPor';
 import { useColorPersonal } from '../../components/staff/coloresPersonal';
@@ -7,7 +7,7 @@ import '../../components/staff/gastoForm.css';
 import { Gastos } from '../../api/client';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useAsync, useConfirm } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { GASTO_METODO, dinero, fmtDateLong, fmtHora, num, round2 } from '../../utils/format';
+import { dinero, fmtDateLong, fmtHora, num, round2 } from '../../utils/format';
 import { GASTO_MAX, LIMITES, descripcionGasto, limpiar, mascaraDescripcionGasto, mascaraNumero, numero } from '../../utils/validation';
 
 const VACIO = { descripcion: '', monto: '', categoriaId: '', metodoPago: 'efectivo' };
@@ -149,57 +149,80 @@ export default function GastosDelDia({ fecha, query, onCambio, soloLectura = fal
       </form>
       )}
 
-      <section className="card card-pad" aria-labelledby="titulo-gastos-hoy">
-        <div className="row-between" style={{ marginBottom: 6 }}>
-          <h2 id="titulo-gastos-hoy" className="panel-title" style={{ margin: 0 }}>{soloLectura ? `Gastos · ${fmtDateLong(fecha)}` : 'Gastos de hoy'}</h2>
-          <span className="small muted">Total <strong>{dinero(total)}</strong> · de la caja {dinero(deCaja)}</span>
-        </div>
-        {error && !data ? (
-          <ErrorState error={error} onRetry={reload} />
-        ) : loading && !data ? (
-          <Spinner label="Cargando gastos…" />
-        ) : !lista.length ? (
-          soloLectura
-            ? <EmptyState icon={ReceiptText} title="Sin gastos ese día">No se registraron gastos el {fmtDateLong(fecha).toLowerCase()}.</EmptyState>
-            : <EmptyState icon={ReceiptText} title="Sin gastos hoy">Registra aquí las compras pagadas durante el día.</EmptyState>
-        ) : (
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {lista.map((g) => {
-              const met = GASTO_METODO[g.gast_metodo_pago] ?? GASTO_METODO.efectivo;
-              return (
-                <li key={g.gast_id} className="gasto-fila">
-                  <div style={{ minWidth: 0 }}>
-                    <div className="staff-linea-nombre">{g.gast_descripcion}</div>
-                    <div className="tiny muted">
-                      {fmtHora(g.gast_hora)}{g.catgast_nombre ? ` · ${g.catgast_nombre}` : ''} ·{' '}
-                      <span style={{ borderLeft: `3px solid ${met.color}`, paddingLeft: 4, fontWeight: 700, color: 'var(--text-2)' }}>{met.label}</span>
-                      {(g.registrado_por_nombre || g.registrado_por_usuario) && (
-                        <> · <Persona usuId={g.usu_id} nombre={(g.registrado_por_nombre || g.registrado_por_usuario).split(' ')[0]} colorDe={colorDe} /></>
-                      )}
+      <section className="gastos-dia" aria-labelledby="titulo-gastos-hoy">
+        <header className="gastos-dia__head">
+          <div className="gastos-dia__titulo">
+            <span className="gastos-dia__ico" aria-hidden="true"><ReceiptText size={18} /></span>
+            <div>
+              <h2 id="titulo-gastos-hoy">{soloLectura ? `Gastos · ${fmtDateLong(fecha)}` : 'Gastos de hoy'}</h2>
+              <span>{lista.length === 1 ? '1 gasto' : `${lista.length} gastos`}</span>
+            </div>
+            <strong className="gastos-dia__total"><span>Total</span>{dinero(total)}</strong>
+          </div>
+          {/* Cuánto salió por cada método (el efectivo es lo que se descuenta de la caja) */}
+          {lista.length > 0 && (
+            <ul className="gastos-dia__resumen" aria-label="Total por método de pago">
+              {METODOS_GASTO.map(({ value, label, icono: Icono }) => {
+                const suma = value === 'efectivo' ? deCaja : round2(lista.filter((g) => g.gast_metodo_pago === value).reduce((t, g) => t + num(g.gast_monto), 0));
+                return (
+                  <li key={value} className={`gastos-dia__met gasto-met--${value}${suma > 0 ? '' : ' cero'}`}>
+                    <Icono size={15} aria-hidden="true" />
+                    <span>{value === 'efectivo' ? 'De la caja' : label}</span>
+                    <strong>{dinero(suma)}</strong>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </header>
+        <div className="gastos-dia__body">
+          {error && !data ? (
+            <ErrorState error={error} onRetry={reload} />
+          ) : loading && !data ? (
+            <Spinner label="Cargando gastos…" />
+          ) : !lista.length ? (
+            soloLectura
+              ? <EmptyState icon={ReceiptText} title="Sin gastos ese día">No se registraron gastos el {fmtDateLong(fecha).toLowerCase()}.</EmptyState>
+              : <EmptyState icon={ReceiptText} title="Sin gastos hoy">Registra aquí las compras pagadas durante el día.</EmptyState>
+          ) : (
+            <ul className="gastos-dia__lista">
+              {lista.map((g) => {
+                const metodo = METODOS_GASTO.find((m) => m.value === g.gast_metodo_pago) ?? METODOS_GASTO[0];
+                const Icono = metodo.icono;
+                const quien = g.registrado_por_nombre || g.registrado_por_usuario;
+                return (
+                  <li key={g.gast_id} className={`gasto-item gasto-met--${metodo.value}`}>
+                    <span className="gasto-item__ico" aria-hidden="true"><Icono size={18} /></span>
+                    <div className="gasto-item__info">
+                      <strong className="gasto-item__desc">{g.gast_descripcion}</strong>
+                      <div className="gasto-item__meta">
+                        <span className="gasto-item__hora"><Clock size={12} aria-hidden="true" /> {fmtHora(g.gast_hora)}</span>
+                        {g.catgast_nombre && <span className="gasto-item__cat">{g.catgast_nombre}</span>}
+                        <span className="gasto-item__met">{metodo.label}</span>
+                        {quien && <Persona usuId={g.usu_id} nombre={quien.split(' ')[0]} colorDe={colorDe} />}
+                      </div>
                     </div>
-                  </div>
-                  <span className="gasto-monto">{dinero(g.gast_monto)}</span>
-                  {soloLectura ? (
-                    <span className="tiny muted nowrap" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Lock size={13} aria-hidden="true" /> Registrado
-                    </span>
-                  ) : (
-                  <button
-                    type="button"
-                    className="icon-btn sm"
-                    onClick={() => eliminar(g)}
-                    disabled={borrando === g.gast_id}
-                    aria-label={`Eliminar gasto ${g.gast_descripcion}`}
-                    data-tip="Eliminar"
-                  >
-                    {borrando === g.gast_id ? <Spinner /> : <Trash2 size={16} aria-hidden="true" />}
-                  </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <span className="gasto-item__monto">{dinero(g.gast_monto)}</span>
+                    {soloLectura ? (
+                      <span className="gasto-item__lock" data-tip="Registrado"><Lock size={14} aria-hidden="true" /><span className="sr-only">Registrado</span></span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="gasto-item__borrar"
+                        onClick={() => eliminar(g)}
+                        disabled={borrando === g.gast_id}
+                        aria-label={`Eliminar gasto ${g.gast_descripcion}`}
+                        data-tip="Eliminar"
+                      >
+                        {borrando === g.gast_id ? <Spinner /> : <Trash2 size={16} aria-hidden="true" />}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </section>
     </div>
   );

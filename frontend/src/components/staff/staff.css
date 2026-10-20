@@ -153,6 +153,10 @@
 .mes-card.prioridad { border-color: #dc2626; }
 .mes-card__abrir { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
 .mes-card__mesa { font-weight: 700; font-size: 1.08rem; color: var(--brown-dark); }
+.mes-card__cliente { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 1px 0 2px; padding: 2px 9px 2px 7px; border-radius: 999px; background: #F5EDE3; color: var(--brown-dark); font-size: 0.82rem; font-weight: 700; }
+.mes-card__cliente svg { flex-shrink: 0; color: var(--primary); }
+.mes-card__cliente span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mes-card__abrir { min-width: 0; max-width: 100%; }
 .mes-card__items { font-size: 0.82rem; color: var(--text-muted); }
 .mes-card__total { font-weight: 700; color: var(--primary); }
 .mes-card__sel { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 9px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.74rem; font-weight: 700; }
