@@ -8,7 +8,8 @@ import { AccesoLegacy, useAccesoLink } from './AuthModal';
 import { useCart } from '../context/CartContext';
 import { primeraRutaAdmin } from '../admin/nav';
 import { initials } from '../utils/format';
-import { CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, RUC_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
+import { ACCESO_VIDEO, CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, RUC_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
+import { precargarVideoAcceso } from '../utils/precarga';
 import { INICIO_POR_ROL, STAFF_PANTALLAS } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import Actividad from './Actividad';
@@ -206,7 +207,7 @@ export function Header() {
           {isAuth ? (
             <UserMenu />
           ) : (
-            <Link {...acceso} className="staff-link">
+            <Link {...acceso} className="staff-link" onPointerEnter={() => precargarVideoAcceso(ACCESO_VIDEO)} onFocus={() => precargarVideoAcceso(ACCESO_VIDEO)}>
               Iniciar sesión
             </Link>
           )}

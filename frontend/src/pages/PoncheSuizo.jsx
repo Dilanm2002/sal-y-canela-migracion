@@ -167,7 +167,7 @@ export default function PoncheSuizo() {
 
   // Video de fondo: no se descarga con «reducir movimiento» ni con ahorro de datos (queda el degradado)
   const [conVideo] = useState(() => typeof window !== 'undefined' && !sinMovimiento() && !navigator.connection?.saveData);
-  useSinBandasNegras(video, conVideo);
+  const videoListo = useSinBandasNegras(video, conVideo);
 
   // Precios reales de la carta (si el servidor tarda, la página se ve igual, solo sin el precio)
   const [platos, setPlatos] = useState([]);
@@ -228,7 +228,7 @@ export default function PoncheSuizo() {
         {/* ── Hero ── */}
         <section className="ps-hero" aria-labelledby="ps-titulo">
           <div className="ps-hero__fondo" aria-hidden="true">
-            {conVideo && <video ref={video} className="ps-hero__video" src={VIDEO} autoPlay muted loop playsInline preload="auto" />}
+            {conVideo && <video ref={video} className={`ps-hero__video${videoListo ? ' listo' : ''}`} src={VIDEO} autoPlay muted loop playsInline preload="auto" />}
             <span className="ps-hero__velo" />
             <span className="ps-hero__brillo" />
           </div>

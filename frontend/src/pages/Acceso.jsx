@@ -26,9 +26,11 @@ function FondoVisual() {
     return escritorio && !sinMovimiento && !ahorro;
   });
   const videoRef = useRef(null);
-  useSinBandasNegras(videoRef, conVideo);
+  // Oculto (fondo café de la marca) hasta tener el primer cuadro ya ajustado: sin imagen de espera que
+  // luego cambie ni toma sin ajustar; aparece de una vez
+  const listo = useSinBandasNegras(videoRef, conVideo);
   return conVideo ? (
-    <video ref={videoRef} className="acceso-visual__media acceso-visual__media--video" src={ACCESO_VIDEO} poster={ACCESO_POSTER} autoPlay muted loop playsInline aria-hidden="true" />
+    <video ref={videoRef} className={`acceso-visual__media acceso-visual__media--video${listo ? ' listo' : ''}`} src={ACCESO_VIDEO} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
   ) : (
     <img className="acceso-visual__media" src={ACCESO_POSTER} alt="" loading="lazy" decoding="async" />
   );

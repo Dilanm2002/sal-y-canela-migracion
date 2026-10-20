@@ -161,8 +161,9 @@
 .acceso-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: calc(100dvh - var(--header-h)); background: var(--cream); }
 .acceso-visual { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: flex-end; padding: 56px; color: #fff; background: var(--brown-dark); }
 .acceso-visual__media { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.acceso-visual__media--video { transform-origin: center; transition: transform 0.35s ease-out; will-change: transform; }
-@media (prefers-reduced-motion: reduce) { .acceso-visual__media--video { transition: none; } }
+/* Video: oculto hasta tener su primer cuadro ajustado (sin imagen de espera); el ajuste por toma es instantáneo */
+.acceso-visual__media--video { transform-origin: center; opacity: 0; will-change: transform; }
+.acceso-visual__media--video.listo { opacity: 1; }
 .acceso-visual::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(43, 18, 5, 0.2) 0%, rgba(43, 18, 5, 0.55) 55%, rgba(43, 18, 5, 0.92) 100%); }
 .acceso-visual__texto { max-width: 460px; }
 .acceso-visual__titulo { margin: 0 0 12px; font-family: var(--font-brand); font-size: clamp(2.4rem, 4vw, 3.4rem); line-height: 1.05; color: #fff; }

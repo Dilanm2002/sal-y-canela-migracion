@@ -36,5 +36,21 @@ export function precargarRuta(ruta) {
   }
 }
 
+/**
+ * Video de fondo de Iniciar sesión: se empieza a bajar al acercarse al botón «Iniciar sesión», para que
+ * al entrar ya esté (o casi) y aparezca de una vez. Solo donde se mostraría (escritorio, sin «reducir
+ * movimiento» ni ahorro de datos) y una sola vez.
+ */
+let videoAccesoPedido = false;
+export function precargarVideoAcceso(url) {
+  if (videoAccesoPedido || !url || typeof window === 'undefined') return;
+  if (!window.matchMedia('(min-width: 901px)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+  videoAccesoPedido = true;
+  const l = document.createElement('link');
+  l.rel = 'prefetch';
+  l.href = url;
+  document.head.appendChild(l);
+}
+
 /** Ejecuta `fn` cuando el navegador esté desocupado (no compite con la carga de la pantalla actual). */
 export const enReposo = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
