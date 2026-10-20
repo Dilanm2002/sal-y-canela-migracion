@@ -34,7 +34,8 @@ function formDesde(plato) {
     destacado: !!plato.plat_destacado,
     permiteExcluir: plato.plat_permite_excluir !== false,
     activo: plato.plat_activo !== false,
-    stockInicial: STOCK_INICIAL,
+    // Al editar, el campo muestra el stock actual y se puede cambiar aquí mismo
+    stockInicial: String(num(plato.stock ?? 0)),
     ingredientes: (plato.ingredientes ?? []).map((i) => ({ key: clave(), nombre: i.ing_nombre ?? '' })).filter((i) => i.nombre),
     grupos: (plato.grupos_opciones ?? []).map((g) => ({
       key: g.grupo_id ?? clave(),
@@ -166,7 +167,7 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
       catId: f.catId ? null : 'Elige la categoría del plato',
       precio: numero(f.precio, { min: 0.01, max: PRECIO_MAX, que: 'El precio' }),
       descripcion: f.descripcion.trim() ? texto(f.descripcion, { min: 3, max: LIMITES.descripcion, que: 'La descripción', maxDigitos: 12 }) : null,
-      stockInicial: editando ? null : numero(f.stockInicial, { min: 0, max: 9999, decimales: 0, que: 'El stock inicial' }),
+      stockInicial: numero(f.stockInicial, { min: 0, max: 9999, decimales: 0, que: editando ? 'El stock' : 'El stock inicial' }),
     };
     // Duplicado: solo bloquea si el nombre cambió (_prodFormNombreOriginal del estático)
     if (!e.nombre && sinAcentos(nombre) !== sinAcentos(plato?.plat_nombre ?? '') &&
@@ -221,8 +222,12 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
           .filter((g) => g.nombre && g.opciones.length >= 2),
       };
       if (!editando) body.stockInicial = Number(f.stockInicial);
-      if (editando) await Platos.update(plato.plat_id, body);
-      else await Platos.create(body);
+      if (editando) {
+        await Platos.update(plato.plat_id, body);
+        // El stock solo se toca si se cambió (mismo ajuste que el módulo Stock: con stock vuelve a estar disponible)
+        const stockNuevo = Number(f.stockInicial);
+        if (stockNuevo !== num(plato.stock ?? 0)) await Platos.ajustarStock(plato.plat_id, { stock: stockNuevo });
+      } else await Platos.create(body);
       toast(editando ? `«${body.nombre}» se actualizó.` : `«${body.nombre}» se agregó al catálogo.`, 'success');
       onSaved?.();
     } catch (e2) {
@@ -421,8 +426,8 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
                   {(p) => <input {...p} className="input" inputMode="numeric" value={f.stockInicial} placeholder="20" onChange={(e) => set('stockInicial', soloDigitos(e.target.value).slice(0, 4))} />}
                 </Field>
               ) : (
-                <Field label="Stock actual" hint="Se ajusta desde el módulo Stock.">
-                  {(p) => <input {...p} className="input" value={num(plato.stock)} readOnly />}
+                <Field label="Stock" required error={err.stockInicial} hint={`Porciones disponibles ahora: ${num(plato.stock ?? 0)}. Cámbialo para ajustarlo.`}>
+                  {(p) => <input {...p} className="input" inputMode="numeric" value={f.stockInicial} placeholder="0" onChange={(e) => set('stockInicial', soloDigitos(e.target.value).slice(0, 4))} />}
                 </Field>
               )}
             </div>

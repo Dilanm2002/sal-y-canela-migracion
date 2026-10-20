@@ -20,7 +20,9 @@ function FondoVisual() {
     if (!ACCESO_VIDEO || typeof window === 'undefined') return false;
     const escritorio = window.matchMedia('(min-width: 901px)').matches;
     const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return escritorio && !sinMovimiento;
+    // Con «ahorro de datos» activado tampoco se descarga (3 MB)
+    const ahorro = !!navigator.connection?.saveData;
+    return escritorio && !sinMovimiento && !ahorro;
   });
   return conVideo ? (
     <video className="acceso-visual__media" src={ACCESO_VIDEO} poster={ACCESO_POSTER} autoPlay muted loop playsInline aria-hidden="true" />
