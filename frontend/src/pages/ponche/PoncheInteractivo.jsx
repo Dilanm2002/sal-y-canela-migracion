@@ -211,9 +211,13 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
               <path d="M50,40 C55,160 90,270 115,332 L185,332 C210,270 245,160 250,40" fill="url(#psVidrio)" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="3" strokeLinejoin="round" />
               <path d="M50,40 C55,160 90,270 115,332" fill="none" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="1.5" />
               <path d="M70,70 C74,150 96,228 116,284" fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="6" strokeLinecap="round" />
-              {/* Tallo corto y grueso con base ancha de vidrio (como la copa de la foto) */}
-              <path d="M124,332 C130,348 136,362 137,382 L163,382 C164,362 170,348 176,332 Z" fill="#FFFFFF" fillOpacity="0.3" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" />
-              <path d="M137,382 C112,386 74,392 70,404 C70,414 112,420 150,420 C188,420 230,414 230,404 C226,392 188,386 163,382 Z" fill="#FFFFFF" fillOpacity="0.22" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2.5" />
+              {/* Pie de la copa como en la foto: anillo grueso de vidrio, tallo corto abultado y pie ancho en cono */}
+              <path d="M116,330 C116,338 120,346 128,348 L172,348 C180,346 184,338 184,330 Z" fill="#FFFFFF" fillOpacity="0.32" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="2" />
+              <path d="M132,348 C124,356 124,368 134,376 L166,376 C176,368 176,356 168,348 Z" fill="#FFFFFF" fillOpacity="0.26" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" />
+              <path d="M140,354 C136,360 136,366 140,370" fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M136,376 C118,386 92,396 70,404 C62,408 66,414 78,415 L222,415 C234,414 238,408 230,404 C208,396 182,386 164,376 Z" fill="#FFFFFF" fillOpacity="0.2" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M84,406 C110,398 128,390 140,382" fill="none" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="3" strokeLinecap="round" />
+              <ellipse cx="150" cy="413" rx="74" ry="4" fill="#FFFFFF" fillOpacity="0.25" />
               <ellipse cx="150" cy="40" rx="100" ry="10" fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="2.5" />
 
               {/* Corona de espuma: remolino suave como helado, del color del ponche, con puntitos de canela */}

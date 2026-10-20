@@ -1,120 +1,153 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Algunas tomas del video traen bandas negras a los lados (fotos verticales en un cuadro ancho).
- * En CADA cuadro que se muestra (requestVideoFrameCallback; si no existe, cada repintado) se mira el
- * cuadro en pequeño, se mide dónde empieza la imagen de verdad y se acerca el video lo justo para que
- * llene el panel. Se aplica en el mismo cuadro del cambio de toma, sin animación: no se ve el «zoom».
+ * Video de fondo «de cine» (login y landing). El video trae fotos que cambian de golpe cada pocos
+ * segundos y algunas con bandas negras a los lados. En lugar de mostrar el <video> tal cual, se dibuja
+ * en un <canvas> encima (el video sigue reproduciéndose, invisible):
+ * - Bandas negras: en cada cuadro se mide dónde empieza la imagen de verdad y se dibuja recortada para
+ *   llenar el panel (como object-fit: cover, pero sin las bandas).
+ * - Cortes: si un cuadro es muy distinto del anterior, la última imagen que se vio se mezcla con la
+ *   nueva durante ~0.9 s (fundido cruzado real: no hay «rebote» a la imagen vieja).
+ * - Movimiento lento de cámara (Ken Burns): cada toma se acerca muy despacio mientras se muestra.
+ * Con «reducir movimiento» no hay fundidos ni acercamiento (solo el recorte de las bandas).
  *
- * Devuelve `listo`: true cuando ya se midió el primer cuadro. Hasta entonces el video debe estar oculto
- * (así no se ve primero una imagen de espera ni la toma sin ajustar).
+ * Devuelve `listo`: true cuando ya se dibujó el primer cuadro (hasta entonces, el panel muestra su fondo).
  */
 export function useSinBandasNegras(ref, activo) {
   const [listo, setListo] = useState(false);
   useEffect(() => {
     const v = ref.current;
     if (!activo || !v) return undefined;
-    const W = 96, H = 54;
+    const movimiento = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const FUNDIDO_MS = 900;
+    const KEN_MS = 3200; // lo que dura (más o menos) cada toma
+    const KEN_ZOOM = 0.045; // cuánto se acerca en ese tiempo
+
+    // Lienzo que se ve (mismas clases que el video: misma posición, tamaño y paralaje)
     const lienzo = document.createElement('canvas');
-    lienzo.width = W; lienzo.height = H;
-    const ctx = lienzo.getContext('2d', { willReadFrequently: true });
-    const OSCURO = 14; // luminancia media (0-255) por debajo: banda negra (bajo, para no confundir fotos oscuras)
-    let ultimo = '';
+    lienzo.setAttribute('aria-hidden', 'true');
+    // Sin «listo» hasta tener el primer cuadro (un lienzo vacío se vería negro)
+    lienzo.className = v.className.replace(/\blisto\b/g, '').trim();
+    v.after(lienzo);
+    v.style.opacity = '0'; // el video sigue andando, pero lo que se ve es el lienzo
+    const ctx = lienzo.getContext('2d', { alpha: false });
+
+    // Miniatura para medir bandas y detectar cortes
+    const TW = 96, TH = 54;
+    const mini = document.createElement('canvas');
+    mini.width = TW; mini.height = TH;
+    const mctx = mini.getContext('2d', { willReadFrequently: true });
+    // Copia de lo último que se vio (para el fundido)
+    const antes = document.createElement('canvas');
+    const actx = antes.getContext('2d');
+
+    const OSCURO = 14; // luminancia media por debajo: banda negra
+    let recorte = null; // { sx, sy, sw, sh } del video que se dibuja
+    let lumPrev = null;
+    let fundidoDesde = 0; // instante en que empezó el fundido (0 = sin fundido)
+    let tomaDesde = performance.now();
+    let ultimoT = -1;
     let vivo = true;
     let primero = true;
+    let raf = 0;
 
-    /*
-     * Fundido en los cortes: el video pasa de una foto a otra de golpe («pantallazo»). Se guarda en
-     * pequeño el cuadro anterior; si el siguiente es muy distinto (un corte, no movimiento), se pone ese
-     * cuadro anterior encima y se desvanece en ~½ s: el corte se ve como una transición suave.
-     */
-    const conFundido = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const previo = document.createElement('canvas');
-    const pctx = previo.getContext('2d');
-    const capa = document.createElement('canvas');
-    capa.setAttribute('aria-hidden', 'true');
-    Object.assign(capa.style, { position: 'absolute', pointerEvents: 'none', objectFit: 'cover', opacity: '0', transformOrigin: 'center' });
-    v.after(capa);
-    let lumPrev = null;
-    let transformPrev = '';
-    const fundir = () => {
-      if (!previo.width) return;
-      const cs = getComputedStyle(v);
-      capa.width = previo.width; capa.height = previo.height;
-      capa.getContext('2d').drawImage(previo, 0, 0);
-      Object.assign(capa.style, {
-        left: `${v.offsetLeft}px`, top: `${v.offsetTop}px`, width: `${v.offsetWidth}px`, height: `${v.offsetHeight}px`,
-        zIndex: cs.zIndex, translate: cs.translate, transform: transformPrev, transition: 'none', opacity: '1',
-      });
-      void capa.offsetWidth; // aplica la opacidad 1 antes de empezar a desvanecer
-      capa.style.transition = 'opacity 0.55s ease-out';
-      capa.style.opacity = '0';
+    const tamanio = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.max(1, Math.round(lienzo.clientWidth * dpr));
+      const h = Math.max(1, Math.round(lienzo.clientHeight * dpr));
+      if (lienzo.width !== w || lienzo.height !== h) {
+        lienzo.width = w; lienzo.height = h;
+        antes.width = w; antes.height = h;
+      }
+      return [w, h];
     };
 
-    const medir = () => {
-      if (!ctx || v.readyState < 2 || !v.videoWidth) return false;
-      try { ctx.drawImage(v, 0, 0, W, H); } catch { return false; }
+    /** Mide el cuadro actual: recorte sin bandas y si es un corte de toma. */
+    const analizar = () => {
+      try { mctx.drawImage(v, 0, 0, TW, TH); } catch { return { corte: false }; }
       let px;
-      try { px = ctx.getImageData(0, 0, W, H).data; } catch { return false; }
-      // ¿Corte de toma? Diferencia media de brillo con el cuadro anterior (una muestra de cada 4 píxeles)
-      if (conFundido) {
-        const lum = new Float32Array((W * H) >> 2);
-        let dif = 0;
-        for (let i = 0, j = 0; j < lum.length; i += 16, j++) {
-          lum[j] = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
-          if (lumPrev) dif += Math.abs(lum[j] - lumPrev[j]);
-        }
-        if (lumPrev && dif / lum.length > 24) fundir();
-        lumPrev = lum;
-        // Copia del cuadro actual (reducida) para el próximo corte
-        const bw = 480, bh = Math.round((bw * v.videoHeight) / v.videoWidth);
-        if (previo.width !== bw) { previo.width = bw; previo.height = bh; }
-        try { pctx.drawImage(v, 0, 0, bw, bh); } catch { /* sin copia: ese corte no se funde */ }
+      try { px = mctx.getImageData(0, 0, TW, TH).data; } catch { return { corte: false }; }
+      const lum = (x, y) => { const i = (y * TW + x) * 4; return 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; };
+      const col = (x) => { let t = 0; for (let y = 0; y < TH; y++) t += lum(x, y); return t / TH; };
+      const fila = (y) => { let t = 0; for (let x = 0; x < TW; x++) t += lum(x, y); return t / TW; };
+      // ¿Corte? Diferencia media de brillo con el cuadro anterior (muestra de 1 de cada 4 píxeles)
+      const l = new Float32Array((TW * TH) >> 2);
+      let dif = 0;
+      for (let i = 0, j = 0; j < l.length; i += 16, j++) {
+        l[j] = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+        if (lumPrev) dif += Math.abs(l[j] - lumPrev[j]);
       }
-      const lum = (x, y) => { const i = (y * W + x) * 4; return 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; };
-      const col = (x) => { let t = 0; for (let y = 0; y < H; y++) t += lum(x, y); return t / H; };
-      const fila = (y) => { let t = 0; for (let x = 0; x < W; x++) t += lum(x, y); return t / W; };
-      let x0 = 0, x1 = W - 1, y0 = 0, y1 = H - 1;
+      const corte = !!lumPrev && dif / l.length > 24;
+      lumPrev = l;
+      // Bandas negras
+      let x0 = 0, x1 = TW - 1, y0 = 0, y1 = TH - 1;
       while (x0 < x1 && col(x0) < OSCURO) x0++;
       while (x1 > x0 && col(x1) < OSCURO) x1--;
       while (y0 < y1 && fila(y0) < OSCURO) y0++;
       while (y1 > y0 && fila(y1) < OSCURO) y1--;
-      // Cuadro casi todo oscuro (fundido entre tomas): se deja como estaba
-      if (x1 - x0 < W * 0.2 || y1 - y0 < H * 0.2) return true;
-      // Qué parte del video se ve en el panel con object-fit: cover (en fracción del cuadro)
-      const panel = v.getBoundingClientRect();
-      const s0 = Math.max(panel.width / v.videoWidth, panel.height / v.videoHeight);
-      const visW = Math.min(1, panel.width / s0 / v.videoWidth);
-      const visH = Math.min(1, panel.height / s0 / v.videoHeight);
-      const contW = (x1 - x0 + 1) / W, contH = (y1 - y0 + 1) / H;
-      const k = Math.min(3, Math.max(1, visW / contW, visH / contH));
-      // Centrar la imagen real (si las bandas no son iguales a cada lado)
-      const cx = ((x0 + x1 + 1) / 2 / W - 0.5) * v.videoWidth * s0 * k;
-      const cy = ((y0 + y1 + 1) / 2 / H - 0.5) * v.videoHeight * s0 * k;
-      // Redondeo: dentro de una misma toma el valor no «tiembla» de un cuadro a otro
-      const nuevo = k > 1.01 ? `translate(${Math.round(-cx)}px, ${Math.round(-cy)}px) scale(${k.toFixed(2)})` : '';
-      if (nuevo !== ultimo) { v.style.transform = nuevo; ultimo = nuevo; }
-      transformPrev = nuevo; // el ajuste con que se ve el cuadro guardado en `previo`
-      return true;
+      if (x1 - x0 >= TW * 0.2 && y1 - y0 >= TH * 0.2) {
+        const vw = v.videoWidth, vh = v.videoHeight;
+        recorte = { sx: (x0 / TW) * vw, sy: (y0 / TH) * vh, sw: ((x1 - x0 + 1) / TW) * vw, sh: ((y1 - y0 + 1) / TH) * vh };
+      }
+      return { corte };
     };
 
-    const conCuadro = typeof v.requestVideoFrameCallback === 'function';
-    let id = 0;
-    const paso = () => {
-      if (!vivo) return;
-      if (medir() && primero) { primero = false; setListo(true); }
-      id = conCuadro ? v.requestVideoFrameCallback(paso) : requestAnimationFrame(paso);
+    /** Dibuja el video (recortado sin bandas, en «cover» y con el acercamiento lento) en el lienzo. */
+    const dibujarVideo = (w, h, ahora) => {
+      const r = recorte ?? { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight };
+      const escala = Math.max(w / r.sw, h / r.sh);
+      const ken = movimiento ? 1 + KEN_ZOOM * Math.min(1, (ahora - tomaDesde) / KEN_MS) : 1;
+      const dw = r.sw * escala * ken, dh = r.sh * escala * ken;
+      ctx.drawImage(v, r.sx, r.sy, r.sw, r.sh, (w - dw) / 2, (h - dh) / 2, dw, dh);
     };
-    id = conCuadro ? v.requestVideoFrameCallback(paso) : requestAnimationFrame(paso);
-    // El primer cuadro (aunque el video aún no avance) también cuenta para mostrarlo ya ajustado
-    const alCargar = () => { if (medir() && primero) { primero = false; setListo(true); } };
-    v.addEventListener('loadeddata', alCargar);
-    if (v.readyState >= 2) alCargar();
+
+    const suave = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2); // ease-in-out
+
+    const cuadro = (ahora) => {
+      if (!vivo) return;
+      raf = requestAnimationFrame(cuadro);
+      if (v.readyState < 2 || !v.videoWidth) return;
+      const [w, h] = tamanio();
+      // Solo se analiza cuando el video avanzó a un cuadro nuevo
+      if (v.currentTime !== ultimoT) {
+        ultimoT = v.currentTime;
+        const { corte } = analizar();
+        if (corte && !primero && movimiento) {
+          // Lo último que se vio queda guardado y se mezcla con la toma nueva
+          actx.drawImage(lienzo, 0, 0);
+          fundidoDesde = ahora;
+          tomaDesde = ahora;
+        } else if (corte) {
+          tomaDesde = ahora;
+        }
+      }
+      dibujarVideo(w, h, ahora);
+      if (fundidoDesde) {
+        const k = Math.min(1, (ahora - fundidoDesde) / FUNDIDO_MS);
+        if (k < 1) {
+          ctx.globalAlpha = 1 - suave(k);
+          ctx.drawImage(antes, 0, 0);
+          ctx.globalAlpha = 1;
+        } else {
+          fundidoDesde = 0;
+        }
+      }
+      if (primero) { primero = false; lienzo.classList.add('listo'); setListo(true); }
+    };
+    raf = requestAnimationFrame(cuadro);
+    // Fuera de la pantalla (al bajar en la landing) no se dibuja: ahorra batería
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(([en]) => {
+      cancelAnimationFrame(raf);
+      if (en.isIntersecting && vivo) raf = requestAnimationFrame(cuadro);
+    }) : null;
+    io?.observe(lienzo);
+
     return () => {
       vivo = false;
-      if (conCuadro) v.cancelVideoFrameCallback?.(id); else cancelAnimationFrame(id);
-      v.removeEventListener('loadeddata', alCargar);
-      capa.remove();
+      cancelAnimationFrame(raf);
+      io?.disconnect();
+      lienzo.remove();
+      v.style.opacity = '';
     };
   }, [ref, activo]);
   return listo;
