@@ -251,10 +251,6 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
 
           <span className="ps-show__pista" aria-hidden="true">Arrástralo ↔</span>
         </div>
-        {/* En el celular las etiquetas van como fichas debajo del vaso (no tapan el vaso ni se salen) */}
-        <ul className={`ps-show__fichas${lleno ? ' on' : ''}`} aria-label="Cómo es el Ponche Suizo">
-          {ETIQUETAS.map((t) => <li key={t.titulo}>{t.icono && <Snowflake size={13} aria-hidden="true" />}{t.titulo}</li>)}
-        </ul>
       </div>
 
       {/* Orden en el celular: título → vaso → precio y botones (en escritorio, texto a la derecha) */}

@@ -62,7 +62,7 @@
 .ps-show__etq--izq::after, .ps-show__etq--der::after { content: ''; position: absolute; top: 50%; width: 22px; height: 1.5px; background: rgba(255, 248, 239, 0.6); }
 .ps-show__etq--izq::after { right: -22px; }
 .ps-show__etq--der::after { left: -22px; }
-.ps-show__pista { position: absolute; left: 50%; bottom: -6px; z-index: 3; translate: -50% 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 248, 239, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 248, 239, 0.3); color: var(--ps-crema); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; animation: ps-pista 2.4s ease-in-out infinite; }
+.ps-show__pista { position: absolute; left: 50%; bottom: -6px; white-space: nowrap; z-index: 3; translate: -50% 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 248, 239, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 248, 239, 0.3); color: var(--ps-crema); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; animation: ps-pista 2.4s ease-in-out infinite; }
 @keyframes ps-pista { 50% { transform: translateX(6px); } }
 
 /* Texto y compra */
@@ -124,18 +124,18 @@
   .ps-bento { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .ps-show__vaso { width: min(62%, 250px); }
-  .ps-show__etq { display: none; }
+  .ps-show__vaso { width: min(54%, 230px); }
   .ps-show__precio { margin-top: 0; }
   .ps-show__ctas { margin-top: 16px; }
-  .ps-show__etq { padding: 6px 9px; }
-  .ps-show__etq strong { font-size: 0.76rem; }
-  .ps-show__etq small { display: none; }
-  .ps-show__etq svg { display: none; }
-  .ps-show__etq strong { padding-right: 0; }
-  .ps-show__etq--izq { left: -24%; }
-  .ps-show__etq--der { right: -24%; }
-  .ps-show__etq::after { display: none; }
+  /* Especificaciones alrededor del vaso, como en la web pero en chiquito: solo el título y su línea */
+  .ps-show__etq { padding: 5px 8px; border-radius: 9px; }
+  .ps-show__etq strong { font-size: 0.68rem; padding-right: 0; line-height: 1.2; }
+  .ps-show__etq small, .ps-show__etq svg { display: none; }
+  .ps-show__etq--izq { left: -38%; }
+  .ps-show__etq--der { right: -38%; }
+  .ps-show__etq--izq::after, .ps-show__etq--der::after { width: 12px; }
+  .ps-show__etq--izq::after { right: -12px; }
+  .ps-show__etq--der::after { left: -12px; }
   .ps-show__ctas .ps-btn--lg { width: 100%; }
   .ps-disfruta .ps-ritual { grid-template-columns: 1fr; }
   .ps-disfruta .ps-ritual li + li::before { left: 18%; right: 18%; top: 0; bottom: auto; width: auto; height: 1px; }
@@ -155,18 +155,9 @@
 .ps-estrella__precio.sin-precio { font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 700; color: var(--ps-crema); }
 .ps-acomp__precio.sin-precio { font-family: 'Inter', sans-serif; font-size: 0.86rem; font-weight: 700; }
 
-/* Fichas con lo que es el ponche (solo celular, debajo del vaso) */
-.ps-show__fichas { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; margin: 18px 0 0; padding: 0; }
-.ps-show__fichas li { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: rgba(255, 248, 239, 0.94); color: var(--ps-tinta); font-size: 0.82rem; font-weight: 700; opacity: 0; transform: translateY(6px); transition: opacity 0.4s ease, transform 0.4s ease; }
-.ps-show__fichas li svg { color: #2A7A8C; }
-.ps-show__fichas.on li { opacity: 1; transform: none; }
-.ps-show__fichas.on li:nth-child(2) { transition-delay: 0.1s; }
-.ps-show__fichas.on li:nth-child(3) { transition-delay: 0.2s; }
-.ps-show__fichas.on li:nth-child(4) { transition-delay: 0.3s; }
 @media (max-width: 760px) {
-  .ps-show__fichas { display: flex; }
   .ps-show__escena { padding-bottom: 6px; }
-  .ps-show__pista { bottom: -14px; }
+  .ps-show__pista { bottom: -26px; font-size: 0.74rem; padding: 5px 10px; }
+  .ps-show__escena { margin-bottom: 22px; }
   .ps-show__copo.c1, .ps-show__copo.c3 { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .ps-show__fichas li { opacity: 1; transform: none; transition: none; } }
