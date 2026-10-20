@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Clock, Info, Minus, Plus, Star, X, XCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Clock, Eye, EyeOff, Info, Minus, Plus, Star, X, XCircle } from 'lucide-react';
 import { STATUS } from '../utils/format';
 import { tokenStore } from '../api/client';
 
@@ -336,6 +336,19 @@ export function Alert({ tone = 'info', title, children, icon }) {
 }
 
 /** Campo de formulario: etiqueta, ayuda y error junto al input (reconocer y recuperarse de errores). */
+/** Campo de contraseña con el botón 👁 para verla u ocultarla (mismo que el de Iniciar sesión). */
+export function InputClave({ className = 'input', ...p }) {
+  const [ver, setVer] = useState(false);
+  return (
+    <div className="input-clave">
+      <input {...p} className={className} type={ver ? 'text' : 'password'} />
+      <button type="button" className="icon-btn sm" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={ver}>
+        {ver ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      </button>
+    </div>
+  );
+}
+
 export function Field({ label, required, hint, error, children, className = '', id: idProp }) {
   const autoId = useId();
   const id = idProp ?? autoId;

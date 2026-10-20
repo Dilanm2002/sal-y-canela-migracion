@@ -92,6 +92,9 @@ input[type='date'], input[type='time'], input[type='datetime-local'] { -webkit-a
 .input-icon > svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .input-icon > .input { padding-left: 42px; }
 .input-icon > .icon-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
+.input-clave { position: relative; }
+.input-clave > .input { padding-right: 48px; }
+.input-clave > .icon-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
 .hint { font-size: 0.82rem; color: var(--muted); }
 .error-text { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; color: var(--danger); font-weight: 600; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

@@ -4,7 +4,7 @@ import '../styles/admin.css';
 import Actividad from '../components/Actividad';
 import { KeyRound, LogOut, Menu } from 'lucide-react';
 import { Auth, Catalogo, Mensajes, Pedidos } from '../api/client';
-import { Field, Modal, RequiredLegend, Spinner, useFocusTrap } from '../components/ui';
+import { Field, InputClave, Modal, RequiredLegend, Spinner, useFocusTrap } from '../components/ui';
 import { AsistenciaButton, CambiarRolButtons } from '../components/StaffTools';
 import { LIMITES, password, PASSWORD_MIN } from '../utils/validation';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
@@ -50,8 +50,8 @@ function ChangePasswordModal({ onClose }) {
     <Modal open onClose={onClose} title="Cambiar contraseña" footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn btn-primary" form="pw-form" disabled={saving}>{saving && <Spinner />} Guardar</button></>}>
       <form id="pw-form" onSubmit={submit} className="stack" noValidate>
         <RequiredLegend />
-        <Field label="Contraseña actual" required error={err.actual}>{(p) => <input {...p} type="password" className="input" autoComplete="current-password" maxLength={200} value={f.actual} onChange={(e) => setF({ ...f, actual: e.target.value })} />}</Field>
-        <Field label="Nueva contraseña" required error={err.nueva} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números`}>{(p) => <input {...p} type="password" className="input" autoComplete="new-password" maxLength={LIMITES.password} value={f.nueva} onChange={(e) => setF({ ...f, nueva: e.target.value })} />}</Field>
+        <Field label="Contraseña actual" required error={err.actual}>{(p) => <InputClave {...p} autoComplete="current-password" maxLength={200} value={f.actual} onChange={(e) => setF({ ...f, actual: e.target.value })} />}</Field>
+        <Field label="Nueva contraseña" required error={err.nueva} hint={`Mínimo ${PASSWORD_MIN} caracteres, con letras y números`}>{(p) => <InputClave {...p} autoComplete="new-password" maxLength={LIMITES.password} value={f.nueva} onChange={(e) => setF({ ...f, nueva: e.target.value })} />}</Field>
       </form>
     </Modal>
   );

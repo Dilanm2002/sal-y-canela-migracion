@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronDown, KeyRound, Pencil, Receipt, RefreshCw, UtensilsCrossed } from 'lucide-react';
 import { Auth, Catalogo, Pedidos } from '../api/client';
 import { DetalleLinea } from '../components/CartDrawer';
-import { Alert, EmptyState, ErrorState, Field, Modal, RequiredLegend, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
+import { Alert, EmptyState, ErrorState, Field, InputClave, Modal, RequiredLegend, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
 import { normalizarPlato } from '../components/publico/catalogo';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -135,13 +135,13 @@ function CambiarPassword({ onClose }) {
         <RequiredLegend />
         {error && <Alert tone="danger">{error}</Alert>}
         <Field label="Contraseña actual" required error={errors.actual}>
-          {(p) => <input {...p} className="input" type="password" autoComplete="current-password" maxLength={LIMITES.password} value={form.actual} onChange={set('actual')} />}
+          {(p) => <InputClave {...p} autoComplete="current-password" maxLength={LIMITES.password} value={form.actual} onChange={set('actual')} />}
         </Field>
         <Field label="Nueva contraseña" required error={errors.nueva} hint={`Al menos ${PASSWORD_MIN} caracteres, con letras y números`}>
-          {(p) => <input {...p} className="input" type="password" autoComplete="new-password" maxLength={LIMITES.password} value={form.nueva} onChange={set('nueva')} />}
+          {(p) => <InputClave {...p} autoComplete="new-password" maxLength={LIMITES.password} value={form.nueva} onChange={set('nueva')} />}
         </Field>
         <Field label="Repite la nueva contraseña" required error={errors.confirmar}>
-          {(p) => <input {...p} className="input" type="password" autoComplete="new-password" maxLength={LIMITES.password} value={form.confirmar} onChange={set('confirmar')} />}
+          {(p) => <InputClave {...p} autoComplete="new-password" maxLength={LIMITES.password} value={form.confirmar} onChange={set('confirmar')} />}
         </Field>
       </form>
     </Modal>
