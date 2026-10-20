@@ -300,15 +300,18 @@
 .rep-emp__bloque + .rep-emp__bloque { margin-top: 22px; }
 .rep-emp__bloque h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; font-weight: 800; color: var(--adm-dark, var(--brown-dark)); }
 .rep-emp__bloque h3 svg { color: var(--adm-brand, var(--primary)); }
-.rep-emp__dia { text-transform: capitalize; }
+.rep-emp__dia { font-variant-numeric: tabular-nums; }
 .rep-emp__horas { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--adm-dark, var(--brown-dark)); }
+.rep-emp__tabla td, .rep-emp__tabla th { font-variant-numeric: tabular-nums; }
 .rep-emp__tabla tfoot .rep-emp__total th, .rep-emp__tabla tfoot .rep-emp__total td { background: #F7EBDD; border-top: 2px solid var(--adm-dark, var(--brown-dark)); font-weight: 800; color: var(--adm-dark, var(--brown-dark)); font-size: 1rem; }
 .rep-emp__tabla tfoot .rep-emp__total th { text-align: left; }
 @media (max-width: 640px) {
   .rep-emp__filtros { padding: 14px; }
-  .rep-emp__botones, .rep-emp__botones .btn { width: 100%; justify-content: center; }
-  .rep-emp__botones { display: grid; grid-template-columns: 1fr 1fr; }
-  .rep-emp__tabla tfoot .rep-emp__total th, .rep-emp__tabla tfoot .rep-emp__total td { border-top: 0; }
-  .rep-emp__tabla tfoot tr.rep-emp__total { display: flex; justify-content: space-between; align-items: center; border: 1.5px solid var(--adm-dark, var(--brown-dark)); }
-  .rep-emp__tabla tfoot .rep-emp__total td::before { display: none; }
+  .rep-emp__botones { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .rep-emp__botones .btn { width: 100%; justify-content: center; }
+  /* Tabla de verdad también en el celular: compacta, una fila por día */
+  .rep-emp__tabla { min-width: 0 !important; }
+  .rep-emp__tabla th, .rep-emp__tabla td { padding: 9px 8px; font-size: 0.84rem; white-space: nowrap; }
+  .rep-emp__tabla thead th { font-size: 0.68rem; }
+  .rep-emp__tabla tfoot .rep-emp__total th, .rep-emp__tabla tfoot .rep-emp__total td { font-size: 0.9rem; }
 }

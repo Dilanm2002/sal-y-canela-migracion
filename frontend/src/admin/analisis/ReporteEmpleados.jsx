@@ -24,7 +24,8 @@ export const textoHoras = (min) => {
   return h ? `${h} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
 };
 const primeroDeMes = (hoy = todayEc()) => `${hoy.slice(0, 8)}01`;
-const fmtDia = (s) => fmtDate(s, { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
+// «jue 01/10/2026»: corto y exacto para leerlo como tabla también en el celular
+const fmtDia = (s) => `${fmtDate(s, { weekday: 'short' }).replace('.', '')} ${fmtDate(s, { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
 
 export default function ReporteEmpleados() {
   const toast = useToast();
@@ -130,7 +131,7 @@ export default function ReporteEmpleados() {
           {porEmpleado.length > 1 && (
             <div className="rep-emp__bloque">
               <h3><Users size={17} aria-hidden="true" /> Resumen por empleado</h3>
-              <Tabla caption="Días y horas por empleado" className="tabla-tarjetas rep-emp__tabla">
+              <Tabla caption="Días y horas por empleado" className="rep-emp__tabla">
                 <thead>
                   <tr>
                     <th scope="col">Empleado</th>
@@ -142,7 +143,7 @@ export default function ReporteEmpleados() {
                 <tbody>
                   {porEmpleado.map((r) => (
                     <tr key={r.usuId}>
-                      <td className="tt-titulo"><strong>{r.nombre}</strong></td>
+                      <td><strong>{r.nombre}</strong></td>
                       <td data-label="Días" className="num">{r.dias}</td>
                       <td data-label="Horas" className="num rep-emp__horas">{textoHoras(r.minutos) || '0 min'}</td>
                       <td data-label="Sin salida" className="num">{r.sinSalida || '—'}</td>
@@ -155,7 +156,7 @@ export default function ReporteEmpleados() {
 
           <div className="rep-emp__bloque">
             <h3><CalendarCheck size={17} aria-hidden="true" /> Días trabajados</h3>
-            <Tabla caption={`Días trabajados de ${elegido}`} className="tabla-tarjetas rep-emp__tabla">
+            <Tabla caption={`Días trabajados de ${elegido}`} className="rep-emp__tabla">
               <thead>
                 <tr>
                   {!aplicado.usuId && <th scope="col">Empleado</th>}
@@ -168,8 +169,8 @@ export default function ReporteEmpleados() {
               <tbody>
                 {filas.map((a) => (
                   <tr key={a.asis_id}>
-                    {!aplicado.usuId && <td className="tt-titulo"><strong>{a.nombre}</strong></td>}
-                    <td data-label="Día" className={aplicado.usuId ? 'tt-titulo' : undefined}><span className="rep-emp__dia">{fmtDia(a.asis_fecha)}</span></td>
+                    {!aplicado.usuId && <td><strong>{a.nombre}</strong></td>}
+                    <td className="nowrap rep-emp__dia">{fmtDia(a.asis_fecha)}</td>
                     <td data-label="Entrada" className="nowrap">{fmtHora(a.asis_entrada)}</td>
                     <td data-label="Salida" className="nowrap">{a.asis_salida ? fmtHora(a.asis_salida) : <span className="badge badge-warning">Sin salida</span>}</td>
                     <td data-label="Horas" className="num nowrap rep-emp__horas">{a.minutos != null ? textoHoras(a.minutos) : <span className="muted">—</span>}</td>
