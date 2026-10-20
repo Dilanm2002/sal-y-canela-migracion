@@ -1,0 +1,52 @@
+/* ══ Landing Ponche Suizo › fotos: «Deliciosa tradición», foto del ponche donde se pide y fotos de la carta ══ */
+
+/* «Deliciosa tradición» (como en ponchefrio.com): título, línea, subtítulo, 3 imágenes redondas y «Nuestra historia» */
+.ps-valores { margin-top: clamp(56px, 8vw, 96px); text-align: center; }
+.ps-valores__cab h3 { font-family: var(--ps-serif); font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 600; line-height: 1.1; color: var(--ps-tinta); }
+.ps-valores__linea { display: block; width: 72px; height: 3px; margin: 18px auto 16px; border-radius: 3px; background: var(--ps-caramelo); }
+.ps-valores__cab p { max-width: none; margin: 0 auto; font-size: clamp(1.05rem, 1.8vw, 1.3rem); color: var(--ps-tinta-2); }
+.ps-valores ul { list-style: none; margin: clamp(32px, 5vw, 52px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 4vw, 48px); }
+.ps-valores li { display: flex; flex-direction: column; align-items: center; padding: 0; background: none; box-shadow: none; }
+.ps-valores li:hover { box-shadow: none; }
+.ps-valores__img { display: block; width: clamp(150px, 16vw, 190px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 6px #fff, 0 0 0 7px rgba(74, 37, 16, 0.12), 0 22px 40px -22px rgba(74, 37, 16, 0.55); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s; }
+.ps-valores li:hover .ps-valores__img { transform: translateY(-6px) rotate(-2deg); box-shadow: 0 0 0 6px #fff, 0 0 0 7px rgba(232, 168, 92, 0.6), 0 28px 46px -22px rgba(74, 37, 16, 0.6); }
+.ps-valores__img img { width: 100%; height: 100%; object-fit: cover; }
+/* El sello va completo (sin recortar) sobre blanco */
+.ps-valores__img--sello { padding: 10px; }
+.ps-valores__img--sello img { object-fit: contain; }
+.ps-valores strong { display: block; margin-top: 24px; font-family: var(--ps-serif); font-size: clamp(1.2rem, 1.9vw, 1.45rem); font-weight: 700; color: var(--ps-tinta); }
+.ps-valores li p { max-width: 34ch; margin-top: 12px; font-size: 0.98rem; line-height: 1.7; color: var(--ps-tinta-2); }
+.ps-valores__cta { margin-top: clamp(32px, 5vw, 48px); }
+
+/* La estrella con la foto real del ponche, que llega hasta los bordes de la tarjeta */
+.ps-estrella { --pad: clamp(28px, 4vw, 40px); padding: var(--pad); }
+.ps-estrella__foto { position: relative; display: block; height: clamp(240px, 26vw, 320px); margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 18px; overflow: hidden; }
+.ps-estrella__foto img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 22%; transform: scale(1.02); transition: transform 0.6s ease; }
+.ps-estrella:hover .ps-estrella__foto img { transform: scale(1.07); }
+.ps-estrella__foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(46, 22, 9, 0) 45%, rgba(46, 22, 9, 0.75) 85%, var(--ps-cafe-3) 100%); }
+.ps-estrella .ps-estrella__tag { position: absolute; top: 18px; left: 18px; z-index: 2; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.5); }
+.ps-estrella h3 { margin-top: 4px; }
+
+/* Acompañantes con su foto de la carta (los bocaditos en abanico) */
+.ps-acomp__fila { grid-template-columns: 84px minmax(0, 1fr) auto auto; }
+.ps-acomp__ico { width: 84px; height: 84px; border-radius: 20px; }
+.ps-acomp__fotos { position: relative; display: block; width: 84px; height: 84px; }
+.ps-acomp__fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 20px; box-shadow: 0 0 0 3px #fff, 0 10px 22px -12px rgba(74, 37, 16, 0.6); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ps-acomp__fotos.n2 img:nth-child(1), .ps-acomp__fotos.n3 img:nth-child(1) { transform: rotate(-9deg) translateX(-6px); }
+.ps-acomp__fotos.n3 img:nth-child(2) { transform: rotate(6deg) translateX(5px); }
+.ps-acomp__fila:hover .ps-acomp__fotos img { transform: scale(1.05); }
+.ps-acomp__fila:hover .ps-acomp__fotos.n2 img:nth-child(1), .ps-acomp__fila:hover .ps-acomp__fotos.n3 img:nth-child(1) { transform: rotate(-14deg) translateX(-12px); }
+.ps-acomp__fila:hover .ps-acomp__fotos.n3 img:nth-child(2) { transform: rotate(10deg) translateX(10px); }
+
+/* Cierre: la foto del ponche en el círculo */
+.ps-final__vaso { overflow: hidden; width: 104px; height: 104px; padding: 0; box-shadow: 0 0 0 4px rgba(232, 168, 92, 0.6), 0 16px 34px -14px rgba(232, 168, 92, 0.8); }
+.ps-final__vaso img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 25%; }
+
+@media (max-width: 760px) {
+  .ps-valores ul { grid-template-columns: 1fr; gap: 36px; }
+  .ps-acomp__fila { grid-template-columns: 72px minmax(0, 1fr) auto; }
+  .ps-acomp__fotos, .ps-acomp__ico { grid-area: ico; width: 72px; height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-valores__img, .ps-estrella__foto img, .ps-acomp__fotos img { transition: none; }
+}

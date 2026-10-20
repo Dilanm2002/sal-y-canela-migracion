@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, Award, CakeSlice, Clock, Cookie, CupSoda, Facebook, HandHeart, Instagram, Leaf, MapPin, Music2, Phone, ScrollText, Snowflake, Sparkle, Sparkles, UtensilsCrossed, Wheat } from 'lucide-react';
+import { ArrowDown, ArrowRight, CakeSlice, Clock, Cookie, CupSoda, Facebook, HandHeart, Instagram, MapPin, Music2, Phone, Snowflake, Sparkle, Sparkles, UtensilsCrossed, Wheat } from 'lucide-react';
 import { api } from '../api/client';
 import { usePageTitle } from '../components/ui';
 import { dinero, sinAcentos } from '../utils/format';
@@ -16,6 +16,7 @@ import Locales from './ponche/Locales';
 import PoncheInteractivo from './ponche/PoncheInteractivo';
 import './ponche/ponche.css';
 import './ponche/ponche-show.css';
+import './ponche/ponche-fotos.css';
 
 const VIDEO = '/media/acceso.mp4';
 const MAPA = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Sal y Canela, ${DIRECCION_NEGOCIO}`)}`;
@@ -37,12 +38,13 @@ const CIFRAS = [
   { valor: 5, sufijo: '', etiqueta: 'Lugares para tomarlo, con Sal y Canela' },
 ];
 
-/** «Deliciosa tradición» (ponchefrio.com): lo que hace único al ponche. */
+/** «Deliciosa tradición» (ponchefrio.com): lo que hace único al ponche, con sus imágenes. */
 const VALORES = [
-  { icono: Award, titulo: 'Producto 100% ambateño', texto: 'Nació en 1952, en la primera Fiesta de las Flores y las Frutas de Ambato.' },
-  { icono: Leaf, titulo: 'Tradición gastronómica', texto: 'Más de siete décadas de elaboración artesanal lo hicieron parte de la memoria de la ciudad.' },
-  { icono: ScrollText, titulo: 'Receta original', texto: 'Conserva los sabores de sus inicios: la misma receta, preparada a mano.' },
+  { img: '/media/ponche/ambato.webp', alt: 'Ambato, Tungurahua', titulo: 'Producto 100% ambateño', texto: 'Se remonta a 1952, a la primera Fiesta de las Flores y las Frutas de Ambato, Tungurahua.' },
+  { img: '/media/ponche/patrimonio.webp', alt: 'Sello Ecuador Patrimonio Gastronómico', titulo: 'Tradición gastronómica de Ambato', texto: 'Más de siete décadas de elaboración artesanal lo hicieron parte de la memoria de la ciudad.', sello: true },
+  { img: '/media/ponche/receta.webp', alt: 'Brindis con vasos de Ponche Suizo', titulo: 'Receta original', texto: 'La receta conserva los sabores de sus inicios hasta hoy.' },
 ];
+const FOTO_PONCHE = '/media/ponche/ponche-suizo.webp';
 
 const REDES = [
   { icono: Instagram, label: 'Instagram Ponche Suizo Quito', href: 'https://www.instagram.com/ponchesuizouio' },
@@ -181,10 +183,16 @@ export default function PoncheSuizo() {
 
   // `id` fijo: el nombre cambia cuando llega la carta (p. ej. «Algo dulce» → «Cheesecake») y la tarjeta
   // no debe volver a montarse (si no, se queda invisible esperando su animación de entrada)
+  // Fotos reales de la carta para los bocaditos (hasta 3 platos de Bocaditos, Sanduches o Empanadas)
+  const fotosBocaditos = useMemo(
+    () => platos.filter((p) => /bocadito|sanduche|empanada/i.test(sinAcentos(p.cat_nombre ?? '')) && p.plat_imagen).slice(0, 3).map((p) => ({ src: p.plat_imagen, alt: p.plat_nombre })),
+    [platos],
+  );
+  const foto = (p) => (p?.plat_imagen ? [{ src: p.plat_imagen, alt: p.plat_nombre }] : []);
   const ACOMPANANTES = [
-    { id: 'aplanchado', icono: Wheat, titulo: aplanchado?.plat_nombre ?? 'Aplanchados', texto: 'Hojaldre crocante y dulce: el compañero clásico del ponche en Ambato.', precio: precioDe(aplanchado), to: '/menu?q=Aplanch' },
-    { id: 'postre', icono: CakeSlice, titulo: postre?.plat_nombre ?? 'Algo dulce', texto: 'En Ambato va con torta artesanal; aquí, con el postre de la casa.', precio: precioDe(postre), to: postre ? `/menu?q=${encodeURIComponent(postre.plat_nombre)}` : '/menu' },
-    { id: 'bocaditos', icono: Cookie, titulo: 'Bocaditos de la casa', texto: 'Empanadas, sanduches y dulces de nuestra cocina.', to: '/menu' },
+    { id: 'aplanchado', icono: Wheat, titulo: aplanchado?.plat_nombre ?? 'Aplanchados', texto: 'Hojaldre crocante y dulce: el compañero clásico del ponche en Ambato.', precio: precioDe(aplanchado), to: '/menu?q=Aplanch', fotos: foto(aplanchado) },
+    { id: 'postre', icono: CakeSlice, titulo: postre?.plat_nombre ?? 'Algo dulce', texto: 'En Ambato va con torta artesanal; aquí, con el postre de la casa.', precio: precioDe(postre), to: postre ? `/menu?q=${encodeURIComponent(postre.plat_nombre)}` : '/menu', fotos: foto(postre) },
+    { id: 'bocaditos', icono: Cookie, titulo: 'Bocaditos de la casa', texto: 'Empanadas, sanduches y dulces de nuestra cocina.', to: '/menu', fotos: fotosBocaditos },
   ];
 
   const irA = (id) => (e) => {
@@ -287,17 +295,26 @@ export default function PoncheSuizo() {
               </Inclinable>
             </div>
             {/* «Deliciosa tradición»: lo que hace único al ponche */}
-            <div className="ps-valores">
-              <p className="ps-valores__titulo" data-ps-reveal><span>Deliciosa tradición</span> · el batido ecuatoriano que sabe a tradición</p>
+            <div className="ps-valores" aria-labelledby="ps-valores-t">
+              <header className="ps-valores__cab" data-ps-reveal>
+                <h3 id="ps-valores-t">Deliciosa tradición</h3>
+                <span className="ps-valores__linea" aria-hidden="true" />
+                <p>Más de 70 años de historia y sabor</p>
+              </header>
               <ul>
                 {VALORES.map((v) => (
                   <li key={v.titulo} data-ps-reveal>
-                    <span className="ps-valores__ico" aria-hidden="true"><v.icono size={22} /></span>
+                    <span className={`ps-valores__img${v.sello ? ' ps-valores__img--sello' : ''}`}>
+                      <img src={v.img} alt={v.alt} width="180" height="180" loading="lazy" decoding="async" />
+                    </span>
                     <strong>{v.titulo}</strong>
                     <p>{v.texto}</p>
                   </li>
                 ))}
               </ul>
+              <div className="ps-valores__cta" data-ps-reveal>
+                <a href="#ps-historia" className="ps-btn" onClick={irA('ps-historia')}>Nuestra historia <ArrowDown size={16} aria-hidden="true" /></a>
+              </div>
             </div>
           </div>
         </section>
@@ -367,10 +384,13 @@ export default function PoncheSuizo() {
             {/* Bento: el ponche como protagonista y sus acompañantes en filas */}
             <div className="ps-bento">
               <Inclinable className="ps-estrella" data-ps-reveal>
+                {/* La foto real del ponche, donde se pide */}
+                <span className="ps-estrella__foto">
+                  <img src={FOTO_PONCHE} alt="Vaso de Ponche Suizo espeso y cremoso, con su espuma, sobre la mesa" width="775" height="853" loading="lazy" decoding="async" />
+                </span>
                 <span className="ps-estrella__tag">La estrella</span>
-                <span className="ps-estrella__ico" aria-hidden="true"><CupSoda size={30} /></span>
                 <h3>{ponche?.plat_nombre ?? 'Ponche Suizo'}</h3>
-                <p>Espumoso, cremoso y servido bien frío. La receta ambateña de siempre, ahora en Quito.</p>
+                <p>Espeso, cremoso y servido bien frío, casi como un helado. La receta ambateña de siempre, ahora en Quito.</p>
                 <div className="ps-estrella__pie">
                   <span className={`ps-estrella__precio${precioPonche ? '' : ' sin-precio'}`}>{precioPonche ? dinero(precioPonche) : 'Precio en la carta'}{precioPonche && <small>el vaso</small>}</span>
                   <Link to={MENU_PONCHE} className="ps-btn">Pídelo <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -382,7 +402,14 @@ export default function PoncheSuizo() {
                   {ACOMPANANTES.map((m) => (
                     <li key={m.id}>
                       <Link to={m.to} className="ps-acomp__fila" aria-label={`${m.titulo}${m.precio ? `, ${dinero(m.precio)}` : ''}: ver en el menú`}>
-                        <span className="ps-acomp__ico" aria-hidden="true"><m.icono size={22} /></span>
+                        {/* Foto real de la carta (los bocaditos, en abanico); si no hay, un ícono */}
+                        {m.fotos.length ? (
+                          <span className={`ps-acomp__fotos n${m.fotos.length}`} aria-hidden="true">
+                            {m.fotos.map((f) => <img key={f.src} src={f.src} alt="" width="84" height="84" loading="lazy" decoding="async" />)}
+                          </span>
+                        ) : (
+                          <span className="ps-acomp__ico" aria-hidden="true"><m.icono size={30} /></span>
+                        )}
                         <span className="ps-acomp__txt"><strong>{m.titulo}</strong><span>{m.texto}</span></span>
                         <span className={`ps-acomp__precio${m.precio ? '' : ' sin-precio'}`}>{m.precio ? dinero(m.precio) : 'Ver carta'}</span>
                         <span className="ps-acomp__ir" aria-hidden="true"><ArrowRight size={18} /></span>
@@ -424,7 +451,7 @@ export default function PoncheSuizo() {
               </div>
             </div>
             <div className="ps-final" data-ps-reveal>
-              <span className="ps-final__vaso" aria-hidden="true"><CupSoda size={40} /></span>
+              <span className="ps-final__vaso" aria-hidden="true"><img src={FOTO_PONCHE} alt="" width="120" height="120" loading="lazy" decoding="async" /></span>
               <h3>Un vaso de historia, <em>a un toque</em></h3>
               <p>Mira la carta completa y arma tu pedido desde aquí.</p>
               <Link to="/menu" className="ps-btn ps-btn--lg ps-btn--bloque">Ver el menú <ArrowRight size={18} aria-hidden="true" /></Link>
