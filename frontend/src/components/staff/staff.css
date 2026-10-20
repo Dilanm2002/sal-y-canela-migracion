@@ -565,3 +565,45 @@
 .comanda__pie .persona-chip { font-size: 0.8rem; }
 .cocina .comanda .staff-banner-prioridad { border-radius: 0; }
 @media (max-width: 480px) { .cocina .comanda__mesa { font-size: 1.15rem; } .comanda__espera strong { font-size: 1.25rem; } }
+
+/* ── Cobrados en el celular: encabezado oscuro con el conteo por método y tarjetas por cobro ──
+   Mismo lenguaje que «Gastos de hoy»: fondo crema, franja e ícono del color del método. */
+.cobros-movil { border: 1px solid #EADBC8; border-radius: 16px; background: #FBF5EE; box-shadow: 0 4px 18px rgba(59, 26, 8, 0.07); overflow: hidden; }
+.cobros-movil__head { padding: 14px 14px 12px; background: linear-gradient(135deg, var(--brown-dark, #3B1A08), #5a2a10); color: #fff; }
+.cobros-movil__titulo { display: flex; align-items: center; gap: 12px; }
+.cobros-movil__ico { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: rgba(255, 255, 255, 0.12); color: #F5B78C; }
+.cobros-movil__titulo h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #fff; }
+.cobros-movil__titulo > div > span { font-size: 0.8rem; color: #F4E8D6; }
+.cobros-movil__total { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 1.3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cobros-movil__total span { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #F4E8D6; }
+.cobros-movil__resumen { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cobros-movil__resumen li { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 7px 9px; border-radius: 10px; background: #fff; color: var(--c); font-size: 0.76rem; font-weight: 700; }
+.cobros-movil__resumen li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2, #5C3A21); }
+.cobros-movil__resumen li strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cobros-movil__resumen li.cero { opacity: 0.55; }
+.cobros-movil__lista { list-style: none; margin: 0; padding: 10px; display: grid; gap: 8px; }
+
+/* Colores por método */
+.cobro-met--efectivo { --c: var(--metodo-efectivo); --c-bg: #E7F3EC; }
+.cobro-met--transferencia { --c: var(--metodo-transferencia); --c-bg: #E8EEFC; }
+.cobro-met--mixto { --c: #9A6A00; --c-bg: #FFF4D6; }
+.cobro-met--otro { --c: var(--primary); --c-bg: #FBEFE3; }
+
+.cobro-item { padding: 12px 12px 10px 13px; border: 1px solid #EADBC8; border-left: 4px solid var(--c); border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(59, 26, 8, 0.05); }
+.cobro-item__top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; }
+.cobro-item__ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--c-bg); color: var(--c); }
+.cobro-item__info { min-width: 0; }
+.cobro-item__mesa { display: inline-flex; align-items: center; gap: 5px; font-size: 1.02rem; font-weight: 800; color: var(--brown-dark, #3B1A08); }
+.cobro-item__mesa svg { color: var(--primary); }
+.cobro-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.8rem; color: var(--text-muted, #7A5A44); }
+.cobro-item__cliente { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 999px; background: #F5EDE3; color: var(--brown-dark, #3B1A08); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cobro-item__hora { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.cobro-item__monto { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary); white-space: nowrap; }
+.cobro-item__pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #F0E4D6; }
+.cobro-item__met { padding: 3px 10px; border-radius: 999px; background: var(--c-bg); color: var(--c); font-size: 0.8rem; font-weight: 700; }
+.cobro-item__acciones { display: flex; gap: 6px; }
+.cobro-item__acciones button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border: 1.5px solid #EADBC8; border-radius: 10px; background: #fff; color: var(--brown-dark, #3B1A08); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.cobro-item__acciones button:hover { background: #FBEFE3; border-color: var(--primary); }
+.cobro-item__acciones button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 360px) { .cobro-item__acciones button { padding: 0 10px; } .cobros-movil__resumen { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .cobro-item__acciones button { transition: none; } }

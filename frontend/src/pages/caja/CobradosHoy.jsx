@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Mail, Printer, Receipt, Scissors } from 'lucide-react';
+import { Banknote, ChevronDown, Clock, Landmark, Mail, Printer, Receipt, Scissors, Shuffle, ShoppingBag, UserRound, UtensilsCrossed, Wallet } from 'lucide-react';
 import { EmptyState, ErrorState } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { dinero, fmtDateLong, fmtHora, nombrePedido, num, round2, textoMesa, textoMetodoPago } from '../../utils/format';
@@ -18,6 +18,20 @@ function MetodoPill({ pagos }) {
     </span>
   );
 }
+
+/** Método de un cobro para el color de su tarjeta: efectivo, transferencia, mixto (varios pagos) u otro. */
+function metodoDe(pagos) {
+  const completo = textoMetodoPago(pagos);
+  if ((pagos?.length ?? 0) > 1) return { key: 'mixto', label: 'Mixto', completo, Icono: Shuffle };
+  if (completo === 'Efectivo') return { key: 'efectivo', label: completo, completo, Icono: Banknote };
+  if (completo === 'Transferencia') return { key: 'transferencia', label: completo, completo, Icono: Landmark };
+  return { key: 'otro', label: completo || 'Otro', completo, Icono: Wallet };
+}
+const RESUMEN_METODOS = [
+  { key: 'efectivo', label: 'Efectivo', Icono: Banknote },
+  { key: 'transferencia', label: 'Transfer.', Icono: Landmark },
+  { key: 'mixto', label: 'Mixto', Icono: Shuffle },
+];
 
 /**
  * Cobrados del día (05 §7.5): tabla en escritorio y tarjetas en móvil, con «Imprimir» la Nota de
@@ -72,11 +86,13 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
   );
 
   return (
-    <section aria-labelledby="titulo-cobrados">
-      <div className="row-between" style={{ marginBottom: 10 }}>
-        <h2 id="titulo-cobrados" className="panel-title" style={{ margin: 0 }}>{esHoy ? 'Cobrados hoy' : `Cobrados · ${fmtDateLong(fecha)}`}</h2>
-        {/* La suma del día solo la ve el administrador */}
-        <span className="muted small">{lista.length} {lista.length === 1 ? 'cobro' : 'cobros'}{verTotal && <> · <strong>{dinero(total)}</strong></>}</span>
+    <section aria-label={esHoy ? 'Cobrados hoy' : `Cobrados del ${fmtDateLong(fecha)}`}>
+      <div className="staff-solo-desktop">
+        <div className="row-between" style={{ marginBottom: 10 }}>
+          <h2 id="titulo-cobrados" className="panel-title" style={{ margin: 0 }}>{esHoy ? 'Cobrados hoy' : `Cobrados · ${fmtDateLong(fecha)}`}</h2>
+          {/* La suma del día solo la ve el administrador */}
+          <span className="muted small">{lista.length} {lista.length === 1 ? 'cobro' : 'cobros'}{verTotal && <> · <strong>{dinero(total)}</strong></>}</span>
+        </div>
       </div>
 
       <div className="staff-solo-desktop">
@@ -125,24 +141,61 @@ export default function CobradosHoy({ query, fecha, esHoy = true, verTotal = fal
         </div>
       </div>
 
-      <ul className="staff-lista staff-solo-movil" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-        {lista.map((p) => (
-          <li key={p.ped_id} className="card staff-fila">
-            <div className="row-between">
-              <strong>{textoMesa(p)}{p.cuenta_dividida && partes[p.cuenta_dividida]?.length > 1 && <span className="cobro-parte__n" style={{ marginLeft: 8 }}><Scissors size={12} aria-hidden="true" /> Cuenta dividida</span>}</strong>
-              <strong className="money" style={{ color: 'var(--primary)' }}>{dinero(p.ped_total)}</strong>
+      {/* Celular: encabezado con los cobros por método y cada cobro como tarjeta del color de su método */}
+      <div className="cobros-movil staff-solo-movil">
+        <header className="cobros-movil__head">
+          <div className="cobros-movil__titulo">
+            <span className="cobros-movil__ico" aria-hidden="true"><Receipt size={18} /></span>
+            <div>
+              <h3>{esHoy ? 'Cobrados hoy' : `Cobrados · ${fmtDateLong(fecha)}`}</h3>
+              <span>{lista.length} {lista.length === 1 ? 'cobro' : 'cobros'}</span>
             </div>
-            <div className="row-between small">
-              <span className="muted">{nombrePedido(p)} · {fmtHora(p.ped_cobrado_en)}</span>
-              <MetodoPill pagos={p.pagos} />
-            </div>
-            <div className="row-between">
-              <span />
-              {acciones(p)}
-            </div>
-          </li>
-        ))}
-      </ul>
+            {verTotal && <strong className="cobros-movil__total"><span>Total</span>{dinero(total)}</strong>}
+          </div>
+          <ul className="cobros-movil__resumen" aria-label="Cobros por método de pago">
+            {RESUMEN_METODOS.map(({ key, label, Icono }) => {
+              const n = lista.filter((p) => metodoDe(p.pagos).key === key).length;
+              return (
+                <li key={key} className={`cobro-met--${key}${n ? '' : ' cero'}`}>
+                  <Icono size={14} aria-hidden="true" /> <span>{label}</span> <strong>{n}</strong>
+                </li>
+              );
+            })}
+          </ul>
+        </header>
+        <ul className="cobros-movil__lista">
+          {lista.map((p) => {
+            const met = metodoDe(p.pagos);
+            const dividida = p.cuenta_dividida && partes[p.cuenta_dividida]?.length > 1;
+            const nombre = nombrePedido(p);
+            return (
+              <li key={p.ped_id} className={`cobro-item cobro-met--${met.key}`}>
+                <div className="cobro-item__top">
+                  <span className="cobro-item__ico" aria-hidden="true"><met.Icono size={18} /></span>
+                  <div className="cobro-item__info">
+                    <strong className="cobro-item__mesa">
+                      {p.es_para_llevar ? <ShoppingBag size={15} aria-hidden="true" /> : <UtensilsCrossed size={15} aria-hidden="true" />} {textoMesa(p)}
+                    </strong>
+                    <div className="cobro-item__meta">
+                      {nombre && <span className="cobro-item__cliente"><UserRound size={12} aria-hidden="true" /> {nombre}</span>}
+                      <span className="cobro-item__hora"><Clock size={12} aria-hidden="true" /> {fmtHora(p.ped_cobrado_en)}</span>
+                      {dividida && <span className="cobro-parte__n"><Scissors size={12} aria-hidden="true" /> Cuenta dividida</span>}
+                    </div>
+                  </div>
+                  <strong className="cobro-item__monto">{dinero(p.ped_total)}</strong>
+                </div>
+                <div className="cobro-item__pie">
+                  <span className="cobro-item__met" title={met.completo}>{met.label}</span>
+                  <div className="cobro-item__acciones">
+                    <button type="button" onClick={() => imprimir(p)} aria-label={`Imprimir nota de venta de ${textoMesa(p)}`}><Printer size={16} aria-hidden="true" /> Imprimir</button>
+                    <button type="button" onClick={() => setCorreoDe(p)} aria-label={`Enviar nota de venta de ${textoMesa(p)} por correo`}><Mail size={16} aria-hidden="true" /> Correo</button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {correoDe && <ModalCorreoNota pedido={correoDe} onClose={() => setCorreoDe(null)} />}
     </section>
