@@ -102,7 +102,11 @@
 .ped-tabs.segmented button[aria-pressed='true'] { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(169, 72, 26, 0.3); }
 .ped-refrescar { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 2px solid var(--primary); border-radius: 10px; background: transparent; color: var(--primary); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: background 0.15s; }
 .ped-refrescar:hover { background: rgba(169, 72, 26, 0.08); }
-.ped-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: start; }
+.ped-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: stretch; }
+/* Tamaños parejos: cada fila con tarjetas de igual alto; el total y el estado siempre abajo, alineados.
+   Encabezado de alto fijo (con o sin «Pedido de») y lista de platos con tope (los pedidos largos se desplazan). */
+.ped-grid .ped-sc__head { min-height: 104px; }
+.ped-grid .ped-sc__items { max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
 
 .ped-sc { background: #fff; border: 1px solid var(--border); border-radius: var(--radius, 14px); overflow: hidden; box-shadow: 0 4px 24px rgba(59, 26, 8, 0.12); display: flex; flex-direction: column; }
 .ped-sc.anulado { opacity: 0.8; }
