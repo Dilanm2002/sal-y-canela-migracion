@@ -5,7 +5,7 @@ import { LoginForm, RegisterForm } from '../components/AuthForms';
 import { redirectFor } from '../components/Guards';
 import { Spinner, usePageTitle, Alert } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { ArrowRight, Clock, History, MapPin, Radio, UtensilsCrossed } from 'lucide-react';
+import { ArrowRight, Clock, MapPin } from 'lucide-react';
 import { ACCESO_POSTER, ACCESO_VIDEO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO } from '../utils/negocio';
 import { leerVueltaGoogle, volverTrasGoogle } from '../utils/google';
 import { actividad } from '../api/client';
@@ -38,11 +38,6 @@ function FondoVisual() {
   );
 }
 
-const BENEFICIOS = [
-  { icono: UtensilsCrossed, titulo: 'Pide a tu manera', texto: 'Para la mesa o para llevar, desde tu celular.' },
-  { icono: Radio, titulo: 'Sigue tu pedido en vivo', texto: 'Mira cuándo está listo, sin preguntar.' },
-  { icono: History, titulo: 'Tu historial a mano', texto: 'Repite lo que más te gusta en un toque.' },
-];
 
 /** Ilustraciones suaves (SVG) y el nombre como marca de agua: llenan el fondo sin competir con la tarjeta. */
 function DecoracionAcceso() {
@@ -155,17 +150,8 @@ export default function Acceso({ tab }) {
               : <>¿Ya tienes cuenta? <Link to="/login" state={state} replace>Inicia sesión</Link></>}
           </p>
         </div>
-        {/* Al lado de la tarjeta: qué ganas con tu cuenta y lo nuevo de la casa */}
-        <aside className="acceso-lado" aria-label="Con tu cuenta">
-          <p className="acceso-lado__titulo">Con tu cuenta</p>
-          <ul className="acceso-lado__lista">
-            {BENEFICIOS.map(({ icono: Icono, titulo, texto }) => (
-              <li key={titulo}>
-                <span className="acceso-lado__ico" aria-hidden="true"><Icono size={18} /></span>
-                <span><strong>{titulo}</strong>{texto}</span>
-              </li>
-            ))}
-          </ul>
+        {/* Debajo de la tarjeta (web y celular): lo nuevo de la casa */}
+        <aside className="acceso-lado" aria-label="Nuevo en la casa">
           <Link to="/ponche-suizo" className="acceso-promo">
             <img src="/media/ponche/ponche-suizo.webp" alt="" width="64" height="64" loading="lazy" decoding="async" />
             <span><small>Nuevo en la casa</small><strong>Ponche Suizo</strong><em>Conócelo <ArrowRight size={14} aria-hidden="true" /></em></span>

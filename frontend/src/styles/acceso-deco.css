@@ -2,7 +2,7 @@
    Marca de agua con el nombre, ilustraciones suaves (canela, anís, café) y, junto a la tarjeta,
    lo que ganas con tu cuenta + lo nuevo de la casa (Ponche Suizo). */
 .acceso-form-wrap { position: relative; overflow: hidden; }
-.acceso-centro { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 28px; width: 100%; }
+.acceso-centro { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; width: 100%; }
 
 /* Decoración */
 .acceso-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
@@ -19,13 +19,7 @@
 @keyframes acceso-girar { to { transform: rotate(360deg); } }
 
 /* Columna junto a la tarjeta */
-.acceso-lado { display: flex; flex-direction: column; gap: 14px; width: 250px; flex-shrink: 0; }
-.acceso-lado__titulo { margin: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--primary); }
-.acceso-lado__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.acceso-lado__lista li { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px rgba(74, 37, 16, 0.08), 0 10px 24px -20px rgba(74, 37, 16, 0.5); backdrop-filter: blur(4px); }
-.acceso-lado__ico { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(145deg, rgba(232, 168, 92, 0.32), rgba(169, 72, 26, 0.12)); color: var(--primary); }
-.acceso-lado__lista strong { display: block; font-size: 0.92rem; color: var(--brown-dark); }
-.acceso-lado__lista li > span:last-child { font-size: 0.82rem; line-height: 1.45; color: var(--text-2); }
+.acceso-lado { display: flex; flex-direction: column; width: min(440px, 100%); }
 .acceso-promo { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: linear-gradient(140deg, #3B1A08, #6B3516); color: #FFF8EF !important; text-decoration: none; box-shadow: 0 18px 34px -22px rgba(43, 18, 5, 0.8); transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .acceso-promo:hover { transform: translateY(-2px); box-shadow: 0 24px 40px -22px rgba(43, 18, 5, 0.9); }
 .acceso-promo:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
@@ -34,23 +28,19 @@
 .acceso-promo strong { display: block; font-family: var(--font-brand); font-size: 1.45rem; line-height: 1.1; color: #fff; }
 .acceso-promo em { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-style: normal; font-size: 0.82rem; font-weight: 700; color: #F5C79A; }
 
-/* Web (más de 900 px): solo el login, centrado; la columna «Con tu cuenta» y el ponche quedan para el celular */
+/* Web (más de 900 px): login centrado con el Ponche Suizo debajo */
 @media (min-width: 901px) {
-  .acceso-lado { display: none; }
   /* Ubicación y horario abajo del panel: así la tarjeta queda centrada de verdad (vertical y horizontal) */
   .acceso-info { position: absolute; left: 0; right: 0; bottom: 22px; z-index: 1; }
 }
 /* Registro (tarjeta más ancha): la columna siempre debajo */
 .acceso-centro:has(.acceso-form--registro) { flex-direction: column; gap: 16px; }
 .acceso-centro:has(.acceso-form--registro) .acceso-lado { width: min(580px, 100%); }
-.acceso-centro:has(.acceso-form--registro) .acceso-lado__lista, .acceso-centro:has(.acceso-form--registro) .acceso-lado__titulo { display: none; }
 @media (max-width: 900px) {
   /* Celular: la columna va debajo del formulario (como la versión anterior) */
   .acceso-centro { flex-direction: column; gap: 16px; }
   .acceso-lado { width: min(440px, 100%); }
   .acceso-deco__marca, .acceso-deco__grano, .acceso-deco__anis { display: none; }
   .acceso-deco__canela { width: 90px; top: auto; bottom: 2%; right: 2%; opacity: 0.2; }
-  .acceso-lado__lista { grid-template-columns: 1fr; }
-  .acceso-lado__lista li { flex-direction: row; }
 }
 @media (prefers-reduced-motion: reduce) { .acceso-deco svg { animation: none !important; } }
