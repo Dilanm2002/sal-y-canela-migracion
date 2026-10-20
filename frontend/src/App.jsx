@@ -20,6 +20,7 @@ const Privacidad = lazyRecarga(() => import('./pages/Privacidad'));
 const MiCuenta = lazyRecarga(() => import('./pages/MiCuenta'));
 const Acceso = lazyRecarga(() => import('./pages/Acceso'));
 const PantallaMenu = lazyRecarga(() => import('./pages/PantallaMenu'));
+const PoncheSuizo = lazyRecarga(() => import('./pages/PoncheSuizo'));
 
 // Pantallas operativas del personal (con el header público, sin footer)
 const Caja = lazyRecarga(() => import('./pages/Caja'));
@@ -136,6 +137,9 @@ export default function App() {
         <Routes>
           {/* Pantalla de TV del local: sin header ni footer */}
           <Route path="pantalla-menu" element={<PantallaMenu />} />
+          {/* Landing de la colaboración Ponche Suizo × Sal y Canela: página aparte, sin header ni footer */}
+          <Route path="ponche-suizo" element={<PoncheSuizo />} />
+          <Route path="ponche" element={<Navigate to="/ponche-suizo" replace />} />
 
           <Route element={<PublicLayout />}>
             <Route index element={<SoloClientes><Home /></SoloClientes>} />

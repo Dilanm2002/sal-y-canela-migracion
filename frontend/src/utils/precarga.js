@@ -21,6 +21,7 @@ const PRECARGA = [
   [/^\/menu/, () => import('../pages/Menu')],
   [/^\/mi-cuenta/, () => import('../pages/MiCuenta')],
   [/^\/pantalla-menu/, () => import('../pages/PantallaMenu')],
+  [/^\/ponche/, () => import('../pages/PoncheSuizo')],
 ];
 
 
