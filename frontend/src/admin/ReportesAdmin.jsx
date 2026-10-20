@@ -4,7 +4,8 @@
  * KPIs, 3 gráficas con detalle de productos, Control de Caja, pedidos cobrados y Excel de 5 hojas.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, DollarSign, Pencil, Receipt, RefreshCw, TrendingDown, TrendingUp, Wallet, BarChart3 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Download, DollarSign, Pencil, Receipt, RefreshCw, TrendingDown, TrendingUp, Users, Wallet, BarChart3 } from 'lucide-react';
 import { Persona } from '../components/staff/TomadoPor';
 import { useColorPersonal } from '../components/staff/coloresPersonal';
 import '../components/staff/gastoForm.css';
@@ -21,6 +22,7 @@ import {
 } from './analisis/comun';
 import { VentasChart, ProductosChart, CategoriasChart } from './analisis/ReportesCharts';
 import CuadreCaja from './analisis/CuadreCaja';
+import ReporteEmpleados from './analisis/ReporteEmpleados';
 import './analisis/analisis.css';
 import { useHoy } from '../utils/useHoy';
 
@@ -35,7 +37,30 @@ const d2 = (v) => `$${num(v).toFixed(2)}`;
 const detalleOrdenado = (mapa) =>
   Object.entries(mapa).map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre));
 
+const MODULOS = [
+  { value: 'ventas', label: 'Ventas', icon: BarChart3 },
+  { value: 'empleados', label: 'Empleados', icon: Users },
+];
+
+/** Reportes: Ventas (el reporte de siempre) o Empleados (días y horas trabajadas). */
 export default function ReportesAdmin() {
+  const [params, setParams] = useSearchParams();
+  const modulo = params.get('modulo') === 'empleados' ? 'empleados' : 'ventas';
+  return (
+    <>
+      <div className="tabs rep-modulos" role="group" aria-label="Módulos de reportes">
+        {MODULOS.map(({ value, label, icon: Icon }) => (
+          <button key={value} type="button" className="tab" aria-pressed={modulo === value} onClick={() => setParams(value === 'ventas' ? {} : { modulo: value }, { replace: true })}>
+            <Icon size={16} aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </div>
+      {modulo === 'empleados' ? <ReporteEmpleados /> : <ReporteVentas />}
+    </>
+  );
+}
+
+function ReporteVentas() {
   const toast = useToast();
   const [periodo, setPeriodo] = useState('hoy');
   const [diaOffset, setDiaOffset] = useState(0);

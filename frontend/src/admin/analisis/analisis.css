@@ -280,3 +280,35 @@
 
 /* N02 (auditoría v4): en móvil los campos de Consultas a 16 px → iOS no hace auto-zoom al enfocarlos */
 @media (max-width: 768px) { .consultas-input, .consultas-search input { font-size: 16px; } }
+
+/* ── Reportes: selector de módulo (Ventas / Empleados) ── */
+.rep-modulos { margin-bottom: 18px; }
+
+/* ── Reportes › Empleados: filtros en tarjeta, KPIs, tablas con total ── */
+.rep-emp__filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; padding: 16px 18px; margin-bottom: 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 10px rgba(59, 26, 8, 0.05); }
+.rep-emp__emp { flex: 1 1 260px; min-width: 0; }
+.rep-emp__filtros .pa-rango { flex: 1 1 300px; }
+.rep-emp__filtros .field { margin: 0; }
+.rep-emp__botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.rep-emp__botones .btn { min-height: 46px; }
+.rep-emp__excel { border-color: #2E7A5B; color: #1F5C43; }
+.rep-emp__excel:hover:not(:disabled) { background: #EAF6F0; }
+.rep-emp__contexto { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; font-size: 0.9rem; color: var(--text-muted); }
+.rep-emp__contexto svg { color: var(--adm-brand, var(--primary)); }
+.rep-emp__contexto strong { color: var(--adm-dark, var(--brown-dark)); }
+.rep-emp__kpis { margin-bottom: 18px; }
+.rep-emp__bloque + .rep-emp__bloque { margin-top: 22px; }
+.rep-emp__bloque h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; font-weight: 800; color: var(--adm-dark, var(--brown-dark)); }
+.rep-emp__bloque h3 svg { color: var(--adm-brand, var(--primary)); }
+.rep-emp__dia { text-transform: capitalize; }
+.rep-emp__horas { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--adm-dark, var(--brown-dark)); }
+.rep-emp__tabla tfoot .rep-emp__total th, .rep-emp__tabla tfoot .rep-emp__total td { background: #F7EBDD; border-top: 2px solid var(--adm-dark, var(--brown-dark)); font-weight: 800; color: var(--adm-dark, var(--brown-dark)); font-size: 1rem; }
+.rep-emp__tabla tfoot .rep-emp__total th { text-align: left; }
+@media (max-width: 640px) {
+  .rep-emp__filtros { padding: 14px; }
+  .rep-emp__botones, .rep-emp__botones .btn { width: 100%; justify-content: center; }
+  .rep-emp__botones { display: grid; grid-template-columns: 1fr 1fr; }
+  .rep-emp__tabla tfoot .rep-emp__total th, .rep-emp__tabla tfoot .rep-emp__total td { border-top: 0; }
+  .rep-emp__tabla tfoot tr.rep-emp__total { display: flex; justify-content: space-between; align-items: center; border: 1.5px solid var(--adm-dark, var(--brown-dark)); }
+  .rep-emp__tabla tfoot .rep-emp__total td::before { display: none; }
+}
