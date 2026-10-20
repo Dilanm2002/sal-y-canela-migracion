@@ -13,7 +13,9 @@ import { dinero, sinAcentos } from '../utils/format';
 import { DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
 import { useSinBandasNegras } from '../utils/useSinBandasNegras';
 import Locales from './ponche/Locales';
+import PoncheInteractivo from './ponche/PoncheInteractivo';
 import './ponche/ponche.css';
+import './ponche/ponche-show.css';
 
 const VIDEO = '/media/acceso.mp4';
 const MAPA = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Sal y Canela, ${DIRECCION_NEGOCIO}`)}`;
@@ -63,7 +65,12 @@ function useRevelar(raiz) {
       for (const en of entradas) if (en.isIntersecting) { en.target.classList.add('ps-visible'); io.unobserve(en.target); }
     }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
     els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    // Elementos que se montan después (p. ej. cuando llega la carta): también se observan
+    const mo = new MutationObserver(() => {
+      raiz.current?.querySelectorAll('[data-ps-reveal]:not(.ps-visible)').forEach((e) => io.observe(e));
+    });
+    if (raiz.current) mo.observe(raiz.current, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
   }, [raiz]);
 }
 
@@ -172,11 +179,12 @@ export default function PoncheSuizo() {
   const postre = useMemo(() => buscarPlato(platos, /cheesecake|torta|pastel/i), [platos]);
   const precioPonche = precioDe(ponche);
 
-  const MARIDAJE = [
-    { icono: CupSoda, titulo: ponche?.plat_nombre ?? 'Ponche Suizo', texto: 'Espumoso, cremoso y servido bien frío. La receta ambateña de siempre.', precio: precioPonche, to: MENU_PONCHE, destacado: true },
-    { icono: Wheat, titulo: aplanchado?.plat_nombre ?? 'Aplanchados', texto: 'Hojaldre crocante y dulce: el compañero clásico del ponche en Ambato.', precio: precioDe(aplanchado), to: '/menu?q=Aplanch' },
-    { icono: CakeSlice, titulo: postre?.plat_nombre ?? 'Algo dulce', texto: 'En Ambato el ponche va con torta artesanal; aquí lo acompaña el postre de la casa.', precio: precioDe(postre), to: postre ? `/menu?q=${encodeURIComponent(postre.plat_nombre)}` : '/menu' },
-    { icono: Cookie, titulo: 'Bocaditos de la casa', texto: 'Empanadas, sanduches y dulces de nuestra cocina para completar la tarde.', to: '/menu' },
+  // `id` fijo: el nombre cambia cuando llega la carta (p. ej. «Algo dulce» → «Cheesecake») y la tarjeta
+  // no debe volver a montarse (si no, se queda invisible esperando su animación de entrada)
+  const ACOMPANANTES = [
+    { id: 'aplanchado', icono: Wheat, titulo: aplanchado?.plat_nombre ?? 'Aplanchados', texto: 'Hojaldre crocante y dulce: el compañero clásico del ponche en Ambato.', precio: precioDe(aplanchado), to: '/menu?q=Aplanch' },
+    { id: 'postre', icono: CakeSlice, titulo: postre?.plat_nombre ?? 'Algo dulce', texto: 'En Ambato va con torta artesanal; aquí, con el postre de la casa.', precio: precioDe(postre), to: postre ? `/menu?q=${encodeURIComponent(postre.plat_nombre)}` : '/menu' },
+    { id: 'bocaditos', icono: Cookie, titulo: 'Bocaditos de la casa', texto: 'Empanadas, sanduches y dulces de nuestra cocina.', to: '/menu' },
   ];
 
   const irA = (id) => (e) => {
@@ -334,6 +342,13 @@ export default function PoncheSuizo() {
           </div>
         </section>
 
+        {/* ── Sírvete uno: el vaso interactivo ── */}
+        <section id="ps-show" className="ps-seccion ps-showcase" aria-labelledby="ps-show-t">
+          <div className="ps-wrap" data-ps-reveal>
+            <PoncheInteractivo precio={precioPonche} menuPonche={MENU_PONCHE} />
+          </div>
+        </section>
+
         {/* ── Capítulo 3: cómo se disfruta ── */}
         <section id="ps-disfruta" className="ps-seccion ps-disfruta" aria-labelledby="ps-disfruta-t">
           <div className="ps-wrap">
@@ -342,24 +357,40 @@ export default function PoncheSuizo() {
               <h2 id="ps-disfruta-t">Cómo se <em>disfruta</em></h2>
               <p>Así lo piden en Ambato desde hace décadas: un vaso bien frío y algo dulce o crocante al lado.</p>
             </header>
-            <ul className="ps-ritual" data-ps-reveal>
-              <li><Snowflake size={20} aria-hidden="true" /><strong>Bien frío</strong><span>Recién servido, para el calor de la tarde</span></li>
-              <li><Sparkles size={20} aria-hidden="true" /><strong>Espumoso</strong><span>Batido a mano, con su espuma de siempre</span></li>
-              <li><HandHeart size={20} aria-hidden="true" /><strong>Para todos</strong><span>Lo disfrutan grandes y chicos</span></li>
-            </ul>
-            <div className="ps-maridaje">
-              {MARIDAJE.map((m) => (
-                <Inclinable key={m.titulo} className={`ps-plato${m.destacado ? ' ps-plato--destacado' : ''}`} data-ps-reveal>
-                  <span className="ps-plato__ico" aria-hidden="true"><m.icono size={26} /></span>
-                  {m.destacado && <span className="ps-plato__tag">La estrella</span>}
-                  <h3>{m.titulo}</h3>
-                  <p>{m.texto}</p>
-                  <div className="ps-plato__pie">
-                    {m.precio ? <span className="ps-plato__precio">{dinero(m.precio)}</span> : <span className="ps-plato__precio ps-plato__precio--vacio">En la carta</span>}
-                    <Link to={m.to} className="ps-plato__link" aria-label={`Ver ${m.titulo} en el menú`}>Ver en el menú <ArrowRight size={15} aria-hidden="true" /></Link>
-                  </div>
-                </Inclinable>
-              ))}
+            {/* El ritual en 3 pasos, unidos por una línea */}
+            <ol className="ps-ritual" data-ps-reveal>
+              <li><span className="ps-ritual__n">01</span><Snowflake size={20} aria-hidden="true" /><strong>Bien frío</strong><span>Recién servido, para el calor de la tarde</span></li>
+              <li><span className="ps-ritual__n">02</span><Sparkles size={20} aria-hidden="true" /><strong>Espumoso</strong><span>Batido a mano, con su espuma de siempre</span></li>
+              <li><span className="ps-ritual__n">03</span><HandHeart size={20} aria-hidden="true" /><strong>Para todos</strong><span>Lo disfrutan grandes y chicos</span></li>
+            </ol>
+
+            {/* Bento: el ponche como protagonista y sus acompañantes en filas */}
+            <div className="ps-bento">
+              <Inclinable className="ps-estrella" data-ps-reveal>
+                <span className="ps-estrella__tag">La estrella</span>
+                <span className="ps-estrella__ico" aria-hidden="true"><CupSoda size={30} /></span>
+                <h3>{ponche?.plat_nombre ?? 'Ponche Suizo'}</h3>
+                <p>Espumoso, cremoso y servido bien frío. La receta ambateña de siempre, ahora en Quito.</p>
+                <div className="ps-estrella__pie">
+                  <span className={`ps-estrella__precio${precioPonche ? '' : ' sin-precio'}`}>{precioPonche ? dinero(precioPonche) : 'Precio en la carta'}{precioPonche && <small>el vaso</small>}</span>
+                  <Link to={MENU_PONCHE} className="ps-btn">Pídelo <ArrowRight size={16} aria-hidden="true" /></Link>
+                </div>
+              </Inclinable>
+              <div className="ps-acomp" data-ps-reveal>
+                <p className="ps-acomp__titulo">Para acompañar</p>
+                <ul>
+                  {ACOMPANANTES.map((m) => (
+                    <li key={m.id}>
+                      <Link to={m.to} className="ps-acomp__fila" aria-label={`${m.titulo}${m.precio ? `, ${dinero(m.precio)}` : ''}: ver en el menú`}>
+                        <span className="ps-acomp__ico" aria-hidden="true"><m.icono size={22} /></span>
+                        <span className="ps-acomp__txt"><strong>{m.titulo}</strong><span>{m.texto}</span></span>
+                        <span className={`ps-acomp__precio${m.precio ? '' : ' sin-precio'}`}>{m.precio ? dinero(m.precio) : 'Ver carta'}</span>
+                        <span className="ps-acomp__ir" aria-hidden="true"><ArrowRight size={18} /></span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </section>

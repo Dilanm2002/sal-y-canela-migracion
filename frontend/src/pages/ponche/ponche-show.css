@@ -1,0 +1,146 @@
+/* ══ Landing Ponche Suizo › «Sírvete uno» (vaso interactivo) y «Cómo se disfruta» (ritual + bento) ══ */
+
+.ps-showcase { background: radial-gradient(70% 70% at 30% 40%, #5A2E14 0%, var(--ps-cafe-2) 55%, var(--ps-cafe) 100%); color: var(--ps-crema-2); overflow: hidden; }
+.ps-showcase .ps-capitulo { color: var(--ps-caramelo); }
+.ps-show { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.ps-show__escena { position: relative; display: grid; place-items: center; }
+.ps-show__vaso { position: relative; width: min(100%, 420px); aspect-ratio: 300 / 460; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 24px; }
+.ps-show__vaso:active { cursor: grabbing; }
+.ps-show__vaso > .ps-show__svg { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.35)); }
+.ps-show__aura { position: absolute; inset: 8% -10% 14%; border-radius: 50%; background: radial-gradient(circle, rgba(232, 168, 92, 0.32), rgba(191, 227, 236, 0.12) 45%, transparent 70%); filter: blur(8px); animation: ps-latir 4s ease-in-out infinite; }
+.ps-show__sombra { fill: rgba(0, 0, 0, 0.45); filter: blur(6px); }
+
+/* Líquido: ola en bucle y burbujas */
+.ps-show__ola { animation: ps-ola 2.4s linear infinite; }
+.ps-show__ola--atras { animation-duration: 3.4s; animation-direction: reverse; opacity: 0.8; }
+@keyframes ps-ola { to { transform: translateX(80px); } }
+.ps-show__burbujas circle { fill: rgba(255, 253, 247, 0.75); animation: ps-burbuja 3s ease-in infinite; }
+@keyframes ps-burbuja { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-230px); opacity: 0; } }
+.agitando .ps-show__burbujas circle { animation-duration: 0.9s !important; }
+
+/* Chorro, corona, canela y pajita según la fase */
+.ps-show__chorro { fill: #E3B57C; opacity: 0; transform-origin: 150px -40px; transform: scaleY(0); transition: opacity 0.3s, transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.fase-sirviendo .ps-show__chorro { opacity: 1; transform: scaleY(1); }
+.ps-show__corona { transform-origin: 150px 46px; transform: scale(0.2, 0); opacity: 0; transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s; }
+.fase-listo .ps-show__corona { transform: scale(1); opacity: 1; }
+.ps-show__canela { fill: #7A3410; opacity: 0; transform: translateY(-40px); }
+.fase-listo .ps-show__canela { animation: ps-canela 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) forwards; }
+@keyframes ps-canela { to { opacity: 0.9; transform: none; } }
+.ps-show__pajita { opacity: 0; transform: translateY(-30px); transition: opacity 0.4s 0.5s, transform 0.6s 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.fase-listo .ps-show__pajita { opacity: 1; transform: none; }
+
+/* Chispas al servir */
+.ps-show__chispas { position: absolute; left: 50%; top: 9%; z-index: 2; pointer-events: none; }
+.ps-show__chispas i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--ps-caramelo); box-shadow: 0 0 10px var(--ps-caramelo); animation: ps-chispa 0.9s ease-out forwards; }
+.ps-show__chispas i:nth-child(3n) { background: var(--ps-hielo); box-shadow: 0 0 10px var(--ps-hielo); }
+@keyframes ps-chispa { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(0.2); opacity: 0; } }
+
+/* Copos de frío */
+.ps-show__copo { position: absolute; z-index: 2; color: var(--ps-hielo); opacity: 0.7; animation: ps-copo 6s ease-in-out infinite; }
+.ps-show__copo.c0 { left: 4%; top: 22%; }
+.ps-show__copo.c1 { right: 6%; top: 12%; animation-delay: -1.5s; }
+.ps-show__copo.c2 { left: 10%; bottom: 26%; animation-delay: -3s; }
+.ps-show__copo.c3 { right: 2%; bottom: 40%; animation-delay: -4.2s; }
+.ps-show__copo.c4 { left: 46%; top: -2%; animation-delay: -2.2s; }
+@keyframes ps-copo { 50% { transform: translateY(-12px) rotate(40deg); opacity: 1; } }
+
+/* Etiquetas alrededor del vaso */
+.ps-show__etq { position: absolute; z-index: 3; display: grid; padding: 8px 12px; border-radius: 12px; background: rgba(255, 248, 239, 0.96); color: var(--ps-tinta); box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.6); white-space: nowrap; text-align: left; opacity: 0; transform: translateY(8px) scale(0.96); transition: opacity 0.4s ease, transform 0.4s ease; pointer-events: none; }
+.ps-show__etq.on { opacity: 1; transform: none; }
+.ps-show__etq strong { font-size: 0.84rem; font-weight: 800; padding-right: 16px; }
+.ps-show__etq small { font-size: 0.74rem; color: var(--ps-tinta-2); }
+.ps-show__etq svg { position: absolute; top: 9px; right: 10px; color: #2A7A8C; }
+.ps-show__etq--izq { left: -14%; }
+.ps-show__etq--der { right: -14%; }
+.ps-show__etq--izq::after, .ps-show__etq--der::after { content: ''; position: absolute; top: 50%; width: 22px; height: 1.5px; background: rgba(255, 248, 239, 0.6); }
+.ps-show__etq--izq::after { right: -22px; }
+.ps-show__etq--der::after { left: -22px; }
+.ps-show__pista { position: absolute; left: 50%; bottom: -6px; z-index: 3; translate: -50% 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 248, 239, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 248, 239, 0.3); color: var(--ps-crema); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; animation: ps-pista 2.4s ease-in-out infinite; }
+@keyframes ps-pista { 50% { transform: translateX(6px); } }
+
+/* Texto y compra */
+.ps-show__texto h2 { font-family: var(--ps-serif); font-weight: 800; font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1.02; letter-spacing: -0.015em; }
+.ps-show__texto h2 em { font-weight: 500; color: var(--ps-caramelo); }
+.ps-show__lead { margin-top: 18px; max-width: 46ch; font-size: 1.08rem; line-height: 1.7; color: rgba(255, 248, 239, 0.86); }
+.ps-show__precio { display: inline-flex; align-items: baseline; gap: 12px; margin-top: 26px; padding: 12px 18px; border-radius: 16px; background: rgba(255, 248, 239, 0.07); box-shadow: inset 0 0 0 1px rgba(232, 168, 92, 0.35); }
+.ps-show__precio span { font-weight: 700; color: var(--ps-crema); }
+.ps-show__precio strong { font-family: var(--ps-serif); font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--ps-caramelo); }
+.ps-show__ctas { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 24px; }
+.ps-show__pedir { animation: ps-pedir 2.6s ease-in-out infinite; }
+@keyframes ps-pedir { 0%, 100% { box-shadow: 0 10px 26px -10px rgba(185, 88, 29, 0.75), 0 0 0 0 rgba(232, 168, 92, 0.5); } 50% { box-shadow: 0 10px 26px -10px rgba(185, 88, 29, 0.75), 0 0 0 10px rgba(232, 168, 92, 0); } }
+.ps-show__mini { display: flex; flex-wrap: wrap; gap: 8px; }
+.ps-showcase .ps-btn--ghost-osc { color: var(--ps-crema) !important; box-shadow: inset 0 0 0 1.5px rgba(255, 248, 239, 0.55); }
+.ps-showcase .ps-btn--ghost-osc:hover { background: rgba(255, 248, 239, 0.1); box-shadow: inset 0 0 0 1.5px var(--ps-caramelo); }
+.ps-showcase .ps-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.ps-showcase :focus-visible { outline-color: var(--ps-caramelo); }
+
+/* ══ Cómo se disfruta: ritual en 3 pasos (una sola tira) ══ */
+.ps-disfruta .ps-ritual { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; max-width: 980px; margin: 0 auto 44px; padding: 8px; border-radius: 20px; background: rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(74, 37, 16, 0.1); }
+.ps-disfruta .ps-ritual li { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "ico t" "ico s"; align-items: center; column-gap: 12px; padding: 14px 18px; border-radius: 14px; background: transparent; box-shadow: none; }
+.ps-disfruta .ps-ritual li + li::before { content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 1px; background: rgba(74, 37, 16, 0.14); }
+.ps-disfruta .ps-ritual svg { grid-area: ico; grid-row: auto; }
+.ps-disfruta .ps-ritual strong { grid-area: t; }
+.ps-disfruta .ps-ritual > li > span:not(.ps-ritual__n) { grid-area: s; }
+.ps-ritual__n { position: absolute; top: 10px; right: 14px; font-family: var(--ps-serif); font-style: italic; font-size: 0.9rem; font-weight: 700; color: var(--ps-canela); }
+
+/* ══ Bento: el ponche protagonista + acompañantes en filas ══ */
+.ps-bento { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 20px; align-items: stretch; }
+.ps-estrella { position: relative; display: flex; flex-direction: column; padding: clamp(28px, 4vw, 40px); border-radius: 26px; color: var(--ps-crema-2); background: radial-gradient(120% 90% at 85% 0%, #7A3E1A 0%, var(--ps-cafe-3) 40%, var(--ps-cafe-2) 100%); box-shadow: 0 34px 60px -34px rgba(30, 13, 4, 0.85); overflow: hidden; }
+.ps-estrella::before { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(191, 227, 236, 0.2), transparent 65%); pointer-events: none; }
+.ps-estrella__tag { align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: var(--ps-hielo-2); color: #1F6170; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.ps-estrella__ico { display: grid; place-items: center; width: 70px; height: 70px; margin-top: 26px; border-radius: 20px; background: rgba(191, 227, 236, 0.14); box-shadow: inset 0 0 0 1px rgba(191, 227, 236, 0.3); color: var(--ps-hielo); }
+.ps-estrella h3 { margin-top: 22px; font-family: var(--ps-serif); font-size: clamp(2rem, 3.4vw, 2.6rem); font-weight: 800; line-height: 1.05; }
+.ps-estrella p { margin-top: 12px; max-width: 36ch; line-height: 1.7; color: rgba(255, 248, 239, 0.84); }
+.ps-estrella__pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: auto; padding-top: 28px; }
+.ps-estrella__precio { display: flex; flex-direction: column; font-family: var(--ps-serif); font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--ps-caramelo); font-variant-numeric: tabular-nums; }
+.ps-estrella__precio small { margin-top: 4px; font-family: 'Inter', sans-serif; font-size: 0.8rem; font-weight: 600; color: rgba(255, 248, 239, 0.75); }
+
+.ps-acomp { display: flex; flex-direction: column; padding: clamp(20px, 3vw, 28px); border-radius: 26px; background: #fff; box-shadow: 0 30px 60px -38px rgba(74, 37, 16, 0.5), inset 0 0 0 1px rgba(74, 37, 16, 0.08); }
+.ps-acomp__titulo { margin-bottom: 10px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ps-canela); }
+.ps-acomp ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; flex: 1; align-content: space-between; }
+.ps-acomp__fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 76px; padding: 12px 14px; border-radius: 18px; color: var(--ps-tinta) !important; text-decoration: none; transition: background 0.2s, box-shadow 0.2s; }
+.ps-acomp__fila:hover { background: #FDF3E6; box-shadow: inset 0 0 0 1px rgba(156, 67, 22, 0.25); }
+.ps-acomp__ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(145deg, rgba(232, 168, 92, 0.32), rgba(156, 67, 22, 0.1)); color: var(--ps-canela); }
+.ps-acomp__txt { display: flex; flex-direction: column; min-width: 0; }
+.ps-acomp__txt strong { font-family: var(--ps-serif); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.ps-acomp__txt span { margin-top: 3px; font-size: 0.9rem; line-height: 1.5; color: var(--ps-tinta-2); }
+.ps-acomp__precio { font-family: var(--ps-serif); font-size: 1.35rem; font-weight: 800; color: var(--ps-canela); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ps-acomp__ir { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(43, 20, 7, 0.55); color: var(--ps-tinta); transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s; }
+.ps-acomp__fila:hover .ps-acomp__ir { background: var(--ps-canela); color: #fff; box-shadow: none; transform: translateX(3px); }
+
+@media (max-width: 980px) {
+  .ps-show { grid-template-columns: 1fr; text-align: center; }
+  .ps-show__texto { order: -1; }
+  .ps-show__lead { margin-inline: auto; }
+  .ps-show__ctas { align-items: center; }
+  .ps-show__mini { justify-content: center; }
+  .ps-bento { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .ps-show__vaso { width: min(70%, 300px); }
+  .ps-show__etq { padding: 6px 9px; }
+  .ps-show__etq strong { font-size: 0.76rem; }
+  .ps-show__etq small { display: none; }
+  .ps-show__etq svg { display: none; }
+  .ps-show__etq strong { padding-right: 0; }
+  .ps-show__etq--izq { left: -24%; }
+  .ps-show__etq--der { right: -24%; }
+  .ps-show__etq::after { display: none; }
+  .ps-show__ctas .ps-btn--lg { width: 100%; }
+  .ps-disfruta .ps-ritual { grid-template-columns: 1fr; }
+  .ps-disfruta .ps-ritual li + li::before { left: 18%; right: 18%; top: 0; bottom: auto; width: auto; height: 1px; }
+  .ps-acomp__fila { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ico txt ir" "ico precio ir"; row-gap: 2px; }
+  .ps-acomp__ico { grid-area: ico; width: 46px; height: 46px; }
+  .ps-acomp__txt { grid-area: txt; }
+  .ps-acomp__precio { grid-area: precio; font-size: 1.15rem; }
+  .ps-acomp__ir { grid-area: ir; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-show__corona, .ps-show__pajita { transform: none !important; opacity: 1 !important; }
+  .ps-show__canela { opacity: 0.9 !important; transform: none !important; }
+  .ps-show__pista { display: none; }
+}
+
+/* Sin precio todavía (la carta no respondió): texto chico, no parece un precio */
+.ps-estrella__precio.sin-precio { font-family: 'Inter', sans-serif; font-size: 1rem; font-weight: 700; color: var(--ps-crema); }
+.ps-acomp__precio.sin-precio { font-family: 'Inter', sans-serif; font-size: 0.86rem; font-weight: 700; }

@@ -22,8 +22,9 @@
   --ps-cafe: #1E0D04;
   --ps-cafe-2: #2E1609;
   --ps-cafe-3: #4A2510;
-  --ps-canela: #B8561F;
-  --ps-canela-2: #D9772F;
+  /* Canela oscurecida para contraste AA: blanco sobre el tono más claro del botón = 4.7:1 */
+  --ps-canela: #9C4316;
+  --ps-canela-2: #B9581D;
   --ps-caramelo: #E8A85C;
   --ps-crema: #F8ECDC;
   --ps-crema-2: #FFF8EF;
@@ -51,7 +52,9 @@
 .ps-wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
 .ps :where(a) { color: inherit; }
 .ps :where(a):hover { color: inherit; } /* el hover global pinta los enlaces de canela */
-.ps :focus-visible { outline: 3px solid var(--ps-caramelo); outline-offset: 3px; border-radius: 6px; }
+/* Foco visible ≥ 3:1: canela sobre fondos claros, caramelo sobre los oscuros */
+.ps :focus-visible { outline: 3px solid var(--ps-canela); outline-offset: 3px; border-radius: 6px; }
+.ps .ps-locales__tab[aria-selected='true']:focus-visible { outline-color: var(--ps-caramelo); }
 
 .ps-saltar { position: absolute; left: 16px; top: -60px; z-index: 60; padding: 10px 16px; border-radius: 10px; background: var(--ps-canela); color: #fff !important; font-weight: 700; text-decoration: none; }
 .ps-saltar:focus { top: 12px; }
@@ -75,7 +78,7 @@
 .ps-btn--bloque { width: 100%; }
 .ps-btn--ghost { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45); backdrop-filter: blur(6px); }
 .ps-btn--ghost:hover { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8); }
-.ps-btn--ghost-osc { background: transparent; color: var(--ps-tinta) !important; box-shadow: inset 0 0 0 1.5px rgba(43, 20, 7, 0.35); }
+.ps-btn--ghost-osc { background: transparent; color: var(--ps-tinta) !important; box-shadow: inset 0 0 0 1.5px rgba(43, 20, 7, 0.6); } /* borde ≥ 3:1 */
 .ps-btn--ghost-osc:hover { background: rgba(184, 86, 31, 0.08); box-shadow: inset 0 0 0 1.5px var(--ps-canela); }
 
 /* ── Barra superior ── */
@@ -193,12 +196,12 @@
 .ps-mini-cta p { font-family: var(--ps-serif); font-style: italic; font-size: clamp(1.2rem, 2.2vw, 1.5rem); color: var(--ps-crema); }
 
 /* ── Cifras ── */
-.ps-cifras { padding: clamp(56px, 7vw, 84px) 0; background: linear-gradient(135deg, var(--ps-canela) 0%, #8E3F14 100%); color: #fff; }
+.ps-cifras { padding: clamp(56px, 7vw, 84px) 0; background: linear-gradient(135deg, var(--ps-canela) 0%, #7A3410 100%); color: #fff; }
 .ps-cifras__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .ps-cifra { text-align: center; padding: 8px; }
 .ps-cifra + .ps-cifra { border-left: 1px solid rgba(255, 255, 255, 0.18); }
 .ps-cifra__num { display: block; font-family: var(--ps-serif); font-size: clamp(2.6rem, 5vw, 3.8rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.ps-cifra__lbl { display: block; margin-top: 10px; font-size: 0.92rem; color: rgba(255, 248, 239, 0.85); }
+.ps-cifra__lbl { display: block; margin-top: 10px; font-size: 0.92rem; color: var(--ps-crema-2); }
 
 /* ── Capítulo 3: cómo se disfruta ── */
 .ps-disfruta { background: var(--ps-crema-2); }
@@ -208,23 +211,6 @@
 .ps-ritual svg { grid-row: span 2; display: block; padding: 9px; width: 40px; height: 40px; border-radius: 12px; background: var(--ps-hielo-2); color: #2A7A8C; }
 .ps-ritual strong { font-weight: 800; }
 .ps-ritual span { font-size: 0.86rem; color: var(--ps-tinta-2); }
-.ps-maridaje { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.ps-plato { display: flex; flex-direction: column; padding: 30px 28px 24px; border-radius: var(--ps-radio); background: #fff; box-shadow: 0 24px 50px -32px rgba(74, 37, 16, 0.45), inset 0 0 0 1px rgba(74, 37, 16, 0.08); }
-.ps-plato:hover { box-shadow: 0 34px 60px -30px rgba(74, 37, 16, 0.55), inset 0 0 0 1px rgba(184, 86, 31, 0.25); }
-.ps-plato__ico { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(145deg, rgba(232, 168, 92, 0.3), rgba(184, 86, 31, 0.12)); color: var(--ps-canela); }
-.ps-plato__tag { position: absolute; top: 22px; right: 22px; padding: 5px 11px; border-radius: 999px; background: var(--ps-hielo-2); color: #1F6170; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.ps-plato h3 { margin-top: 20px; font-family: var(--ps-serif); font-size: 1.55rem; font-weight: 800; }
-.ps-plato p { margin-top: 10px; flex: 1; line-height: 1.65; color: var(--ps-tinta-2); }
-.ps-plato__pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px dashed rgba(74, 37, 16, 0.18); }
-.ps-plato__precio { font-family: var(--ps-serif); font-size: 1.6rem; font-weight: 800; color: var(--ps-canela); font-variant-numeric: tabular-nums; }
-.ps-plato__precio--vacio { font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--ps-tinta-2); }
-.ps-plato__link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; font-weight: 700; color: var(--ps-canela) !important; text-decoration: none; }
-.ps-plato__link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.ps-plato--destacado { background: linear-gradient(165deg, #2E1609, #4A2510); color: var(--ps-crema-2); }
-.ps-plato--destacado p { color: rgba(255, 248, 239, 0.8); }
-.ps-plato--destacado .ps-plato__ico { background: rgba(191, 227, 236, 0.14); color: var(--ps-hielo); }
-.ps-plato--destacado .ps-plato__pie { border-top-color: rgba(255, 248, 239, 0.18); }
-.ps-plato--destacado .ps-plato__precio, .ps-plato--destacado .ps-plato__link { color: var(--ps-caramelo) !important; }
 
 /* ── Visítanos + cierre ── */
 .ps-visita { background: linear-gradient(180deg, var(--ps-crema-2) 0%, var(--ps-crema) 100%); }
@@ -317,9 +303,6 @@
 .ps-valores strong { display: block; font-size: 1.02rem; font-weight: 800; }
 .ps-valores p { margin-top: 6px; font-size: 0.94rem; line-height: 1.6; color: var(--ps-tinta-2); }
 
-/* Maridaje con 4 tarjetas */
-.ps-maridaje { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ps-plato h3 { font-size: 1.4rem; }
 
 /* ── Dónde encontrarlo: pestañas + panel ── */
 .ps-donde { background: linear-gradient(180deg, var(--ps-crema) 0%, var(--ps-crema-2) 100%); }
@@ -369,7 +352,6 @@
 .ps-redes a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 248, 239, 0.25); color: var(--ps-crema) !important; transition: background 0.2s, box-shadow 0.2s, transform 0.2s; }
 .ps-redes a:hover { background: var(--ps-canela); box-shadow: none; transform: translateY(-2px); }
 
-@media (max-width: 1100px) { .ps-maridaje { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; } }
 @media (max-width: 980px) {
   .ps-locales { grid-template-columns: 1fr; }
   .ps-locales__tabs { grid-auto-flow: column; grid-auto-columns: minmax(190px, max-content); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
@@ -380,7 +362,6 @@
 }
 @media (max-width: 760px) {
   .ps-valores ul { grid-template-columns: 1fr; }
-  .ps-maridaje { grid-template-columns: 1fr; }
   .ps-horario th, .ps-horario td { padding: 9px 8px; font-size: 0.92rem; }
   .ps-locales__acciones .ps-btn { flex: 1 1 auto; }
 }
