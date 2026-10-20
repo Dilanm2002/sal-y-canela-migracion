@@ -10,16 +10,20 @@
 .ps-show__aura { position: absolute; inset: 8% -10% 14%; border-radius: 50%; background: radial-gradient(circle, rgba(232, 168, 92, 0.32), rgba(191, 227, 236, 0.12) 45%, transparent 70%); filter: blur(8px); animation: ps-latir 4s ease-in-out infinite; }
 .ps-show__sombra { fill: rgba(0, 0, 0, 0.45); filter: blur(6px); }
 
-/* Líquido: ola en bucle y burbujas */
-.ps-show__ola { animation: ps-ola 2.4s linear infinite; }
-.ps-show__ola--atras { animation-duration: 3.4s; animation-direction: reverse; opacity: 0.8; }
+/* Líquido espeso (casi un helado): ola baja y lenta, vetas cremosas que se mueven despacio, sin burbujas */
+.ps-show__ola { animation: ps-ola 7s linear infinite; }
+.ps-show__ola--atras { animation-duration: 9s; animation-direction: reverse; opacity: 0.8; }
 @keyframes ps-ola { to { transform: translateX(80px); } }
-.ps-show__burbujas circle { fill: rgba(255, 253, 247, 0.75); animation: ps-burbuja 3s ease-in infinite; }
-@keyframes ps-burbuja { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-230px); opacity: 0; } }
-.agitando .ps-show__burbujas circle { animation-duration: 0.9s !important; }
+.ps-show__vetas path { transform-box: fill-box; transform-origin: center; animation: ps-veta 12s ease-in-out infinite alternate; }
+@keyframes ps-veta { 0% { transform: translate(-10px, 3px) scaleX(0.96); } 50% { transform: translate(6px, -4px) scaleX(1.04); } 100% { transform: translate(12px, 4px) scaleX(0.98); } }
+/* Al agitar se remueve: las vetas giran y se mezclan rápido un momento */
+.agitando .ps-show__vetas path { animation: ps-remover 0.7s ease-in-out 2 alternate !important; }
+@keyframes ps-remover { 0% { transform: translate(-16px, 0) rotate(-6deg); } 100% { transform: translate(16px, -6px) rotate(6deg); } }
+.ps-show__brillo { animation: ps-brillo-crema 6s ease-in-out infinite alternate; }
+@keyframes ps-brillo-crema { to { transform: translateX(10px); opacity: 0.1; } }
 
 /* Chorro, corona, canela y pajita según la fase */
-.ps-show__chorro { fill: #E3B57C; opacity: 0; transform-origin: 150px -40px; transform: scaleY(0); transition: opacity 0.3s, transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.ps-show__chorro { fill: #EAC48F; opacity: 0; transform-origin: 150px -40px; transform: scaleY(0); transition: opacity 0.3s, transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .fase-sirviendo .ps-show__chorro { opacity: 1; transform: scaleY(1); }
 .ps-show__corona { transform-origin: 150px 46px; transform: scale(0.2, 0); opacity: 0; transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s; }
 .fase-listo .ps-show__corona { transform: scale(1); opacity: 1; }

@@ -2,7 +2,7 @@
  * Landing Ponche Suizo › «Sírvete uno»: vaso de ponche en SVG que se puede mover.
  * - Al aparecer en pantalla se sirve solo (chorro, el vaso se llena con una ola, sube la espuma y cae la canela).
  * - Se arrastra (mouse o dedo) para inclinarlo, con física de resorte: el líquido queda nivelado y la espuma tiembla.
- * - «Agítalo» lo sacude y suelta burbujas; «Servir otro» lo vuelve a llenar. Flechas ← → lo inclinan con el teclado.
+ * - «Agítalo» lo sacude y remueve sus vetas cremosas (es espeso, casi un helado: sin burbujas); «Servir otro» lo vuelve a llenar. Flechas ← → lo inclinan con el teclado.
  * Con «reducir movimiento» se muestra lleno y quieto.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,21 +17,31 @@ const NIVEL_VACIO = 330;
 const NIVEL_LLENO = 62;
 const SERVIR_MS = 2300;
 
-// Ola de la superficie: un trazo ancho que se desplaza en bucle (periodo 80 px)
+// Superficie: el ponche es espeso (casi un helado), así que la ola es baja y lenta (periodo 80 px)
 const OLA = (() => {
   let d = 'M -240 0';
-  for (let x = -240; x <= 560; x += 20) d += ` Q ${x + 10} ${x % 40 === 0 ? -7 : 7} ${x + 20} 0`;
+  for (let x = -240; x <= 560; x += 20) d += ` Q ${x + 10} ${x % 40 === 0 ? -3 : 3} ${x + 20} 0`;
   return `${d} L 560 400 L -240 400 Z`;
 })();
 
-const BURBUJAS = Array.from({ length: 14 }, (_, i) => ({ x: 105 + ((i * 37) % 95), r: 2 + (i % 3), d: 2.6 + (i % 5) * 0.55, t: (i * 0.41) % 3 }));
+/**
+ * Vetas cremosas (en lugar de burbujas, que lo harían parecer gaseosa): trazos suaves de caramelo y
+ * crema que se mueven despacio dentro del vaso, como un batido espeso.
+ */
+const VETAS = [
+  { d: 'M 70 40 C 110 20, 150 70, 190 45 S 250 30, 260 60', w: 14, c: '#F6E2C2', o: 0.55, t: 11 },
+  { d: 'M 60 95 C 100 120, 140 70, 185 100 S 240 125, 255 95', w: 10, c: '#C98F52', o: 0.35, t: 14 },
+  { d: 'M 75 150 C 115 130, 150 180, 195 150 S 235 135, 250 160', w: 16, c: '#FBEBD3', o: 0.45, t: 12 },
+  { d: 'M 90 205 C 125 225, 150 185, 185 210 S 215 230, 225 205', w: 9, c: '#B97A3E', o: 0.3, t: 16 },
+  { d: 'M 100 250 C 125 235, 155 265, 185 248 S 205 240, 210 255', w: 12, c: '#F3D9B3', o: 0.5, t: 13 },
+];
 const CANELA = Array.from({ length: 22 }, (_, i) => ({ x: 92 + ((i * 53) % 118), y: 18 + ((i * 29) % 26), r: 1.3 + (i % 3) * 0.5 }));
 const CHISPAS = Array.from({ length: 10 }, (_, i) => ({ a: (i / 10) * Math.PI * 2, d: 70 + (i % 3) * 16 }));
 
 const ETIQUETAS = [
   { lado: 'izq', top: '18%', titulo: 'Espuma artesanal', texto: 'Batida a mano, cremosa' },
   { lado: 'der', top: '30%', titulo: 'Canela por encima', texto: 'El toque de siempre' },
-  { lado: 'izq', top: '58%', titulo: 'Bien frío', texto: 'Recién servido', icono: true },
+  { lado: 'izq', top: '58%', titulo: 'Espeso y bien frío', texto: 'Casi como un helado', icono: true },
   { lado: 'der', top: '68%', titulo: 'Receta de 1952', texto: 'La original de Ambato' },
 ];
 
@@ -169,7 +179,8 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
             <ellipse ref={sombra} className="ps-show__sombra" cx="150" cy="430" rx="92" ry="12" />
 
             {/* Chorro mientras se sirve */}
-            <rect className="ps-show__chorro" x="143" y="-40" width="14" height="380" rx="7" />
+            {/* Chorro grueso, como de crema */}
+            <rect className="ps-show__chorro" x="137" y="-40" width="26" height="380" rx="13" />
 
             <g ref={vaso}>
               {/* Líquido (recortado por el interior del vaso) */}
@@ -178,9 +189,13 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
                 <g ref={liquido} transform={`translate(0 ${nivel.current})`}>
                   <path className="ps-show__ola ps-show__ola--atras" d={OLA} fill="#D9A469" />
                   <path className="ps-show__ola" d={OLA} fill="url(#psLiq)" />
-                  <g className="ps-show__burbujas">
-                    {BURBUJAS.map((b, i) => <circle key={i} cx={b.x} cy={260} r={b.r} style={{ animationDuration: `${b.d}s`, animationDelay: `${b.t}s` }} />)}
+                  {/* Textura espesa: vetas de crema y caramelo que se mueven despacio, y un brillo cremoso */}
+                  <g className="ps-show__vetas">
+                    {VETAS.map((v, i) => (
+                      <path key={i} d={v.d} fill="none" stroke={v.c} strokeOpacity={v.o} strokeWidth={v.w} strokeLinecap="round" style={{ animationDuration: `${v.t}s`, animationDelay: `${-i * 2.3}s` }} />
+                    ))}
                   </g>
+                  <ellipse className="ps-show__brillo" cx="118" cy="120" rx="34" ry="120" fill="#FFF8EC" opacity="0.18" />
                 </g>
               </g>
 
@@ -236,7 +251,7 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
       <div className="ps-show__texto">
         <p className="ps-capitulo">Sírvete uno</p>
         <h2 id="ps-show-t">Hecho para <em>antojarse</em></h2>
-        <p className="ps-show__lead">Cremoso, espumoso y bien frío, con su canela por encima. Muévelo, agítalo… y pídelo para la mesa o para llevar.</p>
+        <p className="ps-show__lead">Espeso y cremoso, casi como un helado, bien frío y con su canela por encima. Muévelo, agítalo… y pídelo para la mesa o para llevar.</p>
         <div className="ps-show__precio" aria-live="polite">
           {precio ? <><span>Ponche Suizo</span><strong>{dinero(precio)}</strong></> : <span>Ponche Suizo · en la carta</span>}
         </div>
