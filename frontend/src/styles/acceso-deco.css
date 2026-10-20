@@ -34,14 +34,12 @@
 .acceso-promo strong { display: block; font-family: var(--font-brand); font-size: 1.45rem; line-height: 1.1; color: #fff; }
 .acceso-promo em { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-style: normal; font-size: 0.82rem; font-weight: 700; color: #F5C79A; }
 
-/* Pantallas medianas: sin espacio al lado; debajo de la tarjeta solo «Ponche Suizo» (sin que la página se alargue) */
-@media (max-width: 1360px) {
-  .acceso-centro { flex-direction: column; gap: 14px; }
-  .acceso-lado { width: min(440px, 100%); }
-  .acceso-lado__lista, .acceso-lado__titulo { display: none; }
+/* Web (más de 900 px): solo el login, centrado; la columna «Con tu cuenta» y el ponche quedan para el celular */
+@media (min-width: 901px) {
+  .acceso-lado { display: none; }
+  /* Ubicación y horario abajo del panel: así la tarjeta queda centrada de verdad (vertical y horizontal) */
+  .acceso-info { position: absolute; left: 0; right: 0; bottom: 22px; z-index: 1; }
 }
-/* Pantalla mediana y baja (p. ej. 1280×800): sin la tarjeta del ponche, para no alargar la página */
-@media (max-width: 1360px) and (max-height: 920px) { .acceso-lado { display: none; } }
 /* Registro (tarjeta más ancha): la columna siempre debajo */
 .acceso-centro:has(.acceso-form--registro) { flex-direction: column; gap: 16px; }
 .acceso-centro:has(.acceso-form--registro) .acceso-lado { width: min(580px, 100%); }
