@@ -360,3 +360,5 @@
   .ps-locales__acciones .ps-btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ps-estado--abierto::before, .ps-locales__panel { animation: none !important; } }
+
+.ps-locales__zona { margin: 10px 0 0; font-size: 0.84rem; font-weight: 600; color: var(--ps-tinta-2); }

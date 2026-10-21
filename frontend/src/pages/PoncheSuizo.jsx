@@ -430,7 +430,7 @@ export default function PoncheSuizo() {
             <header className="ps-cabeza" data-ps-reveal>
               <p className="ps-capitulo">Dónde encontrarlo</p>
               <h2 id="ps-locales-t">De Ambato <em>a tu mesa</em></h2>
-              <p>Además de Sal y Canela, el ponche se sirve en sus locales de siempre. Mira cuál está abierto ahora (hora de Ecuador).</p>
+              <p>Además de Sal y Canela, el ponche se sirve en sus locales de siempre. Mira cuál está abierto ahora, con la hora de cada local.</p>
             </header>
             <div data-ps-reveal><Locales menuPonche={MENU_PONCHE} /></div>
           </div>

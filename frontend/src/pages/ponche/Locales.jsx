@@ -1,6 +1,6 @@
 /**
  * Landing Ponche Suizo › «Dónde encontrarlo»: pestañas por local con el horario de la semana
- * (hoy resaltado) y si está abierto ahora, con la hora de Ecuador. Datos de ponchefrio.com y de Sal y Canela.
+ * (hoy resaltado) y si está abierto ahora, con la hora de cada local (Ecuador o New Jersey). Datos de ponchefrio.com y de Sal y Canela.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -34,22 +34,27 @@ const LOCALES = [
   {
     id: 'nj', nombre: 'Ponche Suizo New Jersey', zona: 'Estados Unidos', direccion: '210 Somerset St, North Plainfield, NJ 07060',
     mapa: 'https://maps.app.goo.gl/e752UtDeQVNTrhT77',
-    horario: null, nota: 'Horario por confirmar: revisa su Instagram @ponchesuizonj.',
+    // Lunes a domingo 06:00–22:00, en hora de New Jersey (desde el 22 de septiembre, según @ponchesuizonj)
+    zonaHoraria: 'America/New_York', nombreHora: 'hora de New Jersey',
+    horario: Array.from({ length: 7 }, () => [['06:00', '22:00']]),
   },
 ];
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0];
 
-/** Día (0-6) y minuto del día en Ecuador. */
-function ahoraEc() {
-  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Guayaquil', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+/**
+ * Día (0-6) y minuto del día en la zona horaria del local (Ecuador por defecto). New Jersey va una hora
+ * adelante de Ecuador de marzo a noviembre (horario de verano): por eso cada local usa su propia hora.
+ */
+function ahoraEn(zona = 'America/Guayaquil') {
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: zona, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
   const v = (t) => partes.find((x) => x.type === t)?.value;
   return { dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(v('weekday')), min: Number(v('hour')) * 60 + Number(v('minute')) };
 }
 const aMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 /** 'abierto' | 'cerrado' | 'desconocido'. */
-function estadoDe(local, ahora) {
+function estadoDe(local, ahora = ahoraEn(local.zonaHoraria)) {
   const tramos = local.horario?.[ahora.dia];
   if (!local.horario || tramos === 'pronto') return 'desconocido';
   return tramos.some(([a, b]) => ahora.min >= aMin(a) && ahora.min < aMin(b)) ? 'abierto' : 'cerrado';
@@ -59,12 +64,14 @@ const textoTramos = (t) => (t === 'pronto' ? 'Próximamente' : !t.length ? 'Cerr
 
 export default function Locales({ menuPonche }) {
   const [sel, setSel] = useState('syc');
-  const [ahora, setAhora] = useState(ahoraEc);
+  // Se vuelve a calcular cada minuto (cada local con su propia hora)
+  const [, setMinuto] = useState(0);
   useEffect(() => {
-    const iv = setInterval(() => setAhora(ahoraEc()), 60_000);
+    const iv = setInterval(() => setMinuto((m) => m + 1), 60_000);
     return () => clearInterval(iv);
   }, []);
   const local = LOCALES.find((l) => l.id === sel);
+  const ahora = ahoraEn(local.zonaHoraria);
   const estado = estadoDe(local, ahora);
 
   // Pestañas con flechas del teclado (patrón ARIA tabs)
@@ -82,7 +89,7 @@ export default function Locales({ menuPonche }) {
     <div className="ps-locales">
       <div className="ps-locales__tabs" role="tablist" aria-label="Locales" onKeyDown={teclas}>
         {LOCALES.map((l) => {
-          const est = estadoDe(l, ahora);
+          const est = estadoDe(l);
           return (
             <button
               key={l.id}
@@ -117,7 +124,7 @@ export default function Locales({ menuPonche }) {
 
         {local.horario ? (
           <table className="ps-horario">
-            <caption className="sr-only">Horario de {local.nombre} (hora de Ecuador)</caption>
+            <caption className="sr-only">Horario de {local.nombre} ({local.nombreHora ?? 'hora de Ecuador'})</caption>
             <tbody>
               {ORDEN_SEMANA.map((d) => (
                 <tr key={d} className={d === ahora.dia ? 'ps-hoy' : undefined}>
@@ -127,7 +134,9 @@ export default function Locales({ menuPonche }) {
               ))}
             </tbody>
           </table>
-        ) : (
+        ) : null}
+        {local.horario && local.nombreHora && <p className="ps-locales__zona">Horario en {local.nombreHora} (EE. UU.)</p>}
+        {!local.horario && (
           <p className="ps-locales__nota">{local.nota}</p>
         )}
 
