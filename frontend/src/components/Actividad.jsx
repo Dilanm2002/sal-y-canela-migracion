@@ -16,7 +16,7 @@ const CARGAR_MS = 4000;
 const LENTO_MS = 4000;
 const CORTE_MS = 8000;
 const EXITO_MS = 1100;
-const DESHACER_MS = 5000;
+const DESHACER_MS = 3000; // con «Deshacer»: máximo 3 s
 // Tiempo mínimo que se ve el ✓ dentro de su ventana antes de irse con ella (si se cierra antes, pasa al centro)
 const VISTO_MS = 600;
 /** Confirmación por defecto según lo que se hizo (si la pantalla no da un mensaje propio). */

@@ -174,7 +174,9 @@ export default function ProductosAdmin({ onAjustarStock }) {
   const cambiarVisible = async (p, activo) => {
     try {
       await Platos.update(p.plat_id, { activo });
-      await cargar();
+      // La tarjeta cambia al instante y el ✓ sale ya; la carta completa se recarga por detrás
+      setPlatos((ps) => (ps ?? []).map((x) => (x.plat_id === p.plat_id ? { ...x, plat_activo: activo } : x)));
+      cargar();
       refreshCounts();
       toast(activo ? `«${p.plat_nombre}» vuelve a verse en el menú.` : `«${p.plat_nombre}» quedó oculto.`, 'success', {
         action: { label: 'Deshacer', onClick: () => cambiarVisible(p, !activo) },
@@ -199,7 +201,9 @@ export default function ProductosAdmin({ onAjustarStock }) {
     if (!ok) return;
     try {
       await Platos.remove(p.plat_id);
-      await cargar();
+      // Eliminar = ocultar (baja lógica): se refleja al instante y se recarga por detrás
+      setPlatos((ps) => (ps ?? []).map((x) => (x.plat_id === p.plat_id ? { ...x, plat_activo: false } : x)));
+      cargar();
       refreshCounts();
       toast(`«${p.plat_nombre}» se eliminó del menú.`, 'success', { action: { label: 'Deshacer', onClick: () => cambiarVisible(p, true) } });
     } catch (e) {
