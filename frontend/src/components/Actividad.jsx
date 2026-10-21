@@ -30,6 +30,13 @@ const EXITO_DE = {
   'Iniciando sesión…': 'Sesión iniciada',
 };
 
+/**
+ * Último ✓ que ya se mostró. Es del módulo (no del componente): <Actividad /> está en el panel y en el
+ * sitio público, y al cambiar de uno a otro (p. ej. al cerrar sesión) el nuevo se monta con el último
+ * `exito` guardado; sin esto lo volvía a mostrar como si fuera nuevo.
+ */
+let ultimoExitoMostrado = 0;
+
 /** Ventana (diálogo) abierta más arriba, o null. Se sigue con un observador del <body>. */
 function useModalAbierto() {
   const buscar = () => {
@@ -87,7 +94,7 @@ export default function Actividad() {
 
   // Al terminar bien una escritura: círculo verde con ✓ y el mensaje (o «Guardado»), un momento
   useEffect(() => {
-    if (!exito) return undefined;
+    if (!exito || exito.id <= ultimoExitoMostrado) return undefined;
     // Al entrar (login/registro): el ✓ se muestra ya en la pantalla de destino, cuando terminó de cargar
     if (ENTRADA.has(exito.etiqueta)) {
       let t;
@@ -103,11 +110,15 @@ export default function Actividad() {
         if (seguidos < 3 && Date.now() - exito.t < 20000) return; // estable ~¼ s, para no adelantarse
         clearInterval(iv);
         if (!listo()) return;
+        // Se marca recién al mostrarse: la pantalla de destino (otro layout) es la que lo enseña
+        if (exito.id <= ultimoExitoMostrado) return;
+        ultimoExitoMostrado = exito.id;
         setVerExito({ ...exito, t: Date.now(), ruta: window.location.pathname, en: null });
         t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
       }, 80);
       return () => { clearInterval(iv); clearTimeout(t); };
     }
+    ultimoExitoMostrado = exito.id;
     // El éxito solo se omite si enseguida se abre una ventana de resultado propia (p. ej. «Pedido cobrado»)
     setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro'), en: modal, ruta: pathname });
     const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('.postcobro') ? { ...v, conModal: true } : v)), 60);
