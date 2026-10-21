@@ -39,7 +39,7 @@ const CANELA = Array.from({ length: 22 }, (_, i) => ({ x: 92 + ((i * 53) % 118),
 const CHISPAS = Array.from({ length: 10 }, (_, i) => ({ a: (i / 10) * Math.PI * 2, d: 70 + (i % 3) * 16 }));
 
 const ETIQUETAS = [
-  { lado: 'izq', top: '18%', titulo: 'Espuma artesanal', texto: 'Batida a mano, cremosa' },
+  { lado: 'izq', top: '18%', titulo: 'Cremoso artesanal', texto: 'Batido a mano, suave' },
   { lado: 'der', top: '30%', titulo: 'Copa de siempre', texto: 'El vaso clásico de Ambato' },
   { lado: 'izq', top: '58%', titulo: 'Espeso y bien frío', texto: 'Casi como un helado', icono: true },
   { lado: 'der', top: '68%', titulo: 'Receta de 1952', texto: 'La original de Ambato' },
@@ -142,7 +142,7 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
           className={`ps-show__vaso fase-${fase}${agitando ? ' agitando' : ''}`}
           role="img"
           tabIndex={0}
-          aria-label="Vaso de Ponche Suizo con espuma y canela. Arrástralo para inclinarlo; flechas izquierda y derecha para moverlo, Enter para agitarlo."
+          aria-label="Vaso de Ponche Suizo cremoso con canela. Arrástralo para inclinarlo; flechas izquierda y derecha para moverlo, Enter para agitarlo."
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}

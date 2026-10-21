@@ -17,7 +17,8 @@ const MAPA_SYC = 'https://maps.app.goo.gl/v5N5dzXKxwTzeDbB9';
 const LOCALES = [
   {
     id: 'syc', nombre: 'Sal y Canela', zona: 'Mercado Iñaquito, Quito', etiqueta: 'Colaboración', direccion: `Mercado Iñaquito · ${DIRECCION_NEGOCIO}`, telefono: TELEFONO_NEGOCIO, mapa: MAPA_SYC,
-    horario: [[], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']]],
+    // Lunes a viernes (sábado y domingo, cerrado)
+    horario: [[], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], [['07:00', '18:00']], []],
   },
   {
     id: 'ambato', nombre: 'Ponche Frío Ambato', zona: 'Ambato', etiqueta: 'Donde nació', direccion: 'Bolívar y Lalama, Ambato, Tungurahua', telefono: '03-242-5305', mapa: 'https://maps.app.goo.gl/uFmj5bBfJLkXs42w7',
@@ -32,7 +33,7 @@ const LOCALES = [
   },
   {
     id: 'nj', nombre: 'Ponche Suizo New Jersey', zona: 'Estados Unidos', direccion: '210 Somerset St, North Plainfield, NJ 07060',
-    mapa: 'https://www.google.com/maps/search/?api=1&query=210+Somerset+St+North+Plainfield+NJ+07060',
+    mapa: 'https://maps.app.goo.gl/e752UtDeQVNTrhT77',
     horario: null, nota: 'Horario por confirmar: revisa su Instagram @ponchesuizonj.',
   },
 ];
