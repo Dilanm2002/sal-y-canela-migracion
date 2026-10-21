@@ -472,7 +472,7 @@ export default function PoncheSuizo() {
           </span>
           <div>
             <p className="ps-pie__lema">Desde 1952 · Tradición gastronómica de Ambato</p>
-            <p>Ponche Frío / Ponche Suizo. Historia, locales y horarios según <a href="https://ponchefrio.com/" target="_blank" rel="noopener noreferrer">ponchefrio.com</a>.</p>
+            <p>Ponche Frío · Ponche Suizo × Sal y Canela.</p>
           </div>
           <div className="ps-pie__der">
             <ul className="ps-redes" aria-label="Redes de Ponche Suizo">
