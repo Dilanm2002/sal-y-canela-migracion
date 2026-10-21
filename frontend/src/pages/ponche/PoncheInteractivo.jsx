@@ -254,6 +254,11 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
 
           <span className="ps-show__pista" aria-hidden="true">Arrástralo ↔</span>
         </div>
+        {/* Para jugar con el vaso: debajo de él (a la derecha manda «Pídelo ahora») */}
+        <div className="ps-show__mini">
+          <button type="button" className="ps-show__jugar" onClick={agitar} disabled={quieto.current || fase !== 'listo'}><Vibrate size={15} aria-hidden="true" /> Agítalo</button>
+          <button type="button" className="ps-show__jugar" onClick={otro} disabled={fase === 'sirviendo'}><RotateCcw size={15} aria-hidden="true" /> Servir otro</button>
+        </div>
       </div>
 
       {/* Orden en el celular: título → vaso → precio y botones (en escritorio, texto a la derecha) */}
@@ -268,10 +273,6 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
         </div>
         <div className="ps-show__ctas">
           <Link to={menuPonche} className="ps-btn ps-btn--lg ps-show__pedir">Pídelo ahora <ArrowRight size={18} aria-hidden="true" /></Link>
-          <div className="ps-show__mini">
-            <button type="button" className="ps-btn ps-btn--ghost-osc" onClick={agitar} disabled={quieto.current || fase !== 'listo'}><Vibrate size={16} aria-hidden="true" /> Agítalo</button>
-            <button type="button" className="ps-btn ps-btn--ghost-osc" onClick={otro} disabled={fase === 'sirviendo'}><RotateCcw size={16} aria-hidden="true" /> Servir otro</button>
-          </div>
         </div>
       </div>
     </div>

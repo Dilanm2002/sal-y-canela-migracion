@@ -116,7 +116,7 @@
 
 .ps-sello { position: absolute; right: max(24px, calc((100% - 1180px) / 2)); bottom: 92px; width: 150px; height: 150px; color: var(--ps-crema); }
 .ps-sello svg { width: 100%; height: 100%; animation: ps-girar 22s linear infinite; }
-.ps-sello text { font-family: 'Inter', sans-serif; font-size: 10.4px; font-weight: 700; letter-spacing: 2.6px; fill: currentColor; }
+.ps-sello text { font-family: 'Inter', sans-serif; font-size: 9.6px; font-weight: 700; fill: currentColor; } /* el espaciado lo reparte textLength */
 .ps-sello__centro { position: absolute; inset: 30px; display: grid; place-items: center; align-content: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--ps-caramelo), var(--ps-canela)); color: #fff; font-family: var(--ps-serif); font-size: 1.55rem; font-weight: 800; line-height: 1; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); }
 .ps-sello__centro small { font-family: 'Inter', sans-serif; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.9; margin-bottom: 3px; }
 @keyframes ps-girar { to { transform: rotate(360deg); } }
@@ -262,7 +262,6 @@
   .ps-hero__velo { background: linear-gradient(180deg, rgba(30, 13, 4, 0.45) 0%, rgba(30, 13, 4, 0.6) 40%, rgba(30, 13, 4, 0.94) 78%, var(--ps-cafe) 100%); }
   .ps-hero__ctas .ps-btn { width: 100%; }
   .ps-sello { top: 84px; bottom: auto; right: 16px; width: 96px; height: 96px; }
-  .ps-sello text { font-size: 9.4px; letter-spacing: 2px; }
   .ps-sello__centro { inset: 19px; font-size: 1rem; }
   .ps-bajar { display: none; }
   .ps-colab__grid { grid-template-columns: 1fr; gap: 10px; }

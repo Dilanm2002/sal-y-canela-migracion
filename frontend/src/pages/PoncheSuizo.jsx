@@ -252,7 +252,8 @@ export default function PoncheSuizo() {
           <div className="ps-sello" aria-hidden="true">
             <svg viewBox="0 0 120 120">
               <defs><path id="ps-circulo" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
-              <text><textPath href="#ps-circulo">TRADICIÓN AMBATEÑA · RECETA ORIGINAL ·</textPath></text>
+              {/* El texto ocupa justo la vuelta completa (2π·46 ≈ 289): no se monta al final, en ningún tamaño ni navegador */}
+              <text><textPath href="#ps-circulo" textLength="286" lengthAdjust="spacing">TRADICIÓN AMBATEÑA · RECETA ORIGINAL · </textPath></text>
             </svg>
             <span className="ps-sello__centro"><small>desde</small>1952</span>
           </div>

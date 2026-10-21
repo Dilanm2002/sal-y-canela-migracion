@@ -164,3 +164,13 @@
   .ps-show__escena { margin-bottom: 22px; }
   .ps-show__copo.c1, .ps-show__copo.c3 { display: none; }
 }
+
+/* «Agítalo» / «Servir otro» bajo el vaso, discretos; «Pídelo ahora» es el protagonista */
+.ps-show__escena { gap: 0; }
+.ps-show .ps-show__mini { justify-content: center; margin-top: 44px; gap: 8px; }
+.ps-show__jugar { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(255, 248, 239, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 248, 239, 0.28); color: var(--ps-crema); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; }
+.ps-show__jugar:hover:not(:disabled) { background: rgba(255, 248, 239, 0.16); box-shadow: inset 0 0 0 1px var(--ps-caramelo); }
+.ps-show__jugar:disabled { opacity: 0.45; cursor: not-allowed; }
+.ps-show__jugar:focus-visible { outline: 3px solid var(--ps-caramelo); outline-offset: 2px; }
+.ps-show__pedir { min-width: 260px; }
+@media (max-width: 760px) { .ps-show .ps-show__mini { margin-top: 40px; } .ps-show__pedir { min-width: 0; } }
