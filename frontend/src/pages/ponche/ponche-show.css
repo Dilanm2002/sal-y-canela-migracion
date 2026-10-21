@@ -9,7 +9,10 @@
 .ps-show__compra { grid-area: compra; align-self: start; }
 .ps-show__vaso { position: relative; width: min(100%, 420px); aspect-ratio: 300 / 460; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: 24px; }
 .ps-show__vaso:active { cursor: grabbing; }
-.ps-show__vaso > .ps-show__svg { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.35)); }
+/* El <svg> es más grande que su caja (margen de 120 u a los lados y 80 arriba, misma escala): el vaso inclinado
+   siempre queda dentro y en iPhone no se recorta. Sin filtro: WebKit recorta al borde lo que tiene filtro.
+   No recibe toques (los recibe la caja), para no tapar los botones de al lado. */
+.ps-show__vaso > .ps-show__svg { position: absolute; left: -40%; top: -17.391%; width: 180%; height: 117.391%; z-index: 1; overflow: visible; pointer-events: none; }
 .ps-show__aura { position: absolute; inset: 8% -10% 14%; border-radius: 50%; background: radial-gradient(circle, rgba(232, 168, 92, 0.32), rgba(191, 227, 236, 0.12) 45%, transparent 70%); filter: blur(8px); animation: ps-latir 4s ease-in-out infinite; }
 .ps-show__sombra { fill: rgba(0, 0, 0, 0.45); filter: blur(6px); }
 

@@ -121,7 +121,8 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
   const move = (e) => {
     const f = fis.current;
     if (!f.arrastrando) return;
-    f.meta = Math.max(-28, Math.min(28, f.a0 + (e.clientX - f.x0) * 0.22));
+    // Hasta 24°: así el vaso inclinado sigue dentro del margen del dibujo
+    f.meta = Math.max(-24, Math.min(24, f.a0 + (e.clientX - f.x0) * 0.22));
   };
   const up = () => { const f = fis.current; f.arrastrando = false; f.meta = 0; };
   const teclas = (e) => {
@@ -152,7 +153,9 @@ export default function PoncheInteractivo({ precio, menuPonche }) {
           {/* Copos de frío alrededor */}
           {[0, 1, 2, 3, 4].map((i) => <Snowflake key={i} className={`ps-show__copo c${i}`} size={14 + (i % 3) * 5} aria-hidden="true" />)}
 
-          <svg className="ps-show__svg" viewBox="0 0 300 460" aria-hidden="true">
+          {/* El dibujo tiene margen alrededor (viewBox de -120,-80 a 420,460): al inclinar el vaso no se sale de su
+              área. En iPhone (WebKit) lo que se sale del <svg> se recorta aunque tenga overflow visible */}
+          <svg className="ps-show__svg" viewBox="-120 -80 540 540" aria-hidden="true">
             <defs>
               <linearGradient id="psLiq" x1="0" y1="0" x2="0" y2="1">
                 {/* Color de la foto: naranja caramelo, parejo y denso */}
