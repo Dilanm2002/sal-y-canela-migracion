@@ -10,7 +10,7 @@ import { ArrowDown, ArrowRight, CakeSlice, Clock, Cookie, CupSoda, Facebook, Han
 import { api } from '../api/client';
 import { usePageTitle } from '../components/ui';
 import { dinero, sinAcentos } from '../utils/format';
-import { DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
+import { ACCESO_VIDEO as VIDEO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
 import { useSinBandasNegras } from '../utils/useSinBandasNegras';
 import Locales from './ponche/Locales';
 import PoncheInteractivo from './ponche/PoncheInteractivo';
@@ -18,7 +18,6 @@ import './ponche/ponche.css';
 import './ponche/ponche-show.css';
 import './ponche/ponche-fotos.css';
 
-const VIDEO = '/media/acceso.mp4';
 // Sal y Canela está en el Mercado Iñaquito (enlace de Google Maps del mercado)
 const MAPA = 'https://maps.app.goo.gl/v5N5dzXKxwTzeDbB9';
 const MENU_PONCHE = '/menu?q=Ponche';
