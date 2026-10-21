@@ -39,7 +39,7 @@ const CANELA = Array.from({ length: 22 }, (_, i) => ({ x: 92 + ((i * 53) % 118),
 const CHISPAS = Array.from({ length: 10 }, (_, i) => ({ a: (i / 10) * Math.PI * 2, d: 70 + (i % 3) * 16 }));
 
 const ETIQUETAS = [
-  { lado: 'izq', top: '18%', titulo: 'Cremoso artesanal', texto: 'Batido a mano, suave' },
+  { lado: 'izq', top: '18%', titulo: 'Cremoso artesanal', texto: 'Espeso y suave' },
   { lado: 'der', top: '30%', titulo: 'Copa de siempre', texto: 'El vaso clásico de Ambato' },
   { lado: 'izq', top: '58%', titulo: 'Espeso y bien frío', texto: 'Casi como un helado', icono: true },
   { lado: 'der', top: '68%', titulo: 'Receta de 1952', texto: 'La original de Ambato' },

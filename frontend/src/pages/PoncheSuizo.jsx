@@ -28,15 +28,15 @@ const HISTORIA = [
   { anio: '1951', titulo: 'Flores y frutas', texto: 'Nace la Fiesta de las Flores y las Frutas para devolverle el ánimo a la gente.' },
   { anio: '1952', titulo: 'Aparece el ponche', texto: 'En las primeras fiestas se sirve un batido cremoso y bien frío para acompañar el paseo. Así nace el Ponche Frío.' },
   { anio: 'Después', titulo: 'De la feria al centro', texto: 'Deja de ser cosa de feria y se vuelve parada obligada del centro de Ambato, tarde tras tarde.' },
-  { anio: '70+', titulo: 'La misma receta', texto: 'Más de siete décadas preparándolo a mano, con la receta original y sin atajos. Ya es parte de la identidad ambateña.' },
+  { anio: '70+', titulo: 'La misma receta', texto: 'Más de siete décadas de preparación artesanal, con la receta original y sin atajos. Ya es parte de la identidad ambateña.' },
   { anio: 'Hoy', titulo: 'Ponche Suizo en Quito', texto: 'Llega a Quito y hasta New Jersey, donde se le conoce como Ponche Suizo. Y ahora también se sirve en Sal y Canela.' },
 ];
 
 const CIFRAS = [
   { valor: 1952, sufijo: '', etiqueta: 'Año en que nació en Ambato' },
   { valor: 70, sufijo: '+', etiqueta: 'Años con la receta original' },
-  { valor: 100, sufijo: '%', etiqueta: 'Preparado a mano' },
-  { valor: 4, sufijo: '', etiqueta: 'Lugares para tomarlo, con Sal y Canela' },
+  { valor: 100, sufijo: '%', etiqueta: 'Artesanal' },
+  { valor: 4, sufijo: '', etiqueta: 'Locales donde encontrarlo' },
 ];
 
 /** «Deliciosa tradición» (ponchefrio.com): lo que hace único al ponche, con sus imágenes. */
@@ -286,7 +286,7 @@ export default function PoncheSuizo() {
                 <span className="ps-marca__ico" aria-hidden="true"><CupSoda size={26} /></span>
                 <h3>Ponche Suizo</h3>
                 <p className="ps-marca__sub">Tradición ambateña desde 1952</p>
-                <p>El batido ecuatoriano que sabe a tradición: espeso, cremoso y siempre bien frío, hecho a mano con la receta original.</p>
+                <p>El batido ecuatoriano que sabe a tradición: espeso, cremoso y siempre bien frío, artesanal y con la receta original.</p>
               </Inclinable>
               <span className="ps-colab__x" aria-hidden="true">×</span>
               <Inclinable className="ps-marca ps-marca--syc" data-ps-reveal>
@@ -379,7 +379,7 @@ export default function PoncheSuizo() {
             {/* El ritual en 3 pasos, unidos por una línea */}
             <ol className="ps-ritual" data-ps-reveal>
               <li><span className="ps-ritual__n">01</span><Snowflake size={20} aria-hidden="true" /><strong>Bien frío</strong><span>Recién servido, para el calor de la tarde</span></li>
-              <li><span className="ps-ritual__n">02</span><Sparkles size={20} aria-hidden="true" /><strong>Cremoso</strong><span>Batido a mano, espeso como un helado</span></li>
+              <li><span className="ps-ritual__n">02</span><Sparkles size={20} aria-hidden="true" /><strong>Cremoso</strong><span>Espeso y suave, casi como un helado</span></li>
               <li><span className="ps-ritual__n">03</span><HandHeart size={20} aria-hidden="true" /><strong>Para todos</strong><span>Lo disfrutan grandes y chicos</span></li>
             </ol>
 

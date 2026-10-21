@@ -345,10 +345,13 @@
 
 @media (max-width: 980px) {
   .ps-locales { grid-template-columns: 1fr; }
-  .ps-locales__tabs { grid-auto-flow: column; grid-auto-columns: minmax(190px, max-content); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
-  .ps-locales__tab { scroll-snap-align: start; grid-template-columns: 1fr; grid-template-areas: 'nom' 'zona' 'est'; align-content: start; gap: 4px; }
+  /* Todos los locales a la vista (2 × 2), sin tener que deslizar para descubrirlos */
+  .ps-locales__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ps-locales__tab { grid-template-columns: 1fr; padding: 12px; grid-template-areas: 'nom' 'zona' 'est'; align-content: start; gap: 4px; }
   .ps-locales__tab .ps-estado { justify-self: start; margin-top: 6px; }
-  .ps-locales__tab-nom { white-space: nowrap; }
+  .ps-locales__tab-nom { font-size: 0.92rem; line-height: 1.25; }
+  .ps-locales__tab-zona { font-size: 0.76rem; }
+  .ps-locales__tab--syc .ps-locales__tab-nom { font-size: 1.15rem; }
   .ps-pie__der { align-items: center; }
 }
 @media (max-width: 760px) {
