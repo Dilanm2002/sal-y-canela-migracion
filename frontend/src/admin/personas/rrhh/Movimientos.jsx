@@ -54,16 +54,19 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
   const [usuBorrador, setUsuBorrador] = useState('');
   const [filtro, setFiltro] = useState('pendientes');
   const [modal, setModal] = useState(false);
+  const activos = useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
 
   const filas = useMemo(
     () =>
       (data ?? [])
         .map((r) => ({ r, monto: cfg.monto(r), aplicado: cfg.aplicado(r) }))
         .map((x) => ({ ...x, pendiente: round2(Math.max(x.monto - x.aplicado, 0)) }))
+        // Solo empleados activos (los inactivos ya no se gestionan aquí)
+        .filter((x) => activos.has(x.r.usu_id))
         .filter((x) => !usuId || x.r.usu_id === usuId)
         .filter((x) => filtro === 'todos' || x.pendiente > 0.004)
         .sort((a, b) => String(cfg.fecha(b.r)).localeCompare(String(cfg.fecha(a.r)))),
-    [data, cfg, usuId, filtro],
+    [data, cfg, usuId, filtro, activos],
   );
   const totalPendiente = filas.reduce((s, x) => s + x.pendiente, 0);
   const estado = (x) => (x.pendiente <= 0.004 ? 2 : x.aplicado > 0.004 ? 1 : 0);
@@ -144,6 +147,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
 
 /** Pestaña Descuentos: filtro por empleado y período, alta con «Registrar descuento». */
 export function TabDescuentos({ empleados, nombreDe }) {
+  const activos = useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
   const hoy = todayEc();
   const [borrador, setBorrador] = useState({ usuId: '', desde: hoy, hasta: hoy });
   const [aplicado, setAplicado] = useState(borrador);
@@ -158,8 +162,8 @@ export function TabDescuentos({ empleados, nombreDe }) {
     [rango.desde, rango.hasta, usuId],
   );
   const filas = useMemo(
-    () => (data ?? []).filter((d) => !usuId || d.usu_id === usuId).sort((a, b) => String(b.desc_fecha).localeCompare(String(a.desc_fecha))),
-    [data, usuId],
+    () => (data ?? []).filter((d) => activos.has(d.usu_id) && (!usuId || d.usu_id === usuId)).sort((a, b) => String(b.desc_fecha).localeCompare(String(a.desc_fecha))),
+    [data, usuId, activos],
   );
   const porAplicar = filas.filter((d) => !d.desc_aplicado).reduce((s, d) => s + num(d.desc_monto), 0);
 

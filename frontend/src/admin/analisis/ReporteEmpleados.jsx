@@ -36,6 +36,7 @@ export default function ReporteEmpleados() {
     () => todos.filter((e) => e.emp_activo !== false && e.usu_activo !== false && !(e.roles ?? []).includes('administrador')),
     [todos],
   );
+  const activos = useMemo(() => new Set(empleados.map((e) => e.usu_id)), [empleados]);
   const nombres = useMemo(() => new Map(todos.map((e) => [e.usu_id, nombreCompleto(e)])), [todos]);
   const nombreDe = useCallback((usuId, fila) => nombres.get(usuId) || nombreCompleto(fila) || 'Empleado eliminado', [nombres]);
 
@@ -53,10 +54,11 @@ export default function ReporteEmpleados() {
 
   const filas = useMemo(
     () => (data ?? [])
-      .filter((a) => a.asis_entrada && (!aplicado.usuId || a.usu_id === aplicado.usuId))
+      // Solo empleados activos
+      .filter((a) => a.asis_entrada && activos.has(a.usu_id) && (!aplicado.usuId || a.usu_id === aplicado.usuId))
       .map((a) => ({ ...a, nombre: nombreDe(a.usu_id, a), minutos: minutosDe(a) }))
       .sort((a, b) => String(a.asis_fecha).localeCompare(String(b.asis_fecha)) || a.nombre.localeCompare(b.nombre, 'es')),
-    [data, aplicado.usuId, nombreDe],
+    [data, aplicado.usuId, nombreDe, activos],
   );
   const totalMin = filas.reduce((s, a) => s + (a.minutos ?? 0), 0);
   const completos = filas.filter((a) => a.minutos != null);

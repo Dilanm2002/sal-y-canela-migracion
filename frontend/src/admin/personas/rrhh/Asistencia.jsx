@@ -17,6 +17,8 @@ export const fmtDiaCorto = (s) => fmtDate(s, { weekday: 'short', day: '2-digit',
 
 /** Pestaña Asistencia: registros de entrada y salida del período (por defecto la semana laboral actual). */
 export default function TabAsistencia({ empleados, nombreDe, rango, setRango }) {
+  // Solo empleados activos
+  const activos = useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
   const [usuId, setUsuId] = useState('');
   const [borrador, setBorrador] = useState({ usuId: '', desde: rango.desde, hasta: rango.hasta });
   const aplicado = { usuId, desde: rango.desde, hasta: rango.hasta };
@@ -35,9 +37,9 @@ export default function TabAsistencia({ empleados, nombreDe, rango, setRango }) 
   const filas = useMemo(
     () =>
       (data ?? [])
-        .filter((a) => !usuId || a.usu_id === usuId)
+        .filter((a) => activos.has(a.usu_id) && (!usuId || a.usu_id === usuId))
         .sort((a, b) => String(b.asis_fecha).localeCompare(String(a.asis_fecha)) || nombreDe(a.usu_id, a).localeCompare(nombreDe(b.usu_id, b), 'es')),
-    [data, usuId, nombreDe],
+    [data, usuId, nombreDe, activos],
   );
   const conEntrada = filas.filter((a) => a.asis_entrada);
   const sinSalida = conEntrada.filter((a) => !a.asis_salida).length;
