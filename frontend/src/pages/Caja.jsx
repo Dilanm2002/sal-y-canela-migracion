@@ -71,8 +71,10 @@ export default function Caja() {
   const toast = useToast();
   // Al empezar un día nuevo, Cobrados y Gastos vuelven a «Hoy» (no se quedan en el día anterior)
   const hoy = useHoy((nuevo) => setDiaVer(nuevo));
-  const [tab, setTab] = useState('pendientes');
-  const [, setParams] = useSearchParams();
+  // La pestaña va en la dirección (?tab=cierre): al recargar (F5) se queda en la misma
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'pendientes';
+  const setTab = (id, extra = {}) => setParams(id === 'pendientes' ? { ...extra } : { tab: id, ...extra }, { replace: true });
   // Día que se revisa en «Cobrados» y «Gastos» (el resumen y el cierre son siempre de hoy)
   // Solo el administrador revisa días pasados; el cajero trabaja únicamente con el día de hoy
   const [diaVer, setDiaVer] = useState(hoy);
@@ -308,7 +310,7 @@ export default function Caja() {
         <Suspense fallback={<p className="muted">Cargando…</p>}>
           <ProductosCaja
             seccion={tab}
-            onIrAStock={(p) => { setParams({ buscar: p.plat_nombre }, { replace: true }); setTab('stock'); }}
+            onIrAStock={(p) => setTab('stock', { buscar: p.plat_nombre })}
           />
         </Suspense>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { Check, CloudOff, WifiOff } from 'lucide-react';
@@ -75,6 +75,7 @@ function useEnLinea() {
 export default function Actividad() {
   const { enCurso, escrituras, desde, exito, etiqueta } = useSyncExternalStore(actividad.subscribe, actividad.get);
   const [verExito, setVerExito] = useState(null);
+  const mostradoAqui = useRef(0); // id del último ✓ que mostró ESTE <Actividad />
   const enLinea = useEnLinea();
   const { isStaff } = useAuth();
   const { estado } = useRealtime();
@@ -94,7 +95,9 @@ export default function Actividad() {
 
   // Al terminar bien una escritura: círculo verde con ✓ y el mensaje (o «Guardado»), un momento
   useEffect(() => {
-    if (!exito || exito.id <= ultimoExitoMostrado) return undefined;
+    // Ya se mostró en OTRA pantalla (p. ej. al cerrar sesión cambia el layout): no repetirlo. Si es esta
+    // misma, sí: la pantalla le pone su texto (reclamarExito) y llega como el mismo id con otro mensaje
+    if (!exito || exito.id < ultimoExitoMostrado || (exito.id === ultimoExitoMostrado && mostradoAqui.current !== exito.id)) return undefined;
     // Al entrar (login/registro): el ✓ se muestra ya en la pantalla de destino, cuando terminó de cargar
     if (ENTRADA.has(exito.etiqueta)) {
       let t;
@@ -111,14 +114,16 @@ export default function Actividad() {
         clearInterval(iv);
         if (!listo()) return;
         // Se marca recién al mostrarse: la pantalla de destino (otro layout) es la que lo enseña
-        if (exito.id <= ultimoExitoMostrado) return;
+        if (exito.id < ultimoExitoMostrado || (exito.id === ultimoExitoMostrado && mostradoAqui.current !== exito.id)) return;
         ultimoExitoMostrado = exito.id;
+        mostradoAqui.current = exito.id;
         setVerExito({ ...exito, t: Date.now(), ruta: window.location.pathname, en: null });
         t = setTimeout(() => setVerExito((v) => (v?.id === exito.id ? null : v)), EXITO_MS);
       }, 80);
       return () => { clearInterval(iv); clearTimeout(t); };
     }
     ultimoExitoMostrado = exito.id;
+    mostradoAqui.current = exito.id;
     // El éxito solo se omite si enseguida se abre una ventana de resultado propia (p. ej. «Pedido cobrado»)
     setVerExito({ ...exito, conModal: !!document.querySelector('.postcobro'), en: modal, ruta: pathname });
     const t0 = setTimeout(() => setVerExito((v) => (v?.id === exito.id && document.querySelector('.postcobro') ? { ...v, conModal: true } : v)), 60);
