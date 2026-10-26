@@ -654,3 +654,8 @@ button .spinner, .btn .spinner { display: none; }
   .modal-sc-backdrop, .modal-backdrop, .actividad-capa, .cart-backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .modal-sc-backdrop { background: rgba(20, 8, 2, 0.78); }
 }
+
+/* Aviso de cierre de sesión por inactividad (CierrePorInactividad.jsx) */
+.inactividad-aviso { display: flex; gap: 10px; align-items: flex-start; margin: 0; line-height: 1.5; }
+.inactividad-aviso svg { flex: none; margin-top: 3px; color: var(--warning, #b45309); }
+.inactividad-aviso strong { font-variant-numeric: tabular-nums; }

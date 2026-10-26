@@ -4,7 +4,7 @@ import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
 } from 'class-validator';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
-import { EsEmail, EsFecha, EsTelefonoEc, MSG_PASSWORD_SEGURA, PASSWORD_MIN, RE_PASSWORD_SEGURA } from '../../../common/utils/validators';
+import { EsEmail, EsFecha, EsTelefonoEc, MSG_PASSWORD_SEGURA, NoEsPasswordComun, PASSWORD_MIN, RE_PASSWORD_SEGURA } from '../../../common/utils/validators';
 import { ROLES_EMPLEADO } from '../reglas/reglas-empleado';
 
 const MSG_PASSWORD = `password debe tener al menos ${PASSWORD_MIN} caracteres`;
@@ -20,7 +20,7 @@ export class CrearEmpleadoDto {
 
   @ApiProperty({ example: '******' })
   @IsString({ message: MSG_PASSWORD }) @MinLength(PASSWORD_MIN, { message: MSG_PASSWORD }) @MaxLength(200, { message: 'password no puede superar 200 caracteres' })
-  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` })
+  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` }) @NoEsPasswordComun()
   password: string;
 
   @ApiProperty({ example: 'María' })

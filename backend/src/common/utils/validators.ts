@@ -112,6 +112,27 @@ export const PASSWORD_MIN = 8;
 export const RE_PASSWORD_SEGURA = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 export const MSG_PASSWORD_SEGURA = 'debe incluir al menos una letra y un número';
 
+/**
+ * Contraseñas que se adivinan primero: una palabra típica (o una secuencia de teclado) más números,
+ * como «clave1234», «SalyCanela2026» o «qwerty123». Se miran solo las letras, sin tildes ni mayúsculas.
+ */
+const PALABRAS_COMUNES = new Set([
+  'a', 'abc', 'abcd', 'abcde', 'abcdef', 'qwe', 'qwer', 'qwert', 'qwerty', 'asd', 'asdf', 'asdfg', 'zxc', 'zxcv',
+  'password', 'pass', 'contrasena', 'clave', 'admin', 'administrador', 'usuario', 'user', 'root', 'login', 'test',
+  'hola', 'amor', 'teamo', 'ecuador', 'quito', 'guayaquil', 'salycanela', 'sal', 'canela', 'restaurante',
+  'cajero', 'mesero', 'cocina', 'cocinero', 'caja',
+]);
+export const MSG_PASSWORD_COMUN = 'es demasiado fácil de adivinar (una palabra común con números); elige otra';
+export const esPasswordComun = (v: unknown): boolean => {
+  if (typeof v !== 'string') return false;
+  // NFD separa la tilde de la letra («ñ» → «n» + tilde) y el filtro deja solo las letras
+  const letras = v.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '');
+  return PALABRAS_COMUNES.has(letras);
+};
+/** La contraseña no es de las que se adivinan primero (esPasswordComun). */
+export const NoEsPasswordComun = (opciones?: ValidationOptions) =>
+  decorador('noEsPasswordComun', (v) => !esPasswordComun(v), `$property ${MSG_PASSWORD_COMUN}`, opciones);
+
 /** Teléfono ecuatoriano con RE_TELEFONO_EC. */
 export const EsTelefonoEc = (opciones?: ValidationOptions) =>
   decorador('esTelefonoEc', (v) => typeof v === 'string' && RE_TELEFONO_EC.test(v), `$property ${MSG_TELEFONO_EC}`, opciones);

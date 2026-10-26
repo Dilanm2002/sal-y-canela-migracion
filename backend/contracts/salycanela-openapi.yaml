@@ -2092,7 +2092,7 @@ components:
           minLength: 8
           pattern: ^(?=.*[A-Za-z])(?=.*\d).+$
           description: Al menos 8 caracteres, con al menos una letra y un número.
-          example: clave2026
+          example: Quinoa7mesa
       required:
         - nombre
         - email

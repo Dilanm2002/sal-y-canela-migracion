@@ -198,6 +198,19 @@ export function ruc(v, { requerido = false } = {}) {
  */
 export const PASSWORD_MIN = 8;
 
+/**
+ * Contraseñas que se adivinan primero (igual que el backend): una palabra típica o una secuencia de
+ * teclado más números, como «clave1234», «SalyCanela2026» o «qwerty123». Se miran solo las letras.
+ */
+const PALABRAS_COMUNES = new Set([
+  'a', 'abc', 'abcd', 'abcde', 'abcdef', 'qwe', 'qwer', 'qwert', 'qwerty', 'asd', 'asdf', 'asdfg', 'zxc', 'zxcv',
+  'password', 'pass', 'contrasena', 'clave', 'admin', 'administrador', 'usuario', 'user', 'root', 'login', 'test',
+  'hola', 'amor', 'teamo', 'ecuador', 'quito', 'guayaquil', 'salycanela', 'sal', 'canela', 'restaurante',
+  'cajero', 'mesero', 'cocina', 'cocinero', 'caja',
+]);
+// NFD separa la tilde de la letra («ñ» → «n» + tilde) y el filtro deja solo las letras
+export const esPasswordComun = (v) => PALABRAS_COMUNES.has(String(v ?? '').normalize('NFD').toLowerCase().replace(/[^a-z]/g, ''));
+
 /** Requisitos para la lista que se marca en vivo: [cumple, texto]. */
 export const requisitosPassword = (v) => {
   const t = String(v ?? '');
@@ -205,6 +218,7 @@ export const requisitosPassword = (v) => {
     [t.length >= PASSWORD_MIN, `Al menos ${PASSWORD_MIN} caracteres`],
     [/[A-Za-z]/.test(t), 'Al menos una letra'],
     [/\d/.test(t), 'Al menos un número'],
+    [!!t && !esPasswordComun(t), 'Que no sea fácil de adivinar (ej. clave123)'],
   ];
 };
 
@@ -215,6 +229,7 @@ export function password(v) {
   if (t.length < PASSWORD_MIN) return `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`;
   if (t.length > LIMITES.password) return `Máximo ${LIMITES.password} caracteres`;
   if (!/[A-Za-z]/.test(t) || !/\d/.test(t)) return 'La contraseña debe incluir letras y números';
+  if (esPasswordComun(t)) return 'Es muy fácil de adivinar (una palabra común con números); elige otra';
   return null;
 }
 

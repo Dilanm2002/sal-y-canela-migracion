@@ -3,7 +3,7 @@ import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 import { Rol } from '../../../common/auth/scopes';
 import { trim, vacioAUndefined } from '../../../common/utils/transform';
-import { EsEmail, EsTelefonoEc, MSG_PASSWORD_SEGURA, PASSWORD_MIN, RE_PASSWORD_SEGURA } from '../../../common/utils/validators';
+import { EsEmail, EsTelefonoEc, MSG_PASSWORD_SEGURA, NoEsPasswordComun, PASSWORD_MIN, RE_PASSWORD_SEGURA } from '../../../common/utils/validators';
 
 export { PASSWORD_MIN };
 const MSG_PASSWORD = `password debe tener al menos ${PASSWORD_MIN} caracteres`;
@@ -46,9 +46,9 @@ export class RegisterDto {
   @Transform(trim) @EsTelefonoEc()
   telefono: string;
 
-  @ApiProperty({ example: 'clave2026' })
+  @ApiProperty({ example: 'Quinoa7mesa' })
   @IsString({ message: MSG_PASSWORD }) @MinLength(PASSWORD_MIN, { message: MSG_PASSWORD }) @MaxLength(200, { message: 'password no puede superar 200 caracteres' })
-  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` })
+  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` }) @NoEsPasswordComun()
   password: string;
 }
 
@@ -69,6 +69,6 @@ export class ChangePasswordDto {
   actual: string;
 
   @ApiProperty() @IsString({ message: MSG_NUEVA }) @MinLength(PASSWORD_MIN, { message: MSG_NUEVA }) @MaxLength(200, { message: 'nueva no puede superar 200 caracteres' })
-  @Matches(RE_PASSWORD_SEGURA, { message: `nueva ${MSG_PASSWORD_SEGURA}` })
+  @Matches(RE_PASSWORD_SEGURA, { message: `nueva ${MSG_PASSWORD_SEGURA}` }) @NoEsPasswordComun()
   nueva: string;
 }
