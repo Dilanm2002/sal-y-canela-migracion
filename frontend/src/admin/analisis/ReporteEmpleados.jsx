@@ -9,7 +9,7 @@ import { Asistencia, Empleados } from '../../api/client';
 import { EmptyState, ErrorState, useAsync } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { fmtDate, fmtHora, todayEc } from '../../utils/format';
-import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, mismosFiltros, nombreCompleto } from '../personas/comunes';
+import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, esEmpleadoActivo, mismosFiltros, nombreCompleto, useIdsEmpleados } from '../personas/comunes';
 import { exportarEmpleadosExcel } from './empleadosExcel';
 
 /** Minutos trabajados de un registro (null si falta la entrada o la salida). */
@@ -33,10 +33,10 @@ export default function ReporteEmpleados() {
   const todos = useMemo(() => emp.data ?? [], [emp.data]);
   // El administrador no marca asistencia: solo el personal
   const empleados = useMemo(
-    () => todos.filter((e) => e.emp_activo !== false && e.usu_activo !== false && !(e.roles ?? []).includes('administrador')),
+    () => todos.filter(esEmpleadoActivo),
     [todos],
   );
-  const activos = useMemo(() => new Set(empleados.map((e) => e.usu_id)), [empleados]);
+  const activos = useIdsEmpleados(empleados);
   const nombres = useMemo(() => new Map(todos.map((e) => [e.usu_id, nombreCompleto(e)])), [todos]);
   const nombreDe = useCallback((usuId, fila) => nombres.get(usuId) || nombreCompleto(fila) || 'Empleado eliminado', [nombres]);
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Field } from '../../components/ui';
 import { TZ, addDays, parseDate, todayEc } from '../../utils/format';
 import { Search } from 'lucide-react';
@@ -71,4 +72,12 @@ export function EmpleadoSelect({ empleados, value, onChange, todos = false, labe
       )}
     </Field>
   );
+}
+
+/** Empleado que se gestiona en RRHH y reportes: activo y no administrador. */
+export const esEmpleadoActivo = (e) => e.emp_activo !== false && e.usu_activo !== false && !(e.roles ?? []).includes('administrador');
+
+/** Conjunto de usu_id de una lista de empleados (para filtrar filas de asistencia, saldos, etc.). */
+export function useIdsEmpleados(empleados) {
+  return useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
 }

@@ -9,7 +9,7 @@ import { Banknote, CalendarCheck, HandCoins, History, MinusCircle, PiggyBank } f
 import { Empleados } from '../api/client';
 import { ErrorState, useAsync } from '../components/ui';
 import { addDays, coloresPorPersona, todayEc } from '../utils/format';
-import { SkeletonBloque, lunesDeSemana, nombreCompleto } from './personas/comunes';
+import { SkeletonBloque, esEmpleadoActivo, lunesDeSemana, nombreCompleto } from './personas/comunes';
 import TabAsistencia from './personas/rrhh/Asistencia';
 import { TabDescuentos, TabSaldos } from './personas/rrhh/Movimientos';
 import TabNomina from './personas/rrhh/Nomina';
@@ -44,7 +44,7 @@ export default function RrhhAdmin() {
   // Mismo color por persona que en Empleados (repartido sobre todos, no solo los activos)
   const colorDe = useMemo(() => coloresPorPersona((data ?? []).map((e) => e.usu_id)), [data]);
   const activos = useMemo(
-    () => todos.filter((e) => e.emp_activo !== false && e.usu_activo !== false && !(e.roles ?? []).includes('administrador')),
+    () => todos.filter(esEmpleadoActivo),
     [todos],
   );
   const nombres = useMemo(() => new Map(todos.map((e) => [e.usu_id, nombreCompleto(e)])), [todos]);

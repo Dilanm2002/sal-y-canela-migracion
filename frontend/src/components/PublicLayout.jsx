@@ -178,9 +178,10 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link to={inicio} className="brand" aria-label={isStaff ? 'Sal y Canela, ir a mi pantalla' : 'Sal y Canela, ir al inicio'}>
+        <Link to={inicio} className="brand">
           <BrandMark />
           <BrandText />
+          <span className="sr-only">{isStaff ? ', ir a mi pantalla' : ', ir al inicio'}</span>
         </Link>
         {/* Inicio · Carta · Contacto son para clientes y visitantes; el personal solo ve el logo */}
         {!isStaff && (
@@ -198,7 +199,7 @@ export function Header() {
         <div className="header-actions">
           {/* «Mi Orden»: clientes y visitantes siempre; el personal solo en Mesero (en Caja/Cocina no arma pedidos) */}
           {(!isStaff || pathname.startsWith('/mesero')) && (
-          <button type="button" className="cart-btn" onClick={abrir} aria-label={`Mi Orden (${count} ${count === 1 ? 'producto' : 'productos'})`} aria-haspopup="dialog">
+          <button type="button" className="cart-btn" onClick={abrir} aria-label={`Mi Orden ${count} ${count === 1 ? 'producto' : 'productos'}`} aria-haspopup="dialog">
             <ShoppingBag size={18} aria-hidden="true" />
             <span className="hide-xs">Mi Orden</span>
             <span className="fav-count" aria-hidden="true">{count}</span>

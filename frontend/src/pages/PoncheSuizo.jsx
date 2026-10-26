@@ -208,10 +208,11 @@ export default function PoncheSuizo() {
       <header className="ps-barra">
         <span className="ps-barra__progreso" aria-hidden="true" />
         <div className="ps-wrap ps-barra__in">
-          <Link to="/" className="ps-lockup" aria-label="Sal y Canela, ir al inicio">
+          <Link to="/" className="ps-lockup">
             <span className="ps-lockup__ponche">Ponche Suizo</span>
             <span className="ps-lockup__x" aria-hidden="true">×</span>
             <span className="ps-lockup__syc">Sal <b>y</b> Canela</span>
+            <span className="sr-only">, ir al inicio de Sal y Canela</span>
           </Link>
           <nav className="ps-barra__nav" aria-label="Secciones">
             <a href="#ps-colab" onClick={irA('ps-colab')}>La colaboración</a>

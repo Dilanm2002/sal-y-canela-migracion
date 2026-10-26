@@ -1,0 +1,84 @@
+# Integración continua de Sal y Canela.
+# En cada push y pull request: la API y la web se compilan, se revisan (lint) y pasan sus pruebas.
+# Si todo pasa en `main`, se le pide a Render que despliegue ESE commit (deploy hooks), así no depende
+# del aviso automático de GitHub (que a veces llega tarde y publica una versión anterior).
+#
+# Secretos (GitHub → Settings → Secrets and variables → Actions), opcionales:
+#   RENDER_DEPLOY_HOOK_API  → Render › salycanela-api › Settings › Deploy Hook
+#   RENDER_DEPLOY_HOOK_WEB  → Render › salycanela-web › Settings › Deploy Hook
+# Sin ellos, las pruebas corren igual y el despliegue queda en manos del Auto-Deploy de Render.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Un solo despliegue a la vez: si llega un push nuevo, se cancela el anterior (gana el más reciente)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (NestJS)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test -- --ci
+      - name: Dependencias sin vulnerabilidades altas
+        run: npm audit --omit=dev --audit-level=high
+
+  web:
+    name: Web (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Dependencias sin vulnerabilidades altas
+        run: npm audit --omit=dev --audit-level=high
+
+  deploy:
+    name: Desplegar en Render
+    needs: [api, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: API
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Sin RENDER_DEPLOY_HOOK_API: lo despliega el Auto-Deploy de Render"; exit 0; fi
+          curl -fsS -X POST "$HOOK&ref=$GITHUB_SHA" > /dev/null && echo "Despliegue de la API pedido para $GITHUB_SHA"
+      - name: Web
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_WEB }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Sin RENDER_DEPLOY_HOOK_WEB: lo despliega el Auto-Deploy de Render"; exit 0; fi
+          curl -fsS -X POST "$HOOK&ref=$GITHUB_SHA" > /dev/null && echo "Despliegue de la web pedido para $GITHUB_SHA"

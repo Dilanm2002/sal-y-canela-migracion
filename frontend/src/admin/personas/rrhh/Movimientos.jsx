@@ -3,7 +3,7 @@ import { HandCoins, MinusCircle, PiggyBank, Plus } from 'lucide-react';
 import { Rrhh } from '../../../api/client';
 import { EmptyState, ErrorState, Segmented, useAsync } from '../../../components/ui';
 import { dinero, fmtDate, num, round2, todayEc } from '../../../utils/format';
-import { BotonBuscar, EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla, mismosFiltros } from '../comunes';
+import { BotonBuscar, EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla, mismosFiltros, useIdsEmpleados } from '../comunes';
 import MovimientoModal from './MovimientoModal';
 
 const FILTRO_SALDO = [
@@ -54,7 +54,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
   const [usuBorrador, setUsuBorrador] = useState('');
   const [filtro, setFiltro] = useState('pendientes');
   const [modal, setModal] = useState(false);
-  const activos = useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
+  const activos = useIdsEmpleados(empleados);
 
   const filas = useMemo(
     () =>
@@ -147,7 +147,7 @@ export function TabSaldos({ tipo, empleados, nombreDe }) {
 
 /** Pestaña Descuentos: filtro por empleado y período, alta con «Registrar descuento». */
 export function TabDescuentos({ empleados, nombreDe }) {
-  const activos = useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
+  const activos = useIdsEmpleados(empleados);
   const hoy = todayEc();
   const [borrador, setBorrador] = useState({ usuId: '', desde: hoy, hasta: hoy });
   const [aplicado, setAplicado] = useState(borrador);

@@ -1,5 +1,5 @@
 import { Component, Suspense, useEffect } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import PublicLayout from './components/PublicLayout';
 import { RequireAuth, RequireScope } from './components/Guards';
 import { precalentar } from './components/ui';
@@ -48,6 +48,15 @@ const MODULOS = {
 const ITEMS = NAV.flatMap((g) => g.items).filter((i) => MODULOS[i.to]);
 
 /** Atajo "/" para enfocar el buscador de la página (flexibilidad y eficiencia de uso). */
+/** Cada página dice cuál es su dirección canónica (SEO): antes todas decían ser el inicio. */
+function useCanonical() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const link = document.querySelector('link[rel="canonical"]');
+    if (link) link.href = `https://salycanela.lat${pathname === '/' ? '/' : pathname.replace(/\/+$/, '')}`;
+  }, [pathname]);
+}
+
 function useSearchShortcut() {
   useEffect(() => {
     const onKey = (e) => {
@@ -130,6 +139,7 @@ function usePrecargaPorRol() {
 
 export default function App() {
   useSearchShortcut();
+  useCanonical();
   usePrecargaPorRol();
   return (
     <ErrorPagina>

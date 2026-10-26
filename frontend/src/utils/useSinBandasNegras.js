@@ -35,7 +35,8 @@ export function useSinBandasNegras(ref, activo) {
     const ctx = lienzo.getContext('2d', { alpha: false });
 
     // Miniatura para medir bandas y detectar cortes
-    const TW = 96, TH = 54;
+    // Miniatura chica: basta para ver bandas y cortes, y leerla cuesta poco (rendimiento en celular)
+    const TW = 48, TH = 27;
     const mini = document.createElement('canvas');
     mini.width = TW; mini.height = TH;
     const mctx = mini.getContext('2d', { willReadFrequently: true });
@@ -52,9 +53,11 @@ export function useSinBandasNegras(ref, activo) {
     let vivo = true;
     let primero = true;
     let raf = 0;
+    let ultimoDibujo = 0;
+    const CUADRO_MS = 1000 / 30; // 30 cuadros/s bastan (el video es de 24): la mitad de trabajo que a 60
 
     const tamanio = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const w = Math.max(1, Math.round(lienzo.clientWidth * dpr));
       const h = Math.max(1, Math.round(lienzo.clientHeight * dpr));
       if (lienzo.width !== w || lienzo.height !== h) {
@@ -109,6 +112,9 @@ export function useSinBandasNegras(ref, activo) {
       if (!vivo) return;
       raf = requestAnimationFrame(cuadro);
       if (v.readyState < 2 || !v.videoWidth) return;
+      // Sin cuadro nuevo ni fundido en curso, no se redibuja más de 30 veces por segundo
+      if (!primero && !fundidoDesde && v.currentTime === ultimoT && ahora - ultimoDibujo < CUADRO_MS) return;
+      ultimoDibujo = ahora;
       const [w, h] = tamanio();
       // Solo se analiza cuando el video avanzó a un cuadro nuevo
       if (v.currentTime !== ultimoT) {

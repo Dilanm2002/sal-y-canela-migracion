@@ -88,6 +88,14 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(), microphone=(), geolocation=()
+      # HTTPS siempre (el navegador no vuelve a intentar http:// durante un año)
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      # Aísla la pestaña de ventanas abiertas por otros sitios (la ventana de Google sigue funcionando)
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin-allow-popups
     routes:
       - type: rewrite
         source: /*

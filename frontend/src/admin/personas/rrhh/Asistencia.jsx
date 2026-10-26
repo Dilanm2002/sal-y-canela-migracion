@@ -3,7 +3,7 @@ import { CalendarCheck, CalendarDays, Clock, UserCheck } from 'lucide-react';
 import { Asistencia } from '../../../api/client';
 import { EmptyState, ErrorState, useAsync } from '../../../components/ui';
 import { fmtDate, fmtHora } from '../../../utils/format';
-import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, mismosFiltros } from '../comunes';
+import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, mismosFiltros, useIdsEmpleados } from '../comunes';
 
 /** «8 h 15 min» entre dos timestamps ISO; vacío si falta la salida. */
 export function horasTrabajadas(entrada, salida) {
@@ -18,7 +18,7 @@ export const fmtDiaCorto = (s) => fmtDate(s, { weekday: 'short', day: '2-digit',
 /** Pestaña Asistencia: registros de entrada y salida del período (por defecto la semana laboral actual). */
 export default function TabAsistencia({ empleados, nombreDe, rango, setRango }) {
   // Solo empleados activos
-  const activos = useMemo(() => new Set((empleados ?? []).map((e) => e.usu_id)), [empleados]);
+  const activos = useIdsEmpleados(empleados);
   const [usuId, setUsuId] = useState('');
   const [borrador, setBorrador] = useState({ usuId: '', desde: rango.desde, hasta: rango.hasta });
   const aplicado = { usuId, desde: rango.desde, hasta: rango.hasta };
