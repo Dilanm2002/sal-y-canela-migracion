@@ -10,6 +10,7 @@ import { LIMITES } from '../../utils/validation';
 import ModalPlato from '../ModalPlato';
 import PlatoCard from '../PlatoCard';
 import { DESTACADOS, TODOS, necesitaPersonalizar, normalizarPlato, sinAcentos } from './catalogo';
+import AvisoCerrado from './AvisoCerrado';
 
 /** Catálogo público: platos activos + categorías con su color (04 §6.1). */
 export function useCatalogo() {
@@ -146,6 +147,7 @@ export default function Carta({ filtroInicial = DESTACADOS, titulo: TituloTag = 
               </div>
             </form>
           </div>
+          <AvisoCerrado />
 
           {error ? (
             <ErrorState error={error} onRetry={reload} />

@@ -31,6 +31,7 @@ export async function createTestApp(): Promise<NestExpressApplication> {
   process.env.SEED_ON_START = 'false';
   process.env.DB_MIGRATIONS_RUN = 'false';
   process.env.DB_POOL_MAX = '4';
+  process.env.PEDIDOS_SIN_HORARIO ??= 'true'; // las pruebas crean pedidos de clientes a cualquier hora
   // Las pruebas simulan un proxy (X-Forwarded-For distinto por petición) salvo que la suite lo desactive
   process.env.TRUST_PROXY ??= '1';
   // Importado aquí para que ConfigModule lea las variables anteriores

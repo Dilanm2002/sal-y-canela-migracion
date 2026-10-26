@@ -13,6 +13,8 @@ import { SCOPES } from '../utils/scopes';
 import { LIMITES, esTextoRepetitivo, nombrePersona, soloNombre } from '../utils/validation';
 import { CategoryIcon } from '../utils/icons';
 import { Alert, Drawer, Field, Qty, Spinner, useConfirm, useFocusTrap } from './ui';
+import AvisoCerrado from './publico/AvisoCerrado';
+import { useAbierto } from '../utils/horario';
 
 /** Detalle de una línea: Individual · opciones · sin: … (orden de 05 §2.2). */
 export function DetalleLinea({ exclusiones = [], opciones = [], paraLlevar = false, pedidoParaLlevar = false, categoria }) {
@@ -50,6 +52,8 @@ export default function CartDrawer() {
   const { user, isAuth, isStaff, hasScope } = useAuth();
   const toast = useToast();
   const esPersonal = isStaff && hasScope(SCOPES.PEDIDOS_CREAR);
+  // Fuera del horario de atención el cliente arma su orden pero no la puede enviar (el servidor también lo rechaza)
+  const cerrado = !useAbierto() && !isStaff;
   const [modo, setModo] = useState('mesa'); // 'mesa' | 'llevar'
   const [mesa, setMesa] = useState(null);
   const [mesaPropia, setMesaPropia] = useState(null); // mesa del pedido pendiente del cliente
@@ -226,7 +230,8 @@ export default function CartDrawer() {
                 ))}
               </div>
             )}
-            <button type="button" className="btn btn-cta btn-lg btn-block" onClick={pedirConfirmacion} disabled={!items.length || excedidos.length > 0}>
+            {items.length > 0 && <AvisoCerrado className="aviso-cerrado--carrito" />}
+            <button type="button" className="btn btn-cta btn-lg btn-block" onClick={pedirConfirmacion} disabled={!items.length || excedidos.length > 0 || cerrado}>
               <Utensils size={18} aria-hidden="true" /> Enviar a Caja
             </button>
             {!isAuth && items.length > 0 && <p className="cart-aviso">Para hacer tu pedido debes <strong>iniciar sesión o registrarte</strong>.</p>}

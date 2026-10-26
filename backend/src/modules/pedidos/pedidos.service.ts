@@ -12,6 +12,7 @@ import { CatalogosService } from '../../common/db/catalogos.service';
 import { DbService, genId, HOY_EC, Sql } from '../../common/db/db.service';
 import { EmailService } from '../../common/email/email.service';
 import { horaEc, hoyEc } from '../../common/utils/fechas';
+import { TEXTO_HORARIO, estaAbierto, pedidosSinHorario } from '../../common/utils/horario';
 import { RealtimeService } from '../realtime/realtime.service';
 import { AnularDto, CobrarDto, DividirDto, EmailReceiptDto } from './dto/acciones-pedido.dto';
 import { ActualizarItemsDto, CrearPedidoDto, ItemPedidoDto } from './dto/crear-pedido.dto';
@@ -251,6 +252,13 @@ export class PedidosService {
     if (!u && !nombre) throw new BadRequestException('Como invitado, indica un nombre para identificar tu pedido.');
     const paraLlevar = !!dto.paraLlevar;
     const esPersonal = !!u && tieneScope(u, SCOPES.PEDIDOS_LEER);
+    // Los clientes solo piden en el horario de atención; el personal puede tomar pedidos a cualquier hora
+    if (!esPersonal && !pedidosSinHorario() && !estaAbierto()) {
+      throw new ConflictException({
+        message: `Ahora estamos cerrados. Recibimos pedidos ${TEXTO_HORARIO} (hora de Ecuador).`,
+        code: 'FUERA_DE_HORARIO',
+      });
+    }
     const nombreGuardado = nombreInvitadoPara({ paraLlevar, nombre, clienteNombre: dto.clienteNombre, usuarioNombre: u?.nombre, hayUsuario: !!u });
 
     const r = await this.db.tx(async (tx) => {

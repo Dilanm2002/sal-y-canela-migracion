@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node --test tests/reglasPedido.test.js tests/format.test.js tests/validation.test.js tests/notaVenta.test.js"
+    "test": "node --test tests/reglasPedido.test.js tests/format.test.js tests/validation.test.js tests/notaVenta.test.js tests/horario.test.js"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

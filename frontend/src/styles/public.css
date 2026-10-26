@@ -718,3 +718,11 @@ body:has(.cart-backdrop) .toast-success, body:has(.confirmar-pedido) .toast-succ
 .acceso-info svg { color: var(--primary); flex-shrink: 0; }
 @media (max-width: 900px) { .acceso-info { padding: 0 8px; } }
 @media (prefers-reduced-transparency: reduce) { .acceso-visual__chip { backdrop-filter: none; background: rgba(30, 12, 3, 0.6); } }
+
+/* «Ahora estamos cerrados» (AvisoCerrado.jsx): en la carta y en Mi Orden fuera del horario de atención */
+.aviso-cerrado { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 20px; padding: 14px 16px; border-radius: 12px; background: var(--warning-bg); border: 1px solid #F3D19C; color: #7A3E06; line-height: 1.5; }
+.aviso-cerrado svg { flex: none; margin-top: 2px; color: var(--warning); }
+.aviso-cerrado p { margin: 0; font-size: 0.95rem; }
+.aviso-cerrado strong { color: #5F3005; }
+.aviso-cerrado--carrito { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; }
+.aviso-cerrado--carrito p { font-size: 0.86rem; }
