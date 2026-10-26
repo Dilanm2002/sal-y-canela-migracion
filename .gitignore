@@ -4,3 +4,25 @@ dist/
 .env.local
 .env.production
 *.log
+
+# ── Nunca subir: documentos internos y datos sensibles ──
+# Auditorías y especificaciones internas (describen el sistema por dentro)
+AUDITORIA*.md
+auditoria*/
+auditoria-capturas*/
+_specs/
+# Variables de entorno y credenciales (solo se suben los .env.example)
+.env*
+!.env.example
+*.env
+produccion.env
+*.pem
+*.key
+*credenciales*
+*secret*
+# Respaldos y volcados de la base de datos
+*.dump
+*.backup
+respaldos/
+backups/
+server/scripts/*-salida/

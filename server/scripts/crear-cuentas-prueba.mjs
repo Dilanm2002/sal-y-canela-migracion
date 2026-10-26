@@ -6,7 +6,9 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 
 const DB_URL = process.env.DATABASE_URL ?? 'postgres://postgres:salycanela_dev@localhost:5555/salycanela';
-const PASSWORD = 'Prueba2026!';
+// La contraseña de las cuentas QA no va en el código: se pasa por variable de entorno
+const PASSWORD = process.env.QA_PASSWORD;
+if (!PASSWORD || PASSWORD.length < 10) { console.error('Define QA_PASSWORD (mínimo 10 caracteres)'); process.exit(1); }
 
 const CUENTAS = [
   { usuario: 'qa_admin', nombre: 'QA Admin', roles: ['administrador'] },
