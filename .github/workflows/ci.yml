@@ -69,7 +69,8 @@ jobs:
 
   navegador:
     name: Flujo en el navegador (pedir → cobrar → cerrar caja)
-    runs-on: ubuntu-latest
+    # ubuntu-latest ya es Ubuntu 26, que Playwright todavía no soporta
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
