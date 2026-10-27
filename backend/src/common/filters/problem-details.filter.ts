@@ -82,6 +82,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         if (status === HttpStatus.NOT_FOUND && typeof message === 'string' && /^Cannot [A-Z]+ /.test(message)) {
           message = `No existe la ruta ${req.method} ${req.originalUrl.split('?')[0]}.`;
         }
+        // Nest convierte el SyntaxError del JSON inválido en un 400 con el mensaje de V8 (en inglés y con
+        // un trozo del cuerpo): se responde en español y sin repetir lo recibido
+        if (status === HttpStatus.BAD_REQUEST && typeof message === 'string' && /\bJSON\b/.test(message)) {
+          message = 'El cuerpo de la solicitud no es un JSON válido.';
+        }
         body = {
           type: tipoError(status),
           title: ProblemDetailsFilter.TITLES[status] ?? 'Error',

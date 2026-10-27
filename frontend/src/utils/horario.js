@@ -19,10 +19,14 @@ export function estaAbierto(d = new Date()) {
   return HORARIO_ATENCION.dias.includes(DIAS.indexOf(p.weekday)) && hhmm >= HORARIO_ATENCION.abre && hhmm < HORARIO_ATENCION.cierra;
 }
 
+// Solo la compilación de las pruebas en el navegador (e2e) lo activa: corren a cualquier hora
+const SIN_HORARIO = import.meta.env?.VITE_PEDIDOS_SIN_HORARIO === 'true';
+
 /** Abierto o cerrado, revisado cada 30 s (el aviso aparece y desaparece solo al llegar la hora). */
 export function useAbierto() {
-  const [abierto, setAbierto] = useState(() => estaAbierto());
+  const [abierto, setAbierto] = useState(() => SIN_HORARIO || estaAbierto());
   useEffect(() => {
+    if (SIN_HORARIO) return undefined;
     const id = setInterval(() => setAbierto(estaAbierto()), 30_000);
     return () => clearInterval(id);
   }, []);

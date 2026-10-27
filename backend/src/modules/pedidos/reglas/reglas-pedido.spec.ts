@@ -25,6 +25,8 @@ describe('reglas-pedido (port de logica-carrito.js)', () => {
     expect(calcularPrecioConExclusiones({ precio: 3.5, categoria: 'Almuerzos' }, [{ id: 'ing1', nombre: 'Arroz' }])).toBe(3.5);
     expect(calcularPrecioConExclusiones({ precio: 3.5, categoria: 'Desayunos' }, ['Sopa'])).toBe(3.5);
     expect(calcularPrecioConExclusiones({ precio: 3.5, categoria: 'almuerzos' }, ['Sopa'])).toBe(3.5); // categoría exacta
+    // Dos ingredientes con «sopa» no descuentan dos veces
+    expect(calcularPrecioConExclusiones({ precio: 3.5, categoria: 'Almuerzos' }, ['Sopa del día', 'Sopa de quinua'])).toBe(3);
   });
 
   it('nunca negativo y redondeado a 2 decimales', () => {

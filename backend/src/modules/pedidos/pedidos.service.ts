@@ -288,6 +288,17 @@ export class PedidosService {
         const quien = { esPersonal, usuId: u?.sub, nombreInvitado: nombreGuardado };
         if (pendientes.some((p) => !esMismaPersona(p, quien))) throw new ConflictException(mensajeMesaOcupada(mesa.mes_numero));
         previos = pendientes;
+        // Un cliente ocupa una sola mesa a la vez: si no, podría dejar varias mesas «ocupadas» con pedidos pequeños
+        if (u?.rolActivo === Rol.USUARIO) {
+          const otra = await tx.one<{ mes_numero: number }>(
+            `SELECT m.mes_numero FROM pedidos p JOIN mesas m ON m.mes_id = p.mes_id
+              WHERE p.usu_id = $1 AND p.mes_id <> $2 AND p.ped_estado = 'pendiente' AND p.ped_fecha >= ${HOY_EC} LIMIT 1`,
+            [u.sub, mesa.mes_id],
+          );
+          if (otra) {
+            throw new ConflictException(`Ya tienes un pedido pendiente en la mesa ${otra.mes_numero}. Para agregar platos, pídelos en esa misma mesa.`);
+          }
+        }
       } else if (u?.rolActivo === Rol.USUARIO) {
         previos = await tx.query(
           `SELECT ped_id, usu_id FROM pedidos WHERE usu_id = $1 AND mes_id IS NULL AND ped_estado = 'pendiente' ORDER BY ped_id FOR UPDATE`,
@@ -399,7 +410,7 @@ export class PedidosService {
     const dueno = await this.db.tx(async (tx) => {
       const ped = await this.bloquear(tx, id);
       if (ped.ped_estado !== 'pendiente') throw new ConflictException('Solo se puede marcar la prioridad de un pedido pendiente.');
-      this.exigirPropio(u, ped);
+      this.exigirPersonal(u);
       await tx.exec('UPDATE pedidos SET ped_prioridad = $1 WHERE ped_id = $2', [prioridad, id]);
       return ped.usu_id;
     });
@@ -411,7 +422,7 @@ export class PedidosService {
     const dueno = await this.db.tx(async (tx) => {
       const ped = await this.bloquear(tx, id);
       if (!ACTIVOS.includes(ped.ped_estado)) throw new ConflictException('El pedido ya fue cobrado o anulado.');
-      this.exigirPropio(u, ped);
+      this.exigirPersonal(u);
       // Despachado = ya salió de cocina: la prioridad deja de tener sentido y se quita sola
       await tx.exec(
         'UPDATE pedidos SET ped_despachado = $1, ped_prioridad = CASE WHEN $1 THEN false ELSE ped_prioridad END WHERE ped_id = $2',
@@ -647,6 +658,8 @@ export class PedidosService {
       throw new BadRequestException('html: la nota no puede incluir enlaces, imágenes, scripts ni formularios.');
     }
     const numNota = numeroNota(fact.fact_numero);
+    // La nota debe ser la de este pedido (su número sale de la factura): no un texto cualquiera
+    if (!dto.html.includes(numNota)) throw new BadRequestException(`html: la nota no corresponde a este pedido (${numNota}).`);
     try {
       await this.email.enviarNotaVenta(dto.email, dto.html, numNota);
     } catch (e) {
@@ -678,6 +691,11 @@ export class PedidosService {
     }
   }
 
+  /** Prioridad y despachado son de cocina y del salón: un cliente no puede adelantar su pedido en la cola. */
+  private exigirPersonal(u: AuthUser) {
+    if (!tieneScope(u, SCOPES.PEDIDOS_LEER)) throw new ForbiddenException('Solo el personal puede cambiar la prioridad o el despacho de un pedido.');
+  }
+
   /** Precios y categorías de los platos (activos) y nombres de las exclusiones. 400 si falta algo. */
   private async cargarCatalogo(tx: Sql, items: ItemPedidoDto[]): Promise<Catalogo> {
     const platIds = [...new Set(items.map((i) => i.plat_id))];
@@ -701,6 +719,20 @@ export class PedidosService {
       for (const i of ings) ingredientes.set(i.ing_id, i.ing_nombre);
       const sinIng = ingIds.find((iid) => !ingredientes.has(iid));
       if (sinIng) throw new BadRequestException(`El ingrediente ${sinIng} no existe.`);
+      // Solo se puede quitar lo que el plato lleva (si no, se podría pedir «sin sopa» en cualquier plato y bajar su precio)
+      const propios = await tx.query<{ plat_id: string; ing_id: string }>(
+        'SELECT plat_id, ing_id FROM plato_ingredientes WHERE plat_id = ANY($1::text[]) AND ing_id = ANY($2::text[])',
+        [platIds, ingIds],
+      );
+      const pares = new Set(propios.map((r) => `${r.plat_id}|${r.ing_id}`));
+      for (const item of items) {
+        const ajeno = (item.exclusiones ?? []).find((iid) => !pares.has(`${item.plat_id}|${iid}`));
+        if (ajeno) {
+          throw new BadRequestException(
+            `«${ingredientes.get(ajeno)}» no es parte de ${platos.get(item.plat_id)!.plat_nombre}. Quita el plato de tu orden y vuelve a agregarlo.`,
+          );
+        }
+      }
     }
     return { platos, ingredientes };
   }

@@ -41,6 +41,7 @@ const SQL_PLATO = SELECT_PLATOS.replace('%WHERE%', 'WHERE p.plat_id = $1');
 
 /** Serializa altas/renombres de platos para que la validación de nombre duplicado no tenga carreras. */
 const LOCK_NOMBRES_PLATO = `SELECT pg_advisory_xact_lock(hashtext('salycanela:platos:nombre'))`;
+const LOCK_NOMBRES_CATEGORIA = `SELECT pg_advisory_xact_lock(hashtext('salycanela:categorias:nombre'))`;
 
 /** Columnas de `platos` que acepta el PATCH (campo del DTO → columna). */
 const COLUMNAS_PLATO: [keyof ActualizarPlatoDto, string][] = [
@@ -76,7 +77,7 @@ export class CatalogoService {
   /** No hay UNIQUE en `cat_nombre`: el duplicado (sin mayúsculas ni tildes) se valida aquí. */
   async crearCategoria(dto: CrearCategoriaDto) {
     return this.db.tx(async (tx) => {
-      await tx.exec(`SELECT pg_advisory_xact_lock(hashtext('salycanela:categorias:nombre'))`);
+      await tx.exec(LOCK_NOMBRES_CATEGORIA);
       const existentes = await tx.query<Categoria>('SELECT cat_id, cat_nombre FROM categorias');
       if (existentes.some((c) => mismoNombre(c.cat_nombre, dto.nombre))) {
         throw new ConflictException('Ya existe una categoría con ese nombre.');
@@ -176,15 +177,21 @@ export class CatalogoService {
    * lista completa (una lista vacía la deja vacía); `stockInicial` fija el stock del plato.
    */
   async actualizarPlato(platId: string, dto: ActualizarPlatoDto) {
+    // `null` explícito pasa @IsOptional: en estos campos no hay «vacío» posible (nombre, precio, stock…)
+    const nulo = (['nombre', 'precio', 'activo', 'stockInicial', 'destacado', 'permiteExcluir'] as const).find((c) => dto[c] === null);
+    if (nulo) throw new BadRequestException(`${nulo} no puede ser null`);
     const r = await this.db.tx(async (tx) => {
-      const actual = await tx.one<{ plat_nombre: string }>('SELECT plat_nombre FROM platos WHERE plat_id = $1 FOR UPDATE', [platId]);
+      const actual = await tx.one<{ plat_nombre: string; plat_activo: boolean }>('SELECT plat_nombre, plat_activo FROM platos WHERE plat_id = $1 FOR UPDATE', [platId]);
       if (!actual) throw new NotFoundException('Plato no encontrado.');
+      // Reactivar un plato eliminado: su nombre no puede chocar con otro plato activo creado después
+      const reactivando = dto.activo === true && !actual.plat_activo;
+      if (reactivando && dto.nombre === undefined) await this.validarNombreLibre(tx, actual.plat_nombre, platId);
 
       const p = new Params();
       const sets: string[] = [];
       if (dto.nombre !== undefined) {
         const nombre = titleCase(dto.nombre);
-        if (!mismoNombre(actual.plat_nombre, nombre)) await this.validarNombreLibre(tx, nombre, platId);
+        if (reactivando || !mismoNombre(actual.plat_nombre, nombre)) await this.validarNombreLibre(tx, nombre, platId);
         sets.push(`plat_nombre = ${p.add(nombre)}`);
       }
       if (dto.catId !== undefined || dto.categoria !== undefined) {
@@ -262,6 +269,8 @@ export class CatalogoService {
     }
     const nombre = categoria?.trim();
     if (!nombre) return null;
+    // Mismo candado que crearCategoria: dos altas a la vez no crean la misma categoría dos veces
+    await tx.exec(LOCK_NOMBRES_CATEGORIA);
     const todas = await tx.query<Categoria>('SELECT cat_id, cat_nombre FROM categorias ORDER BY cat_id');
     const existente = todas.find((c) => mismoNombre(c.cat_nombre, nombre));
     if (existente) return existente;

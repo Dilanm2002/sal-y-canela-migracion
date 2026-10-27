@@ -442,7 +442,9 @@ export default function Mesero() {
           ) : platosQ.loading && !platosQ.data ? (
             <div aria-busy="true">{[0, 1, 2].map((k) => <div key={k} className="skeleton" style={{ height: 48, marginBottom: 10, borderRadius: 8 }} />)}</div>
           ) : !categorias.length ? (
-            <EmptyState icon={Search} title="Sin resultados">No hay platos que coincidan con «{buscar}».</EmptyState>
+            q.trim()
+              ? <EmptyState icon={Search} title="Sin resultados">No hay platos que coincidan con «{buscar}».</EmptyState>
+              : <EmptyState icon={Search} title="La carta está vacía">Todavía no hay platos disponibles. Se agregan desde Productos.</EmptyState>
           ) : (
             categorias.map((c, k) => (
               <details key={c.nombre} className="mesero-cat" open={!!q.trim() || k === 0} style={{ '--cat-c': c.color || undefined }}>

@@ -8,6 +8,7 @@ test('almuerzo sin sopa = −$0.50 (regla del segundo)', () => {
   assert.equal(calcularPrecioConExclusiones({ precio: 3, categoria: 'Almuerzos' }, ['SÓPA de quinua']), 2.5);
   assert.equal(calcularPrecioConExclusiones({ precio: 3, categoria: 'Desayunos' }, ['Sopa']), 3);
   assert.equal(calcularPrecioConExclusiones({ precio: 3, categoria: 'Almuerzos' }, ['Arroz']), 3);
+  assert.equal(calcularPrecioConExclusiones({ precio: 3, categoria: 'Almuerzos' }, ['Sopa del día', 'Sopa de quinua']), 2.5); // una sola vez
 });
 
 test('Individual / Segundo / Almuerzo', () => {

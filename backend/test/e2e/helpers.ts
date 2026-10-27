@@ -30,7 +30,7 @@ export async function createTestApp(): Promise<NestExpressApplication> {
   process.env.ENABLE_DOCS = 'false';
   process.env.SEED_ON_START = 'false';
   process.env.DB_MIGRATIONS_RUN = 'false';
-  process.env.DB_POOL_MAX = '4';
+  process.env.DB_POOL_MAX ??= '4'; // con una base de una sola sesión (PGlite) se corre con DB_POOL_MAX=1
   process.env.PEDIDOS_SIN_HORARIO ??= 'true'; // las pruebas crean pedidos de clientes a cualquier hora
   // Las pruebas simulan un proxy (X-Forwarded-For distinto por petición) salvo que la suite lo desactive
   process.env.TRUST_PROXY ??= '1';

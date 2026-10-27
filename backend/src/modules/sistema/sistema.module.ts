@@ -1,10 +1,10 @@
 import { BadRequestException, Controller, Get, Header, Logger, Module, NotFoundException, Param, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { DbService, HOY_EC } from '../../common/db/db.service';
+import { DbService } from '../../common/db/db.service';
 import { EmailService } from '../../common/email/email.service';
 import { PROBLEMAS, tipoError } from '../../common/errors/problem-types';
 import { metricas } from '../../common/logging/json-logger';
@@ -17,7 +17,8 @@ import { RealtimeService } from '../realtime/realtime.service';
  */
 
 @ApiTags('Sistema')
-@SkipThrottle()
+// Render y el despertador usan /health (fuera de Nest); este, con consultas a la base, tiene límite
+@Throttle({ default: { limit: 30, ttl: 60_000 } })
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger('Health');
@@ -30,15 +31,12 @@ export class HealthController {
     let database: Record<string, unknown>;
     try {
       const latency = await this.db.ping();
-      const [info] = await this.db.query<{ tablas: number; pedidos_hoy: number; hay_ops: boolean }>(
+      // Es público: solo estado técnico, nada del negocio (antes mostraba los pedidos del día y los nombres de las migraciones)
+      const [info] = await this.db.query<{ tablas: number; migraciones: number }>(
         `SELECT (SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS tablas,
-                (SELECT count(*)::int FROM pedidos WHERE ped_fecha = ${HOY_EC}) AS pedidos_hoy,
-                to_regclass('ops.migracion') IS NOT NULL AS hay_ops`,
+                CASE WHEN to_regclass('ops.migracion') IS NULL THEN 0 ELSE (SELECT count(*)::int FROM ops.migracion) END AS migraciones`,
       );
-      const migraciones = info?.hay_ops
-        ? (await this.db.query<{ mig_nombre: string }>('SELECT mig_nombre FROM ops.migracion ORDER BY mig_nombre')).map((m) => m.mig_nombre)
-        : [];
-      database = { status: 'UP', latency_ms: latency, tablas: info?.tablas ?? 0, migraciones, pedidos_hoy: info?.pedidos_hoy ?? 0 };
+      database = { status: 'UP', latency_ms: latency, tablas: info?.tablas ?? 0, migraciones: info?.migraciones ?? 0 };
     } catch (e) {
       // El detalle va al log, nunca a la respuesta
       this.logger.warn(`La base no responde: ${(e as Error).message}`);

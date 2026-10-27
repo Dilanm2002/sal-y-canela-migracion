@@ -93,15 +93,15 @@ export class IdempotencyService {
     });
   }
 
-  /** Borra caducados; si aun así se supera el máximo, descarta los más antiguos. */
+  /** Borra caducados; si aun así se supera el máximo, descarta las terminadas más antiguas. */
   private purgar() {
     const ahora = Date.now();
     if (this.registros.size < MAX_REGISTROS && Math.random() > 0.02) return;
     for (const [k, r] of this.registros) if (r.expira <= ahora) this.registros.delete(k);
-    while (this.registros.size >= MAX_REGISTROS) {
-      const primero = this.registros.keys().next().value;
-      if (primero === undefined) break;
-      this.registros.delete(primero);
+    // Se descartan primero las ya terminadas: borrar una EN CURSO permitiría ejecutar dos veces su reintento
+    for (const [k, r] of this.registros) {
+      if (this.registros.size < MAX_REGISTROS) break;
+      if (r.estado === 'DONE') this.registros.delete(k);
     }
   }
 }

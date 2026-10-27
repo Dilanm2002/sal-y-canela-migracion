@@ -158,7 +158,7 @@ export default function Carta({ filtroInicial = DESTACADOS, titulo: TituloTag = 
           ) : lista.length === 0 ? (
             <EmptyState
               icon={SearchX}
-              title={q ? 'No hay platillos que coincidan' : 'Sin platillos en esta categoría'}
+              title={q ? 'No hay platillos que coincidan' : filtro === TODOS ? 'La carta se está preparando' : filtro === DESTACADOS ? 'Aún no hay platos destacados' : 'Sin platillos en esta categoría'}
               action={(q || filtro !== TODOS) && <button type="button" className="btn btn-primary" onClick={() => elegirFiltro(TODOS)}>Ver toda la carta</button>}
             >
               {q ? 'Prueba con otro nombre o revisa la ortografía.' : 'Vuelve pronto: la carta cambia según el día.'}

@@ -19,6 +19,9 @@ describe('Nota de Venta por correo (auditoría B3)', () => {
     '<form action="https://x.example"><input name="pin"></form>',
     '<style>@import "https://x.example/a.css";</style>',
     '<svg><use></use></svg>',
+    '<div/onclick="x()">x</div>',
+    '<p>Pague aquí: https://phishing.example</p>',
+    '<p>Visita www.phishing.example</p>',
   ])('rechaza contenido activo o con enlaces: %s', (html) => {
     expect(htmlNotaSegura(html)).toBe(false);
   });

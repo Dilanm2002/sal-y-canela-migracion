@@ -5,7 +5,7 @@ import { validateSync } from 'class-validator';
 import * as webpush from 'web-push';
 import { DbService } from '../../common/db/db.service';
 import { RealtimeService } from '../realtime/realtime.service';
-import { esSuscripcionVencida, LlamarMeseroDto, PAYLOAD_LLAMADO, PushService, SuscripcionPushDto } from './push.module';
+import { esEndpointPush, esSuscripcionVencida, LlamarMeseroDto, PAYLOAD_LLAMADO, PushService, SuscripcionPushDto } from './push.module';
 
 const send = webpush.sendNotification as jest.Mock;
 const campos = <T extends object>(cls: new () => T, body: unknown) =>
@@ -90,4 +90,21 @@ describe('PushService.llamarMesero', () => {
     expect(db.exec).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM push_subscripciones'), [expect.arrayContaining(['b', 'c'])]);
     expect(JSON.parse(PAYLOAD_LLAMADO)).toEqual({ title: '🔔 Caja te está llamando', body: 'Acércate al despacho' });
   });
+});
+
+describe('esEndpointPush (solo servicios push de los navegadores)', () => {
+  it.each([
+    'https://fcm.googleapis.com/fcm/send/abc',
+    'https://updates.push.services.mozilla.com/wpush/v2/abc',
+    'https://web.push.apple.com/QGx',
+    'https://wns2-par02p.notify.windows.com/w/?token=abc',
+  ])('acepta %s', (e) => expect(esEndpointPush(e)).toBe(true));
+  it.each([
+    'https://10.0.0.5:8080/internal',
+    'https://attacker.example/x',
+    'https://fcm.googleapis.com.attacker.example/x',
+    'https://fcm.googleapis.com:8443/x',
+    'http://fcm.googleapis.com/x',
+    'no es url',
+  ])('rechaza %s', (e) => expect(esEndpointPush(e)).toBe(false));
 });

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Injectable, Logger, Module, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Injectable, Logger, Module, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsOptional, IsString, IsUrl, Length, Matches, MaxLength } from 'class-validator';
@@ -67,6 +67,20 @@ export interface ResultadoLlamado {
 /** Payload que consume el Service Worker del frontend: no cambiar las claves. */
 export const PAYLOAD_LLAMADO = JSON.stringify({ title: '🔔 Caja te está llamando', body: 'Acércate al despacho' });
 
+/**
+ * Servicios push de los navegadores (Chrome/Edge/Android, Firefox, Safari, Windows). Solo se guardan
+ * suscripciones hacia ellos: si no, el servidor mandaría peticiones a cualquier dirección (SSRF).
+ */
+const HOSTS_PUSH = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+export const esEndpointPush = (endpoint: string): boolean => {
+  try {
+    const u = new URL(endpoint);
+    return u.protocol === 'https:' && !u.port && HOSTS_PUSH.some((re) => re.test(u.hostname));
+  } catch {
+    return false;
+  }
+};
+
 /** Códigos con los que el servicio push dice que la suscripción ya no existe. */
 export const esSuscripcionVencida = (e: unknown): boolean => {
   const status = (e as { statusCode?: number } | null)?.statusCode;
@@ -95,6 +109,7 @@ export class PushService {
   }
 
   async registrarSuscripcion(usuId: string, sub: SuscripcionPushDto): Promise<void> {
+    if (!esEndpointPush(sub.endpoint)) throw new BadRequestException('endpoint no es de un servicio de notificaciones del navegador.');
     await this.db.exec(
       `INSERT INTO push_subscripciones (usu_id, endpoint, p256dh, auth) VALUES ($1,$2,$3,$4)
        ON CONFLICT (endpoint) DO UPDATE SET usu_id = EXCLUDED.usu_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth`,
@@ -115,7 +130,12 @@ export class PushService {
 
     const subs = meseroId
       ? await this.db.query<SuscripcionFila>('SELECT id, endpoint, p256dh, auth FROM push_subscripciones WHERE usu_id = $1', [meseroId])
-      : await this.db.query<SuscripcionFila>('SELECT id, endpoint, p256dh, auth FROM push_subscripciones');
+      // Sin mesero indicado: los dispositivos del personal con la cuenta activa
+      : await this.db.query<SuscripcionFila>(
+        `SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscripciones s JOIN usuarios u ON u.usu_id = s.usu_id
+          WHERE u.usu_activo AND EXISTS (SELECT 1 FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id
+                                          WHERE ur.usu_id = s.usu_id AND r.rol_nombre <> 'usuario')`,
+      );
     if (!subs.length) return { ok: true, enviados: 0, vencidos: 0 };
 
     let enviados = 0;
@@ -155,7 +175,8 @@ export class PushController {
   @Post('subscribe')
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Registrar este dispositivo para recibir el llamado (cualquier sesión)' })
+  @ScopesAny(SCOPES.PEDIDOS_LEER)
+  @ApiOperation({ summary: 'Registrar este dispositivo para recibir el llamado (personal)' })
   async suscribir(@Body() dto: SuscripcionPushDto, @CurrentUser() u: AuthUser) {
     await this.service.registrarSuscripcion(u.sub, dto);
     return { ok: true };

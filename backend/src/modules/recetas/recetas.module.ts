@@ -115,6 +115,7 @@ export interface SeccionFila {
 }
 export interface IngredienteFila {
   ingrec_id: string;
+  rec_id?: string;
   seccion_id: string | null;
   ingrec_nombre: string;
   ingrec_unidad: string | null;
@@ -136,8 +137,16 @@ export interface Receta extends RecetaFila {
  */
 export function armarRecetas(recetas: RecetaFila[], secciones: SeccionFila[], ingredientes: IngredienteFila[]): Receta[] {
   const porSeccion = new Map<string, Receta['secciones'][number]['ingredientes']>();
+  // Datos antiguos: ingredientes sin sección. Van a una sección «Ingredientes» al inicio de su receta
+  const sinSeccion = new Map<string, Receta['secciones'][number]['ingredientes']>();
   for (const i of ingredientes) {
-    if (!i.seccion_id) continue;
+    if (!i.seccion_id) {
+      if (!i.rec_id) continue;
+      const l = sinSeccion.get(i.rec_id) ?? [];
+      l.push({ ingrec_id: i.ingrec_id, ingrec_nombre: i.ingrec_nombre, ingrec_unidad: i.ingrec_unidad, ingrec_cantidad: i.ingrec_cantidad, ingrec_orden: i.ingrec_orden });
+      sinSeccion.set(i.rec_id, l);
+      continue;
+    }
     const lista = porSeccion.get(i.seccion_id) ?? [];
     lista.push({
       ingrec_id: i.ingrec_id,
@@ -159,14 +168,22 @@ export function armarRecetas(recetas: RecetaFila[], secciones: SeccionFila[], in
     });
     porReceta.set(s.rec_id, lista);
   }
-  return recetas.map((r) => ({ rec_id: r.rec_id, rec_titulo: r.rec_titulo, secciones: porReceta.get(r.rec_id) ?? [] }));
+  return recetas.map((r) => {
+    const sueltos = sinSeccion.get(r.rec_id);
+    const secciones = porReceta.get(r.rec_id) ?? [];
+    return {
+      rec_id: r.rec_id,
+      rec_titulo: r.rec_titulo,
+      secciones: sueltos ? [{ seccion_id: `${r.rec_id}-sin-seccion`, seccion_nombre: 'Ingredientes', seccion_orden: -1, ingredientes: sueltos }, ...secciones] : secciones,
+    };
+  });
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────
 
 const SQL_SECCIONES = `SELECT seccion_id, rec_id, seccion_nombre, seccion_orden FROM receta_secciones
   WHERE rec_id = ANY($1::uuid[]) ORDER BY seccion_orden, seccion_nombre`;
-const SQL_INGREDIENTES = `SELECT ingrec_id, seccion_id, ingrec_nombre, ingrec_unidad, ingrec_cantidad, ingrec_orden FROM receta_ingredientes
+const SQL_INGREDIENTES = `SELECT ingrec_id, rec_id, seccion_id, ingrec_nombre, ingrec_unidad, ingrec_cantidad, ingrec_orden FROM receta_ingredientes
   WHERE rec_id = ANY($1::uuid[]) ORDER BY ingrec_orden, ingrec_nombre`;
 
 @Injectable()

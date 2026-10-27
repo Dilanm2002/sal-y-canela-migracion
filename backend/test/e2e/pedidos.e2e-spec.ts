@@ -87,7 +87,8 @@ describeDb('Pedidos y catálogo (E2E)', () => {
       const r = await http(app).get(ruta);
       expect({ s: r.status, b: r.body }).toMatchObject({ s: 200 });
       expect(Array.isArray(r.body)).toBe(true);
-      expect(r.body.length).toBeGreaterThan(0);
+      // Una base recién creada no trae platos ni ingredientes (el siguiente caso crea un plato con los suyos)
+      if (ruta === '/categorias' || ruta === '/mesas') expect(r.body.length).toBeGreaterThan(0);
     }
     const cat = await http(app).get('/categorias');
     expect(cat.headers['cache-control']).toMatch(/public/);
@@ -217,7 +218,8 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect({ s: r.status, b: r.body }).toMatchObject({ s: 201 });
     pedCliente = r.body.pedId;
     pedidos.push(pedCliente);
-    expect(r.body).toMatchObject({ ped_subtotal: '6.50', ped_total: '6.50' });
+    // 3.50 + 3.00 (sin sopa) + 0.25 × 2 de envase: el pedido es para llevar
+    expect(r.body).toMatchObject({ ped_subtotal: '7.00', ped_total: '7.00' });
     const rep = await http(app).post('/pedidos').set(bearer(cliente.token)).set(key).send(body);
     expect(rep.body.pedId).toBe(pedCliente);
     expect(await stock()).toBe(7);
@@ -230,8 +232,9 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(p.es_para_llevar).toBe(true);
     // Dentro de items (jsonb) los montos llegan como número, igual que en el servidor Fastify
     const precios = p.items.map((i) => Number(i.precio_unit)).sort();
-    expect(precios).toEqual([3, 3.5]);
-    expect(p.items.find((i) => Number(i.precio_unit) === 3)!.exclusiones[0].nombre).toMatch(/sopa/i);
+    // Para llevar: cada almuerzo suma 0.25 de envase (3 + 0.25 sin sopa, 3.5 + 0.25 completo)
+    expect(precios).toEqual([3.25, 3.75]);
+    expect(p.items.find((i) => Number(i.precio_unit) === 3.25)!.exclusiones[0].nombre).toMatch(/sopa/i);
   });
 
   it('stock insuficiente → 409 con el mensaje del estático; plato inexistente → 400', async () => {
@@ -296,7 +299,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
   // ── Caja ───────────────────────────────────────────────────────────────────
 
   it('cobrar: sin Idempotency-Key → 400; con clave → factura; repetir no duplica; otra clave → 409', async () => {
-    const sin = await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(cajero.token)).send({ metodoId: 'met001', monto: 10, cambio: 3.5 });
+    const sin = await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(cajero.token)).send({ metodoId: 'met001', monto: 10, cambio: 3 });
     expect({ s: sin.status, b: sin.body }).toMatchObject({ s: 400 });
     expect((await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(mesero.token)).set(idem()).send({})).status).toBe(403);
     // Pago simple por menos del total (auditoría B1): no se cobra
@@ -304,7 +307,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect({ s: corto.status, b: corto.body }).toMatchObject({ s: 400 });
 
     const key = idem();
-    const body = { metodoId: 'met001', monto: 10, cambio: 3.5, email: 'QA.Cliente@Prueba.salycanela.lat' };
+    const body = { metodoId: 'met001', monto: 10, cambio: 3, email: 'QA.Cliente@Prueba.salycanela.lat' };
     const r = await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(cajero.token)).set(key).send(body);
     expect({ s: r.status, b: r.body }).toMatchObject({ s: 200 });
     expect(r.body).toMatchObject({ factId: expect.any(String), factNumero: expect.any(String), cobradoEn: expect.any(String) });
@@ -316,7 +319,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     const n = await db(app).one<{ n: number }>('SELECT count(*)::int AS n FROM facturas WHERE ped_id = $1', [pedCliente]);
     expect(n!.n).toBe(1);
     const f = await db(app).one<{ fact_email: string; fact_total: string }>('SELECT fact_email, fact_total FROM facturas WHERE fact_id = $1', [factCliente]);
-    expect(f).toMatchObject({ fact_email: 'qa.cliente@prueba.salycanela.lat', fact_total: '6.50' });
+    expect(f).toMatchObject({ fact_email: 'qa.cliente@prueba.salycanela.lat', fact_total: '7.00' });
 
     const otra = await http(app).post(`/pedidos/${pedCliente}/cobrar`).set(bearer(cajero.token)).set(idem()).send(body);
     expect({ s: otra.status, b: otra.body }).toMatchObject({ s: 409 });
@@ -408,9 +411,12 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(filas).toHaveLength(3);
     const segundo = filas.filter((f) => f.tipo === 'Segundo');
     const almuerzo = filas.filter((f) => f.tipo === 'Almuerzo');
-    expect(segundo).toEqual([{ producto: platNombre, categoria: 'Almuerzos', tipo: 'Segundo', precio: 3, cantidad: 1, valor: 3 }]);
+    expect(segundo).toEqual([{ producto: platNombre, categoria: 'Almuerzos', tipo: 'Segundo', precio: 3, cantidad: 1, valor: 3.25 }]); // valor = lo cobrado (con envase)
     expect(almuerzo).toHaveLength(2);
-    for (const a of almuerzo) expect(a).toMatchObject({ categoria: 'Almuerzos', precio: 3.5, cantidad: 1, valor: 3.5 });
+    for (const a of almuerzo) {
+      expect(a).toMatchObject({ categoria: 'Almuerzos', precio: 3.5, cantidad: 1 });
+      expect([3.5, 3.75]).toContain(a.valor); // 3.75 si fue para llevar (envase)
+    }
   });
 
   it('PUT items con lista vacía elimina el pedido pendiente y repone el stock', async () => {
@@ -426,7 +432,12 @@ describeDb('Pedidos y catálogo (E2E)', () => {
 
   it('email-receipt valida el cuerpo; sin Resend configurado responde 502 en español', async () => {
     expect((await http(app).post(`/pedidos/${pedCliente}/email-receipt`).set(bearer(cajero.token)).send({ email: 'no-es-correo', html: '<p>x</p>' })).status).toBe(400);
-    const r = await http(app).post(`/pedidos/${pedCliente}/email-receipt`).set(bearer(cajero.token)).send({ email: 'qa@prueba.salycanela.lat', html: '<p>Nota QA</p>' });
+    // La nota tiene que ser la de este pedido (lleva su número de nota)
+    const ajena = await http(app).post(`/pedidos/${pedCliente}/email-receipt`).set(bearer(cajero.token)).send({ email: 'qa@prueba.salycanela.lat', html: '<p>Nota QA</p>' });
+    expect(ajena.status).toBe(400);
+    const fact = await db(app).one<{ fact_numero: string }>('SELECT fact_numero FROM facturas WHERE ped_id = $1', [pedCliente]);
+    const nv = `NV-${fact!.fact_numero.replace('FACT-', '').padStart(6, '0')}`;
+    const r = await http(app).post(`/pedidos/${pedCliente}/email-receipt`).set(bearer(cajero.token)).send({ email: 'qa@prueba.salycanela.lat', html: `<p>Nota QA ${nv}</p>` });
     if (process.env.RESEND_API_KEY) expect({ s: r.status, b: r.body }).toMatchObject({ s: 200 });
     else {
       expect({ s: r.status, b: r.body }).toMatchObject({ s: 502 });
@@ -443,7 +454,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     const sub = await http(app)
       .post('/push/subscribe')
       .set(bearer(mesero.token))
-      .send({ endpoint: `https://push.example.com/qa/${randomBytes(6).toString('hex')}`, p256dh: 'BQa'.padEnd(87, 'x'), auth: 'qa-auth-0123456789' });
+      .send({ endpoint: `https://fcm.googleapis.com/fcm/send/qa-${randomBytes(6).toString('hex')}`, p256dh: 'BQa'.padEnd(87, 'x'), auth: 'qa-auth-0123456789' });
     expect({ s: sub.status, b: sub.body }).toMatchObject({ s: 200 });
 
     const ws = await escucharWs(app, mesero.token);

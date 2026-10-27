@@ -94,10 +94,14 @@ export const r2 = (v: unknown): number => Math.round((Number(v ?? 0) || 0) * 100
  * Rango validado: completa lo que falte con los valores por defecto y exige `desde <= hasta`
  * (comparación de texto válida para AAAA-MM-DD).
  */
+export const MAX_DIAS_RANGO = 731;
+
 export function resolverRango(q: { desde?: string; hasta?: string }, porDefecto: { desde: string; hasta: string }) {
   const desde = q.desde ?? porDefecto.desde;
   const hasta = q.hasta ?? porDefecto.hasta;
   if (desde > hasta) throw new BadRequestException('"Desde" no puede ser posterior a "Hasta".');
+  // Tope de 2 años: un rango sin límite carga todas las ventas y bloquea la API mientras arma el Excel
+  if (sumarDias(desde, MAX_DIAS_RANGO) < hasta) throw new BadRequestException(`El rango no puede superar ${MAX_DIAS_RANGO} días (2 años). Divide la consulta en partes.`);
   return { desde, hasta };
 }
 

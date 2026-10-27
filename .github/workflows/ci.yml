@@ -41,6 +41,9 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test -- --ci
+      # Pedidos, cobro, caja, concurrencia y login contra un PostgreSQL en memoria (no toca Neon)
+      - name: Pruebas e2e de la API
+        run: npm run test:e2e:local -- --ci
       - name: Dependencias sin vulnerabilidades altas
         run: npm audit --omit=dev --audit-level=high
 
@@ -64,9 +67,38 @@ jobs:
       - name: Dependencias sin vulnerabilidades altas
         run: npm audit --omit=dev --audit-level=high
 
+  navegador:
+    name: Flujo en el navegador (pedir → cobrar → cerrar caja)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: API (compilada, con su base en memoria)
+        working-directory: backend
+        run: npm ci && npm run build
+      - name: Web
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Escritorio y celular
+        working-directory: frontend
+        run: npm run test:e2e
+      - name: Informe si algo falla (capturas y traza)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-playwright
+          path: frontend/playwright-report
+          retention-days: 7
+
   deploy:
     name: Desplegar en Render
-    needs: [api, web]
+    needs: [api, web, navegador]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

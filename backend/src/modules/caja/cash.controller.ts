@@ -46,7 +46,8 @@ export class CashController {
   @ApiOperation({ summary: 'Cierre de caja del día (o null si aún no se cerró)' })
   async cierre(@Query() q: FechaQueryDto, @CurrentUser() u: AuthUser) {
     // Express envía un cuerpo vacío si el handler devuelve null: se manda el JSON literal `null`
-    return cierreParaRol(await this.caja.obtenerCierre(q.fecha), u) ?? 'null';
+    // Como en el resumen: el cajero solo ve el cierre de hoy
+    return cierreParaRol(await this.caja.obtenerCierre(diaPermitido(u, q.fecha, hoyEc())), u) ?? 'null';
   }
 
   @Post('close')

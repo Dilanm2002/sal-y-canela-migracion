@@ -34,6 +34,7 @@ describeDb('Caja y gastos (E2E)', () => {
     if (gastos.length) await db(app).exec('DELETE FROM gastos WHERE gast_id = ANY($1)', [gastos]);
     await limpiarQa(app);
     if (categorias.length) await db(app).exec('DELETE FROM categorias_gasto WHERE catgast_id = ANY($1)', [categorias]);
+    await db(app).exec("DELETE FROM cierres_caja WHERE cierre_notas = 'QA cierre e2e'");
     await app.close();
   });
 
@@ -64,8 +65,13 @@ describeDb('Caja y gastos (E2E)', () => {
     const malMonto = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA gasto', monto: 0 });
     expect(malMonto.status).toBe(400);
     expect(malMonto.body.errors?.length).toBeGreaterThan(0);
-    const futura = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA gasto', monto: 1, fecha: fechaEc(2) });
+    // La fecha la elige solo el administrador (y no puede ser futura); al cajero se le registra hoy
+    const futura = await http(app).post('/gastos').set(bearer(admin)).send({ descripcion: 'QA gasto', monto: 1, fecha: fechaEc(2) });
     expect(futura.status).toBe(400);
+    const otroDia = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA gasto otro día', monto: 0.1, fecha: fechaEc(-3) });
+    expect(otroDia.status).toBe(201);
+    gastos.push(otroDia.body.gast_id);
+    expect(String(otroDia.body.gast_fecha).slice(0, 10)).toBe(fechaEc());
     const sinCat = await http(app)
       .post('/gastos')
       .set(bearer(cajero))
@@ -92,7 +98,7 @@ describeDb('Caja y gastos (E2E)', () => {
     const lista = await http(app).get(`/gastos?desde=${fechaEc(-1)}&hasta=${fechaEc()}`).set(bearer(cajero));
     expect(lista.status).toBe(200);
     expect(lista.body.map((g: { gast_id: string }) => g.gast_id)).toContain(gastos[0]);
-    expect((await http(app).get(`/gastos?desde=${fechaEc()}&hasta=${fechaEc(-3)}`).set(bearer(cajero))).status).toBe(400);
+    expect((await http(app).get(`/gastos?desde=${fechaEc()}&hasta=${fechaEc(-3)}`).set(bearer(admin))).status).toBe(400); // el rango lo elige el administrador
   });
 
   it('DELETE /gastos/:id: de hoy → 204, inexistente → 404, de otro día → 409', async () => {
@@ -101,7 +107,8 @@ describeDb('Caja y gastos (E2E)', () => {
     expect((await http(app).delete(`/gastos/${r.body.gast_id}`).set(bearer(cajero))).status).toBe(204);
     expect((await http(app).delete(`/gastos/${r.body.gast_id}`).set(bearer(cajero))).status).toBe(404);
 
-    const ayer = await http(app).post('/gastos').set(bearer(cajero)).send({ descripcion: 'QA ayer', monto: 0.75, fecha: fechaEc(-1) });
+    // Un gasto de ayer solo lo puede registrar el administrador
+    const ayer = await http(app).post('/gastos').set(bearer(admin)).send({ descripcion: 'QA ayer', monto: 0.75, fecha: fechaEc(-1) });
     expect(ayer.status).toBe(201);
     gastos.push(ayer.body.gast_id);
     const no = await http(app).delete(`/gastos/${ayer.body.gast_id}`).set(bearer(cajero));
@@ -126,34 +133,49 @@ describeDb('Caja y gastos (E2E)', () => {
   });
 
   it('cierre de caja: GET null → POST (Idempotency-Key obligatoria, repetir no duplica) → GET con cerrado_por_nombre', async () => {
-    const antes = await http(app).get(`/cash/close?fecha=${fechaCierre}`).set(bearer(cajero));
+    const antes = await http(app).get(`/cash/close?fecha=${fechaCierre}`).set(bearer(admin));
     expect(antes.status).toBe(200);
     expect(antes.body).toBeNull();
 
     const cuerpo = { fecha: fechaCierre, fondoInicial: 20, efectivoContado: 25.5, notas: 'QA cierre e2e' };
-    expect((await http(app).post('/cash/close').set(bearer(cajero)).send(cuerpo)).status).toBe(400);
-    const futura = await http(app).post('/cash/close').set(bearer(cajero)).set(idem()).send({ ...cuerpo, fecha: fechaEc(3) });
+    expect((await http(app).post('/cash/close').set(bearer(admin)).send(cuerpo)).status).toBe(400);
+    const futura = await http(app).post('/cash/close').set(bearer(admin)).set(idem()).send({ ...cuerpo, fecha: fechaEc(3) });
     expect(futura.status).toBe(400);
+    // El cajero solo cierra la caja de hoy: un día pasado → 403 (no puede reescribir cierres anteriores)
+    const pasado = await http(app).post('/cash/close').set(bearer(cajero)).set(idem()).send(cuerpo);
+    expect(pasado.status).toBe(403);
 
     const clave = idem();
-    const r = await http(app).post('/cash/close').set(bearer(cajero)).set(clave).send(cuerpo);
+    const r = await http(app).post('/cash/close').set(bearer(admin)).set(clave).send(cuerpo);
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ cierre_fecha: expect.any(String), cerrado_por_nombre: 'QA Prueba' });
     expect(Number(r.body.cierre_efectivo_contado)).toBe(25.5);
-    // Cierre a ciegas: el cajero no recibe ventas, esperado ni diferencia; el administrador sí
-    expect(r.body.cierre_efectivo_esperado).toBeUndefined();
-    expect(r.body.cierre_diferencia).toBeUndefined();
-    expect(r.body.cierre_efectivo_ventas).toBeUndefined();
-    const delAdmin = await http(app).get(`/cash/close?fecha=${fechaCierre}`).set(bearer(admin));
-    expect(Number(delAdmin.body.cierre_diferencia)).toBeCloseTo(25.5 - Number(delAdmin.body.cierre_efectivo_esperado), 2);
+    expect(Number(r.body.cierre_diferencia)).toBeCloseTo(25.5 - Number(r.body.cierre_efectivo_esperado), 2);
 
-    const otra = await http(app).post('/cash/close').set(bearer(cajero)).set(clave).send(cuerpo);
+    const otra = await http(app).post('/cash/close').set(bearer(admin)).set(clave).send(cuerpo);
     expect(otra.status).toBe(200);
     expect(otra.body.cierre_id).toBe(r.body.cierre_id);
     const n = await db(app).one<{ n: number }>('SELECT count(*)::int AS n FROM cierres_caja WHERE cierre_fecha = $1', [fechaCierre]);
     expect(n?.n).toBe(1);
 
-    const despues = await http(app).get(`/cash/close?fecha=${fechaCierre}`).set(bearer(cajero));
-    expect(despues.body).toMatchObject({ cierre_id: r.body.cierre_id, cerrado_por_nombre: 'QA Prueba' });
+    // El cajero no puede consultar días pasados: GET con otra fecha devuelve el cierre de hoy
+    const delCajero = await http(app).get(`/cash/close?fecha=${fechaCierre}`).set(bearer(cajero));
+    expect(delCajero.body?.cierre_id ?? null).not.toBe(r.body.cierre_id);
+  });
+
+  it('cierre a ciegas: el cajero cierra hoy sin ver ventas, esperado ni diferencia (solo si hoy no hay un cierre real)', async () => {
+    const hoy = fechaEc();
+    if (await db(app).one('SELECT 1 FROM cierres_caja WHERE cierre_fecha = $1', [hoy])) return; // no pisar un cierre real
+    try {
+      const r = await http(app).post('/cash/close').set(bearer(cajero)).set(idem()).send({ fecha: hoy, fondoInicial: 20, efectivoContado: 21, notas: 'QA cierre e2e' });
+      expect(r.status).toBe(200);
+      expect(r.body.cierre_efectivo_esperado).toBeUndefined();
+      expect(r.body.cierre_diferencia).toBeUndefined();
+      expect(r.body.cierre_efectivo_ventas).toBeUndefined();
+      const delAdmin = await http(app).get(`/cash/close?fecha=${hoy}`).set(bearer(admin));
+      expect(delAdmin.body.cierre_diferencia).toEqual(expect.anything());
+    } finally {
+      await db(app).exec("DELETE FROM cierres_caja WHERE cierre_fecha = $1 AND cierre_notas = 'QA cierre e2e'", [hoy]);
+    }
   });
 });

@@ -140,8 +140,11 @@ export const mensajeMesaOcupada = (numero: number | string) => `Mesa ${numero} y
 const HTML_NOTA_PROHIBIDO = [
   /<\s*(script|iframe|frame|object|embed|form|input|button|textarea|select|a|img|svg|math|link|base|video|audio|source|picture)\b/i,
   /<\s*meta\b(?![^>]*\bcharset\s*=)[^>]*>/i, // solo se permite <meta charset>
-  /<[^>]*\s(on\w+|href|src|srcset|action|formaction|background)\s*=/i,
+  // Atributos separados por espacio, «/» o comillas (`<div/onclick=…>` también cuenta)
+  /<[^>]*[\s/"'](on\w+|href|src|srcset|action|formaction|background)\s*=/i,
   /url\s*\(|@import|javascript:|expression\s*\(/i,
+  // Direcciones web sueltas en el texto: los programas de correo las convierten en enlaces
+  /\bhttps?:\/\/|\bwww\.[a-z0-9-]/i,
 ];
 export const htmlNotaSegura = (html: string): boolean => !HTML_NOTA_PROHIBIDO.some((re) => re.test(html));
 

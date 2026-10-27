@@ -31,10 +31,8 @@ export function formatoExclusiones(exclusiones = []) {
 /** producto: { precio: number, categoria: string } → precio final (nunca negativo, 2 decimales). */
 export function calcularPrecioConExclusiones(producto, exclusiones = []) {
   const esAlmuerzo = producto?.categoria === CATEGORIA_ALMUERZOS;
-  const descuento = (exclusiones || []).reduce((suma, excl) => {
-    const nombre = typeof excl === 'string' ? excl : excl?.nombre;
-    return suma + (esAlmuerzo && esSopa(nombre) ? DESCUENTO_SOPA_ALMUERZO : 0);
-  }, 0);
+  // Una sola vez por línea aunque se excluyan dos ingredientes con «sopa» en el nombre (igual que el backend)
+  const descuento = esAlmuerzo && (exclusiones || []).some((excl) => esSopa(typeof excl === 'string' ? excl : excl?.nombre)) ? DESCUENTO_SOPA_ALMUERZO : 0;
   return Math.max(0, Math.round((Number(producto?.precio ?? 0) - descuento) * 100) / 100);
 }
 /**

@@ -1,7 +1,7 @@
 import { tipoError } from '../../common/errors/problem-types';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { AuthUser } from '../../common/auth/scopes';
+import { AuthUser, Rol } from '../../common/auth/scopes';
 import { SessionService } from '../../common/auth/session.service';
 import { DbService, Params, Sql, genId } from '../../common/db/db.service';
 import { esErrorPg } from '../../common/filters/problem-details.filter';
@@ -226,6 +226,17 @@ export class EmpleadosService {
       if (!row) throw new NotFoundException('Empleado no encontrado.');
       const id = row.usu_id;
       if (dto.activo === false && id === actor.sub) throw new BadRequestException('No puedes desactivar tu propia cuenta.');
+      // Nunca queda el sistema sin administrador: nadie se quita su propio rol, ni se le quita al último
+      if (roles && !roles.includes(Rol.ADMINISTRADOR)) {
+        const adm = await tx.one<{ es: boolean; otros: number }>(
+          `SELECT EXISTS (SELECT 1 FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id WHERE ur.usu_id = $1 AND r.rol_nombre = 'administrador') AS es,
+                  (SELECT count(*)::int FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id JOIN usuarios u ON u.usu_id = ur.usu_id
+                    WHERE r.rol_nombre = 'administrador' AND u.usu_activo AND ur.usu_id <> $1) AS otros`,
+          [id],
+        );
+        if (adm?.es && id === actor.sub) throw new BadRequestException('No puedes quitarte tu propio rol de administrador.');
+        if (adm?.es && !adm.otros) throw new BadRequestException('Es el único administrador activo: asigna el rol a otra persona antes de quitárselo.');
+      }
       if (dto.email && (await this.emailOcupado(dto.email, id, tx))) throw new ConflictException('El correo ya está registrado.');
 
       const pe = new Params();

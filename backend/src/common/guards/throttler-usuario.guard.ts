@@ -34,9 +34,11 @@ export function trackerDe(
   verificar: (token: string) => { sub?: unknown },
 ): string {
   const auth = req.headers?.authorization;
-  if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
+  // Mismos esquemas que acepta JwtAuthGuard: «Bearer» y «DPoP»
+  const token = typeof auth === 'string' ? /^(?:Bearer|DPoP) (.+)$/i.exec(auth)?.[1] : undefined;
+  if (token) {
     try {
-      const p = verificar(auth.slice(7).trim());
+      const p = verificar(token.trim());
       if (typeof p?.sub === 'string' && p.sub) return `u:${p.sub}`;
     } catch {
       /* token falsificado, vencido o ilegible → cuenta por IP */

@@ -13,6 +13,8 @@ import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
 /** Intentos fallidos seguidos por cuenta antes de suspender el acceso, y cuánto dura la suspensión. */
 export const LOGIN_MAX_INTENTOS = 4;
 export const LOGIN_BLOQUEO_MS = 4 * 60_000;
+/** Fallos desde cualquier red (suma de todas las IP) antes de suspender la cuenta entera. */
+export const LOGIN_MAX_INTENTOS_CUENTA = 20;
 
 /** Mismo costo que gen_salt('bf') de producción: los hashes $2a$ existentes siguen sirviendo. */
 const BCRYPT_ROUNDS = 10;
@@ -141,8 +143,12 @@ export class AuthService {
   }
 
   /**
-   * Fallos seguidos por cuenta (lo escrito en «usuario», en minúsculas): exista o no la cuenta, igual
-   * trato (no se enumeran). En memoria: la API corre en una sola instancia; un reinicio los limpia.
+   * Fallos seguidos, en dos niveles (exista o no la cuenta, igual trato: no se enumeran):
+   * - cuenta + conexión (IP): a los LOGIN_MAX_INTENTOS se suspende ESA conexión. Quien prueba
+   *   contraseñas desde su red se bloquea a sí mismo, sin dejar fuera al dueño de la cuenta;
+   * - cuenta, desde cualquier red: a los LOGIN_MAX_INTENTOS_CUENTA se suspende la cuenta entera
+   *   (un ataque repartido entre muchas IPs tampoco puede seguir probando).
+   * En memoria: la API corre en una sola instancia; un reinicio los limpia.
    */
   private readonly fallos = new Map<string, { n: number; hasta: number }>();
 
@@ -161,14 +167,19 @@ export class AuthService {
     }, HttpStatus.TOO_MANY_REQUESTS);
   }
 
-  private registrarFallo(clave: string): never {
+  /** Suma un fallo a `clave`; al llegar a `max` la suspende. Devuelve los fallos acumulados. */
+  private sumarFallo(clave: string, max: number): number {
     const n = (this.fallos.get(clave)?.n ?? 0) + 1;
+    this.fallos.set(clave, { n, hasta: n >= max ? Date.now() + LOGIN_BLOQUEO_MS : 0 });
+    return n;
+  }
+
+  private registrarFallo(claveIp: string, claveCuenta: string): never {
     if (this.fallos.size > 10_000) this.fallos.clear(); // tope de memoria ante abuso
-    if (n >= LOGIN_MAX_INTENTOS) {
-      this.fallos.set(clave, { n, hasta: Date.now() + LOGIN_BLOQUEO_MS });
-      this.bloqueo(clave);
-    }
-    this.fallos.set(clave, { n, hasta: 0 });
+    this.sumarFallo(claveCuenta, LOGIN_MAX_INTENTOS_CUENTA);
+    const n = this.sumarFallo(claveIp, LOGIN_MAX_INTENTOS);
+    this.bloqueo(claveCuenta);
+    this.bloqueo(claveIp);
     throw new UnauthorizedException({
       type: tipoError(401),
       title: 'No autorizado',
@@ -180,17 +191,21 @@ export class AuthService {
 
   /** Mismo mensaje si el usuario no existe o la contraseña está mal: no se enumeran cuentas. */
   async login(dto: LoginDto, ctx: ContextoSesion) {
-    const clave = dto.usuario.trim().toLowerCase();
-    // Suspendida: ni siquiera se revisa la contraseña (así no se puede seguir probando)
-    this.bloqueo(clave);
     const cred = await this.db.one<{ usu_id: string; usu_password: string; usu_activo: boolean }>(SQL_CREDENCIALES, [dto.usuario]);
+    // La misma cuenta con su usuario o con su correo cuenta como una sola
+    const claveCuenta = `${cred?.usu_id ?? dto.usuario.trim().toLowerCase()}|*`;
+    const claveIp = `${claveCuenta.slice(0, -1)}${ctx.ip ?? ''}`;
+    // Suspendida: ni siquiera se revisa la contraseña (así no se puede seguir probando)
+    this.bloqueo(claveCuenta);
+    this.bloqueo(claveIp);
     // Siempre se ejecuta bcrypt (hash ficticio si no hay cuenta): mismo tiempo exista o no
     const ok = await bcrypt.compare(dto.password, cred?.usu_password || HASH_FICTICIO);
     if (!cred || !cred.usu_password || !ok) {
       await this.bitacora.registrar(null, ACCIONES.LOGIN_FALLIDO, 'usuarios', null, { usuario: dto.usuario }, ctx.ip);
-      this.registrarFallo(clave);
+      this.registrarFallo(claveIp, claveCuenta);
     }
-    this.fallos.delete(clave);
+    this.fallos.delete(claveIp);
+    this.fallos.delete(claveCuenta);
     if (!cred.usu_activo) throw new ForbiddenException(MSG_DESACTIVADA);
     await this.db.exec('UPDATE usuarios SET usu_ultimo_login = now() WHERE usu_id = $1', [cred.usu_id]);
     const r = await this.emitirToken(cred.usu_id, ctx);
@@ -223,6 +238,15 @@ export class AuthService {
     if (existente) {
       if (!existente.usu_activo) throw new ForbiddenException(MSG_DESACTIVADA);
       usuId = existente.usu_id;
+      // Las cuentas del personal las crea el administrador con su correo: entran solo con usuario y
+      // contraseña (si no, un clic en «Google» les borraría la contraseña y cerraría la caja abierta)
+      const personal = await this.db.one<{ x: number }>(
+        `SELECT 1 AS x FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id WHERE ur.usu_id = $1 AND r.rol_nombre <> 'usuario' LIMIT 1`,
+        [usuId],
+      );
+      if (personal && !existente.usu_google) {
+        throw new ForbiddenException('Las cuentas del personal entran con su usuario y contraseña, no con Google.');
+      }
       if (!existente.usu_google) {
         // Cuenta creada con contraseña y un correo que nunca se verificó: quien la registró pudo no
         // ser el dueño del correo. Google sí lo verificó, así que el dueño real toma la cuenta: se

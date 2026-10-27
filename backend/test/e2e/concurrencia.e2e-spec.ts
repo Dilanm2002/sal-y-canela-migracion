@@ -198,11 +198,26 @@ describeDb('Concurrencia (E2E)', () => {
     expect(total).toEqual({ n: 2, neg: 0 });
   });
 
-  it('login: 8 contraseñas malas a la vez a la misma cuenta → la cuenta queda suspendida (ni la correcta entra)', async () => {
+  it('login: 4 contraseñas malas a la vez desde UNA conexión → esa conexión queda suspendida; el dueño entra desde otra', async () => {
+    const u = await usuarioConToken(app, [Rol.CAJERO]);
+    const atacante = '10.251.0.7';
+    const rs = await Promise.all(
+      // 4 = LOGIN_MAX_INTENTOS (con más, el límite por IP del controlador responde antes con RATE_LIMITED)
+      Array.from({ length: 4 }, () => http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', atacante).send({ usuario: u.usuario, password: 'incorrecta' })),
+    );
+    expect(rs.every((r) => r.status === 401 || r.status === 429)).toBe(true);
+    const desdeAtacante = await http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', atacante).send({ usuario: u.usuario, password: u.password });
+    expect({ s: desdeAtacante.status, code: desdeAtacante.body.code }).toEqual({ s: 429, code: 'LOGIN_BLOQUEADO' });
+    // Nadie puede dejar sin acceso al dueño con unos pocos intentos: desde su red entra
+    const dueno = await http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', '10.251.9.9').send({ usuario: u.usuario, password: u.password });
+    expect(dueno.status).toBe(200);
+  });
+
+  it('login: 20 contraseñas malas repartidas entre muchas IP → la cuenta entera queda suspendida', async () => {
     const u = await usuarioConToken(app, [Rol.CAJERO]);
     const ip = () => `10.252.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`;
     const rs = await Promise.all(
-      Array.from({ length: 8 }, () => http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', ip()).send({ usuario: u.usuario, password: 'incorrecta' })),
+      Array.from({ length: 20 }, () => http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', ip()).send({ usuario: u.usuario, password: 'incorrecta' })),
     );
     expect(rs.every((r) => r.status === 401 || r.status === 429)).toBe(true);
     const correcta = await http(app).raw().post('/api/v1/auth/login').set('X-Forwarded-For', ip()).send({ usuario: u.usuario, password: u.password });

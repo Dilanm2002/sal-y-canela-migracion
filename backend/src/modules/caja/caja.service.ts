@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthUser, esAdmin } from '../../common/auth/scopes';
 import { ACCIONES, BitacoraService } from '../../common/db/bitacora.service';
 import { DbService, genId } from '../../common/db/db.service';
@@ -9,8 +9,12 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { calcularCierre, esGastoDeHoy, fechaHoraGasto, MET_EFECTIVO, MET_TRANSFERENCIA, rangoGastos } from './caja.reglas';
 import { CerrarCajaDto, CrearCategoriaGastoDto, CrearGastoDto } from './dto/caja.dto';
 
-/** Fecha de la factura en Ecuador (fact_fecha es timestamptz). */
-const FECHA_FACT = `(f.fact_fecha AT TIME ZONE 'America/Guayaquil')::date`;
+/**
+ * Facturas del día $1 en Ecuador (fact_fecha es timestamptz). Como rango sobre la columna (y no
+ * convirtiendo cada fila a fecha) para que use el índice ix_facturas_fecha.
+ */
+const FACT_DEL_DIA = `f.fact_fecha >= ($1::date)::timestamp AT TIME ZONE 'America/Guayaquil'
+  AND f.fact_fecha < ($1::date + 1)::timestamp AT TIME ZONE 'America/Guayaquil'`;
 
 const SELECT_GASTO = `
   SELECT g.gast_id, g.gast_descripcion, g.gast_monto, g.gast_fecha, g.gast_hora, g.gast_metodo_pago,
@@ -26,12 +30,12 @@ const SELECT_GASTO = `
  * sola; el desglose por método sale de `pagos` (un pago mixto aporta a cada método su parte).
  */
 const SQL_VENTAS_DIA = `
-  SELECT (SELECT count(*)::int FROM facturas f WHERE ${FECHA_FACT} = $1) AS num_facturas,
-         (SELECT COALESCE(sum(f.fact_total), 0) FROM facturas f WHERE ${FECHA_FACT} = $1) AS total,
+  SELECT (SELECT count(*)::int FROM facturas f WHERE ${FACT_DEL_DIA}) AS num_facturas,
+         (SELECT COALESCE(sum(f.fact_total), 0) FROM facturas f WHERE ${FACT_DEL_DIA}) AS total,
          COALESCE(sum(pg.pago_monto - pg.pago_cambio) FILTER (WHERE pg.metodo_id = $2), 0) AS efectivo_neto,
          COALESCE(sum(pg.pago_monto - pg.pago_cambio) FILTER (WHERE pg.metodo_id = $3), 0) AS transferencia
   FROM pagos pg JOIN facturas f ON f.fact_id = pg.fact_id
-  WHERE ${FECHA_FACT} = $1`;
+  WHERE ${FACT_DEL_DIA}`;
 
 const SQL_GASTOS_DIA = `
   SELECT COALESCE(sum(gast_monto) FILTER (WHERE gast_metodo_pago = 'efectivo'), 0) AS efectivo,
@@ -146,12 +150,14 @@ export class CajaService {
    */
   async cerrarCaja(u: AuthUser, dto: CerrarCajaDto, ip?: string) {
     if (dto.fecha > hoyEc()) throw new BadRequestException('fecha no puede ser posterior a hoy');
+    // El cajero cierra solo la caja de hoy: los cierres de días pasados son historial y solo el administrador los corrige
+    if (!esAdmin(u) && dto.fecha !== hoyEc()) throw new ForbiddenException('Solo puedes cerrar la caja de hoy. Para corregir un día anterior, pídeselo al administrador.');
 
     const fila = await this.db.tx(async (tx) => {
       const v = await tx.one<{ v: string }>(
         `SELECT COALESCE(sum(pg.pago_monto - pg.pago_cambio), 0) AS v
          FROM pagos pg JOIN facturas f ON f.fact_id = pg.fact_id
-         WHERE pg.metodo_id = $2 AND ${FECHA_FACT} = $1`,
+         WHERE pg.metodo_id = $2 AND ${FACT_DEL_DIA}`,
         [dto.fecha, MET_EFECTIVO],
       );
       const g = await tx.one<{ g: string }>(
