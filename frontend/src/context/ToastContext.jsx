@@ -7,16 +7,18 @@ const ICONS = { success: CheckCircle2, error: XCircle, warning: AlertTriangle, i
 
 /**
  * Un toast se cierra solo tras `duration`, pero el tiempo se pausa mientras el puntero
- * o el foco están encima (ACC-031). Los que llevan acción no se cierran solos:
- * así nadie pierde el botón antes de alcanzarlo.
+ * o el foco están encima (ACC-031). Los que llevan acción («Deshacer») también se cierran
+ * solos, en DESHACER_MS: antes quedaban fijos y en el celular no se iban nunca.
  */
+const DESHACER_MS = 3000; // igual que el «Deshacer» de la ventana central (Actividad.jsx)
+
 function Toast({ t, onDismiss }) {
   const Icon = ICONS[t.type] ?? Info;
   const [paused, setPaused] = useState(false);
   const restante = useRef(t.duration);
 
   useEffect(() => {
-    if (t.action || paused) return undefined;
+    if (paused) return undefined;
     const inicio = Date.now();
     const timer = setTimeout(() => onDismiss(t.id), restante.current);
     return () => {
@@ -29,8 +31,9 @@ function Toast({ t, onDismiss }) {
     <div
       className={`toast toast-${t.type}`}
       role={t.type === 'error' ? 'alert' : 'status'}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      // Solo con mouse: en el celular un toque simula «entrar» pero nunca «salir» y el aviso quedaba fijo
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setPaused(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setPaused(false)}
     >
@@ -67,7 +70,7 @@ export function ToastProvider({ children }) {
       return;
     }
     const tid = ++id.current;
-    setToasts((t) => [...t.slice(-3), { id: tid, message, type, action, duration: duration ?? (type === 'error' ? 7000 : 5000) }]);
+    setToasts((t) => [...t.slice(-3), { id: tid, message, type, action, duration: duration ?? (action ? DESHACER_MS : type === 'error' ? 7000 : 5000) }]);
   }, []);
 
   return (
