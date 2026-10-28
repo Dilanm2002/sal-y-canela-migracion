@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Banknote, ChevronLeft, ChevronRight, ClipboardList, Clock, History, Landmark, RefreshCw, Search, Shuffle, XCircle } from 'lucide-react';
+import { ArrowDownWideNarrow, Banknote, ChevronLeft, ChevronRight, ClipboardList, Clock, History, Landmark, RefreshCw, Search, Shuffle, X, XCircle } from 'lucide-react';
 import { Pedidos } from '../api/client';
 import { EmptyState, ErrorState, Segmented, useAsync } from '../components/ui';
 import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
@@ -80,11 +80,24 @@ const coincide = (p, q) => {
 /** Buscador de la lista (mesa, cliente, mesero o plato). */
 function Buscar({ valor, onChange }) {
   return (
-    <label className="ped-buscar">
-      <Search size={17} aria-hidden="true" />
-      <span className="sr-only">Buscar pedido</span>
-      <input type="search" className="input" value={valor} onChange={(e) => onChange(e.target.value)} placeholder="Buscar mesa, cliente, mesero o plato…" maxLength={80} />
-    </label>
+    <div className="ped-buscar" role="search">
+      <Search size={18} aria-hidden="true" />
+      <input
+        type="text"
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && onChange('')}
+        placeholder="Buscar mesa, cliente, mesero o plato"
+        aria-label="Buscar pedido por mesa, cliente, mesero o plato"
+        maxLength={80}
+        autoComplete="off"
+      />
+      {valor && (
+        <button type="button" className="ped-buscar__borrar" onClick={() => onChange('')} aria-label="Borrar búsqueda">
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -131,7 +144,14 @@ function Activos({ tick }) {
           <strong><Clock size={18} aria-hidden="true" /> {masAntiguo} min</strong><span>espera el más antiguo</span>
         </div>
       </div>
-      <div className="ped-filtros"><Buscar valor={buscar} onChange={setBuscar} /></div>
+      <div className="ped-filtros">
+        <p className="ped-filtros__info" aria-live="polite">
+          {q
+            ? <>{lista.length === 1 ? 'Coincide' : 'Coinciden'} {lista.length} de {pedidos.length} {pedidos.length === 1 ? 'pedido' : 'pedidos'}</>
+            : <><ArrowDownWideNarrow size={16} aria-hidden="true" /> Primero la prioridad y los que más esperan</>}
+        </p>
+        <Buscar valor={buscar} onChange={setBuscar} />
+      </div>
       {/* Título de sección (oculto a la vista): las tarjetas usan h3 y no deben saltar desde el h1 */}
       <h2 className="sr-only">Pedidos en curso</h2>
       {lista.length ? (
