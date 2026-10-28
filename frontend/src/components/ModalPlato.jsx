@@ -5,6 +5,7 @@ import { CategoryIcon } from '../utils/icons';
 import { calcularPrecioConExclusiones, CATEGORIA_ALMUERZOS, DESCUENTO_SOPA_ALMUERZO, esSopa } from '../utils/reglas-pedido';
 import { Alert, useFocusTrap } from './ui';
 import { precioTxt } from './publico/catalogo';
+import EtiquetaPlato from './publico/EtiquetaPlato';
 import './publico/publico.css';
 
 /**
@@ -64,10 +65,10 @@ function DetallePlato({ p, onClose, onAgregar }) {
         <div className="modal-body">
           <div className="row" style={{ gap: 6 }}>
             <span className="badge badge-cat badge-cat--oscuro" style={p.color ? { '--cat-c': p.color } : undefined}>{p.categoria}</span>
-            {p.tag && <span className="badge badge-primary">{p.tag}</span>}
+            <EtiquetaPlato tag={p.tag} />
           </div>
           <h2 id={titleId} className="plato-modal__title">{p.nombre}</h2>
-          {p.descripcion && <p className="plato-modal__desc">{p.descripcion}</p>}
+          {p.resumen && <p className="plato-modal__desc">{p.resumen}</p>}
 
           {p.ingredientes.length > 0 && (puedeExcluir ? (
             <fieldset>

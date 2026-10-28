@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CategoryIcon } from '../utils/icons';
 import { precioTxt } from './publico/catalogo';
+import EtiquetaPlato from './publico/EtiquetaPlato';
 import './publico/publico.css';
 
 /**
@@ -36,10 +37,11 @@ export default function PlatoCard({ plato: p, index = 0, onVer, onOrdenar, nivel
       </div>
       <div className="a-card-body">
         <TituloCard className="a-card-title">{p.nombre}</TituloCard>
-        {p.descripcion && <p className="a-card-desc">{p.descripcion}</p>}
-        <p className="price">${precioTxt(p.precio)} <small>USD</small></p>
+        {p.resumen && <p className="a-card-desc">{p.resumen}</p>}
+        <EtiquetaPlato tag={p.tag} />
+        {/* Precio y acción juntos, abajo: se leen de un vistazo y no queda un hueco entre ellos */}
         <div className="a-card-foot">
-          {p.tag && <span className="plato-tag">{p.tag}</span>}
+          <p className="price">${precioTxt(p.precio)} <small>USD</small></p>
           <button
             type="button"
             className="btn btn-sm btn-cta"
