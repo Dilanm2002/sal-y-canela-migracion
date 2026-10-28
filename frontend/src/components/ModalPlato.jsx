@@ -54,7 +54,11 @@ function DetallePlato({ p, onClose, onAgregar }) {
       <div ref={ref} className="modal plato-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="plato-modal__img">
           {p.imagen && !imgError ? (
-            <img src={p.imagen} alt={`Foto de ${p.nombre}`} width="600" height="360" decoding="async" onError={() => setImgError(true)} />
+            <>
+              {/* Como el estático: la foto entera (sin recortar) sobre la misma foto desenfocada que llena el resto */}
+              <div className="plato-modal__img-bg" style={{ backgroundImage: `url("${p.imagen}")` }} aria-hidden="true" />
+              <img src={p.imagen} alt={`Foto de ${p.nombre}`} width="600" height="360" decoding="async" onError={() => setImgError(true)} />
+            </>
           ) : (
             <div className="a-card-ph"><CategoryIcon categoria={p.categoria} size={56} /></div>
           )}

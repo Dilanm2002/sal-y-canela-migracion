@@ -36,10 +36,13 @@ button.a-card-link { background: none; border: 0; padding: 0; margin: 0; cursor:
 
 /* ── Modal de detalle del plato (05 §3.3) ───────────────────────────── */
 .plato-modal { max-width: 500px; overflow: hidden; }
-.plato-modal__img { position: relative; aspect-ratio: 5 / 3; background: var(--brown-mid); flex-shrink: 0; overflow: hidden; }
-.plato-modal__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.plato-modal__img { position: relative; height: 300px; background: #1A0A00; flex-shrink: 0; overflow: hidden; }
+/* Como el estático (.modal-img-bg / .modal-img): la foto entera, sin recortar, sobre su versión desenfocada */
+.plato-modal__img-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(18px) brightness(0.55) saturate(1.4); transform: scale(1.12); }
+.plato-modal__img img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }
+@media (max-width: 600px) { .plato-modal__img { height: 220px; } }
 .plato-modal__img .a-card-ph { width: 100%; height: 100%; display: grid; place-items: center; color: var(--cream-dk); }
-.plato-modal__x { position: absolute; top: 12px; right: 12px; background: rgba(20, 8, 2, 0.75) !important; color: #fff !important; border-radius: 50%; }
+.plato-modal__x { position: absolute; z-index: 2; top: 12px; right: 12px; background: rgba(20, 8, 2, 0.75) !important; color: #fff !important; border-radius: 50%; }
 .plato-modal__x:hover { background: rgba(20, 8, 2, 0.92) !important; }
 .plato-modal .modal-body { display: flex; flex-direction: column; gap: 10px; }
 .plato-modal__title { font-family: var(--font-brand); font-size: 2rem; line-height: 1.1; color: var(--brown-dark); margin: 0; }
