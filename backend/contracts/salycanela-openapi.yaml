@@ -459,6 +459,34 @@ paths:
       summary: Eliminar empleado (si tiene historial, solo se desactiva la cuenta)
       tags:
         - Empleados
+  /employees/{id}/password:
+    post:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestablecerPasswordDto'
+      responses:
+        '204':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Restablecer la contraseña de un empleado (la olvidó); cierra sus sesiones
+      tags:
+        - Empleados
   /employees/{usuId}/advances:
     post:
       parameters:
@@ -695,21 +723,6 @@ paths:
       summary: 'Listar descuentos en un rango (opcional: de un empleado)'
       tags:
         - RRHH
-  /employees/personal:
-    get:
-      parameters: []
-      responses:
-        '200':
-          description: OK
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-      security:
-        - bearerAuth: []
-      summary: Ids del personal (mismo conjunto que /employees), para el color de cada persona
-      tags:
-        - Empleados
   /employees/meseros:
     get:
       parameters: []
@@ -767,6 +780,21 @@ paths:
       summary: Listar saldos pendientes a favor del empleado
       tags:
         - RRHH
+  /employees/personal:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Ids del personal (mismo conjunto que /employees), para el color de cada persona
+      tags:
+        - Empleados
   /gastos:
     get:
       parameters:
@@ -1643,7 +1671,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
       security:
         - bearerAuth: []
-      summary: Registrar este dispositivo para recibir el llamado (cualquier sesión)
+      summary: Registrar este dispositivo para recibir el llamado (personal)
       tags:
         - Notificaciones push
   /push/vapid-public-key:
@@ -2735,6 +2763,14 @@ components:
         activo:
           type: boolean
           example: true
+    RestablecerPasswordDto:
+      type: object
+      properties:
+        password:
+          type: string
+          example: Choclo7341
+      required:
+        - password
     EstadoClienteDto:
       type: object
       properties:

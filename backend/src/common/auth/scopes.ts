@@ -63,6 +63,8 @@ export interface AuthUser {
   rolActivo: Rol; // con el que opera la sesión (cambia con /auth/switch-role)
   scope: Scope[];
   jti?: string; // ses_id en sesion_jwt
+  /** Contraseña temporal puesta por el administrador: debe cambiarla antes de seguir (cambio-password.ts). */
+  debeCambiarPassword?: boolean;
 }
 export const tieneScope = (u: AuthUser, s: Scope) => u.scope.includes(s);
 export const esAdmin = (u: AuthUser | undefined | null) => !!u && u.scope.includes(SCOPES.ADMIN);

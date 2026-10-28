@@ -363,8 +363,10 @@ export const Empleados = {
   meseros: () => api('/employees/meseros'),
   /** { usuario, password, nombre, apellido?, email?, telefono?, roles: string[], cargo?, fechaIngreso?, observaciones?, pagoDia? } → { empId, usuId } */
   create: (data) => api('/employees', { method: 'POST', body: data }),
-  /** Parcial { cargo?, observaciones?, pagoDia?, nombre?, apellido?, roles?, activo? } */
+  /** Parcial { usuario?, nombre?, apellido?, email?, telefono?, fechaIngreso?, cargo?, observaciones?, pagoDia?, roles?, activo? } (email/telefono null = borrar) */
   update: (empId, data) => api(`/employees/${empId}`, { method: 'PATCH', body: data }),
+  /** El administrador le pone una contraseña nueva (cierra sus sesiones). 204 */
+  restablecerPassword: (empId, password) => api(`/employees/${empId}/password`, { method: 'POST', body: { password } }),
   remove: (empId) => api(`/employees/${empId}`, { method: 'DELETE' }),
 };
 

@@ -1,10 +1,12 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Request } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Scopes } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AuthUser, SCOPES } from '../../common/auth/scopes';
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
-import { ActualizarEmpleadoDto, CrearEmpleadoDto } from './dto/empleado.dto';
+import { ActualizarEmpleadoDto, CrearEmpleadoDto, RestablecerPasswordDto } from './dto/empleado.dto';
 import { EmpleadosService } from './empleados.service';
 
 /** CRUD de empleados (03 §8.1–§8.4 + §17.2). `:id` es emp_id. */
@@ -48,6 +50,15 @@ export class EmpleadosController {
   @ApiOperation({ summary: 'Actualizar empleado; activo=false revoca sus sesiones' })
   actualizar(@Param('id', ParseIdPipe) id: string, @Body() dto: ActualizarEmpleadoDto, @CurrentUser() u: AuthUser) {
     return this.service.actualizar(id, dto, u);
+  }
+
+  @Post(':id/password')
+  @Scopes(SCOPES.EMPLEADOS_GESTIONAR)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Restablecer la contraseña de un empleado (la olvidó); cierra sus sesiones' })
+  restablecerPassword(@Param('id', ParseIdPipe) id: string, @Body() dto: RestablecerPasswordDto, @CurrentUser() u: AuthUser, @Req() req: Request) {
+    return this.service.restablecerPassword(id, dto.password, u, req.ip);
   }
 
   @Delete(':id')

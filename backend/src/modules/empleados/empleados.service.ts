@@ -2,11 +2,13 @@ import { tipoError } from '../../common/errors/problem-types';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { AuthUser, Rol } from '../../common/auth/scopes';
+import { marcarCambioPassword } from '../../common/auth/cambio-password';
 import { SessionService } from '../../common/auth/session.service';
 import { DbService, Params, Sql, genId } from '../../common/db/db.service';
 import { esErrorPg } from '../../common/filters/problem-details.filter';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ActualizarEmpleadoDto, CrearEmpleadoDto } from './dto/empleado.dto';
+import { ACCIONES, BitacoraService } from '../../common/db/bitacora.service';
 import { errorRoles, normalizarRoles, usuRolLegado } from './reglas/reglas-empleado';
 
 /** Mismo costo que gen_salt('bf') de producción. */
@@ -92,6 +94,7 @@ export class EmpleadosService {
     private readonly db: DbService,
     private readonly sesiones: SessionService,
     private readonly rt: RealtimeService,
+    private readonly bitacora: BitacoraService,
   ) {}
 
   /** GET /employees: espejo de listar_empleados (sin administradores). */
@@ -238,12 +241,21 @@ export class EmpleadosService {
         if (adm?.es && !adm.otros) throw new BadRequestException('Es el único administrador activo: asigna el rol a otra persona antes de quitárselo.');
       }
       if (dto.email && (await this.emailOcupado(dto.email, id, tx))) throw new ConflictException('El correo ya está registrado.');
+      // Nuevo usuario de acceso: único, y tampoco igual al correo de otra cuenta (el login acepta los dos)
+      if (dto.usuario !== undefined) {
+        const otro = await tx.one<{ x: number }>(
+          'SELECT 1 AS x FROM usuarios WHERE usu_id <> $2 AND (usu_usuario = $1 OR lower(usu_email) = lower($1)) LIMIT 1',
+          [dto.usuario, id],
+        );
+        if (otro) throw new ConflictException('El nombre de usuario ya existe.');
+      }
 
       const pe = new Params();
       const setsEmp: string[] = [];
       if (dto.cargo !== undefined) setsEmp.push(`emp_cargo = ${pe.add(dto.cargo)}`);
       if (dto.observaciones !== undefined) setsEmp.push(`emp_observaciones = ${pe.add(dto.observaciones)}`);
       if (dto.pagoDia !== undefined) setsEmp.push(`emp_pago_dia = ${pe.add(dto.pagoDia)}`);
+      if (dto.fechaIngreso !== undefined) setsEmp.push(`emp_fecha_ingreso = ${pe.add(dto.fechaIngreso)}`);
       // Habilitar/inhabilitar cambia la ficha y la cuenta: la lista considera activo solo si ambas lo están
       // (empleados inactivados en el estático tienen emp_activo = false y no volvían a mostrarse activos)
       if (dto.activo !== undefined) setsEmp.push(`emp_activo = ${pe.add(dto.activo)}`);
@@ -252,6 +264,7 @@ export class EmpleadosService {
       const pu = new Params();
       const setsUsu: string[] = [];
       if (dto.nombre !== undefined) setsUsu.push(`usu_nombre = ${pu.add(dto.nombre)}`);
+      if (dto.usuario !== undefined) setsUsu.push(`usu_usuario = ${pu.add(dto.usuario)}`);
       if (dto.apellido !== undefined) setsUsu.push(`usu_apellido = ${pu.add(dto.apellido ?? '')}`);
       if (dto.email !== undefined) setsUsu.push(`usu_email = ${pu.add(dto.email ?? null)}`);
       if (dto.telefono !== undefined) setsUsu.push(`usu_telefono = ${pu.add(dto.telefono ?? null)}`);
@@ -265,6 +278,26 @@ export class EmpleadosService {
 
     if (dto.activo === false) this.avisarRevocada(usuId);
     return (await this.porId(empId))!;
+  }
+
+  /**
+   * POST /employees/:id/password: el administrador le pone una contraseña nueva a un empleado que la
+   * olvidó. Se cierran todas sus sesiones abiertas (tendrá que entrar con la nueva) y queda en la
+   * bitácora quién la cambió (nunca la contraseña). La propia se cambia con «Cambiar contraseña».
+   */
+  async restablecerPassword(empId: string, password: string, actor: AuthUser, ip?: string): Promise<void> {
+    const row = await this.db.one<{ usu_id: string }>('SELECT usu_id FROM empleados WHERE emp_id = $1', [empId]);
+    if (!row) throw new NotFoundException('Empleado no encontrado.');
+    if (row.usu_id === actor.sub) throw new BadRequestException('Tu propia contraseña se cambia desde «Cambiar contraseña» (pide la actual).');
+    const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    await this.db.tx(async (tx) => {
+      await tx.exec('UPDATE usuarios SET usu_password = $1 WHERE usu_id = $2', [hash, row.usu_id]);
+      // Es temporal: al entrar tendrá que crear una propia
+      await marcarCambioPassword(tx, row.usu_id, true);
+      await this.sesiones.revocarTodas(row.usu_id, undefined, tx);
+    });
+    this.avisarRevocada(row.usu_id);
+    await this.bitacora.registrar(actor.sub, ACCIONES.CAMBIO_PASSWORD, 'usuarios', row.usu_id, { restablecidaPor: actor.sub }, ip);
   }
 
   /**

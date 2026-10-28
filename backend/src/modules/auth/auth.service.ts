@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
+import { marcarCambioPassword, SQL_DEBE_CAMBIAR } from '../../common/auth/cambio-password';
 import { AuthUser, Rol, scopesDe } from '../../common/auth/scopes';
 import { ContextoSesion, SessionService } from '../../common/auth/session.service';
 import { ACCIONES, BitacoraService } from '../../common/db/bitacora.service';
@@ -48,6 +49,8 @@ export interface UsuarioPublico {
   roles: Rol[];
   rolActivo: Rol;
   scope: string[];
+  /** Entró con una contraseña temporal del administrador: debe crear una nueva antes de seguir. */
+  debeCambiarPassword: boolean;
 }
 
 interface FilaUsuario {
@@ -58,9 +61,10 @@ interface FilaUsuario {
   usu_email: string | null;
   usu_telefono: string | null;
   usu_activo: boolean;
+  debe_cambiar: boolean;
 }
 
-const SELECT_USUARIO = 'SELECT usu_id, usu_usuario, usu_nombre, usu_apellido, usu_email, usu_telefono, usu_activo FROM usuarios';
+const SELECT_USUARIO = `SELECT usu_id, usu_usuario, usu_nombre, usu_apellido, usu_email, usu_telefono, usu_activo, ${SQL_DEBE_CAMBIAR} AS debe_cambiar FROM usuarios u`;
 const SQL_ROL_USUARIO = `
   INSERT INTO usuario_rol (usrol_id, usu_id, rol_id)
   SELECT 'usrol' || substr(md5(random()::text), 1, 12), $1, rol_id FROM roles WHERE rol_nombre = 'usuario'`;
@@ -102,6 +106,7 @@ export class AuthService {
       roles,
       rolActivo,
       scope: scopesDe(rolActivo),
+      debeCambiarPassword: !!u.debe_cambiar,
     };
   }
 
@@ -303,6 +308,7 @@ export class AuthService {
       throw new BadRequestException('La contraseña actual no es correcta.');
     }
     await this.db.exec('UPDATE usuarios SET usu_password = $1 WHERE usu_id = $2', [await bcrypt.hash(dto.nueva, BCRYPT_ROUNDS), user.sub]);
+    await marcarCambioPassword(this.db, user.sub, false); // ya no es la temporal
     await this.sesiones.revocarTodas(user.sub, user.jti); // cierra las otras sesiones, deja la actual
     this.rt.cerrarSesionesDe(user.sub, user.jti); // y sus WebSockets
     await this.bitacora.registrar(user.sub, ACCIONES.CAMBIO_PASSWORD, 'usuarios', user.sub, undefined, ip);

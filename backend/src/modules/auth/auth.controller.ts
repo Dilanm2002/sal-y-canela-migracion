@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } fro
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { CurrentUser } from '../../common/auth/auth.decorators';
+import { CurrentUser, PermiteCambioPendiente } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { AuthUser } from '../../common/auth/scopes';
 import { AuthService } from './auth.service';
@@ -40,6 +40,7 @@ export class AuthController {
 
   @Post('logout')
   @UseGuards(JwtAuthGuard)
+  @PermiteCambioPendiente()
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Cerrar la sesión actual (revoca el token)' })
@@ -49,6 +50,7 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
+  @PermiteCambioPendiente()
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Datos del usuario de la sesión' })
   me(@CurrentUser() u: AuthUser) {
@@ -66,6 +68,7 @@ export class AuthController {
 
   @Post('change-password')
   @UseGuards(JwtAuthGuard)
+  @PermiteCambioPendiente()
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

@@ -2,13 +2,14 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomUUID } from 'crypto';
 import { DbService, Sql } from '../db/db.service';
+import { SQL_DEBE_CAMBIAR } from './cambio-password';
 import { AuthUser, esRolValido, Rol, rolPrincipal, scopesDe } from './scopes';
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /** Estado de la sesión y del usuario en UNA consulta (01 B.3). */
 const SQL_ESTADO_SESION = `
-  SELECT u.usu_activo AS activo, (NOT s.revocada AND s.expira_en > now()) AS vigente,
+  SELECT u.usu_activo AS activo, (NOT s.revocada AND s.expira_en > now()) AS vigente, ${SQL_DEBE_CAMBIAR} AS debe_cambiar,
          COALESCE((SELECT array_agg(r.rol_nombre ORDER BY r.rol_id) FROM usuario_rol ur JOIN roles r ON r.rol_id = ur.rol_id
                     WHERE ur.usu_id = u.usu_id), '{}') AS roles
     FROM usuarios u JOIN sesion_jwt s ON s.usu_id = u.usu_id AND s.ses_id = $2
@@ -42,12 +43,12 @@ export class SessionService {
    */
   async resolver(payload: AuthUser): Promise<AuthUser | null> {
     if (typeof payload?.sub !== 'string' || !payload.sub || typeof payload.jti !== 'string' || !payload.jti) return null;
-    const e = await this.db.one<{ activo: boolean; vigente: boolean; roles: string[] }>(SQL_ESTADO_SESION, [payload.sub, payload.jti]);
+    const e = await this.db.one<{ activo: boolean; vigente: boolean; debe_cambiar: boolean; roles: string[] }>(SQL_ESTADO_SESION, [payload.sub, payload.jti]);
     if (!e?.activo || !e.vigente || !e.roles?.length) return null;
     const roles = e.roles.filter(esRolValido);
     if (!roles.length) return null;
     const rolActivo = payload.rolActivo && roles.includes(payload.rolActivo) ? payload.rolActivo : rolPrincipal(roles);
-    return { ...payload, roles, rolActivo, scope: scopesDe(rolActivo) };
+    return { ...payload, roles, rolActivo, scope: scopesDe(rolActivo), ...(e.debe_cambiar ? { debeCambiarPassword: true } : {}) };
   }
 
   /** Roles asignados a un usuario (solo los válidos). */

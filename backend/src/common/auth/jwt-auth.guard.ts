@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Unauthor
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { IS_PUBLIC_KEY, SCOPES_ANY_KEY, SCOPES_KEY } from './auth.decorators';
+import { IS_PUBLIC_KEY, PERMITE_CAMBIO_PENDIENTE_KEY, SCOPES_ANY_KEY, SCOPES_KEY } from './auth.decorators';
 import { AuthUser, Scope } from './scopes';
 import { SessionService } from './session.service';
 
@@ -48,6 +48,11 @@ export class JwtAuthGuard implements CanActivate {
     const user = await this.sessions.resolver(payload);
     if (!user) throw new UnauthorizedException('Tu cuenta ya no está activa o la sesión fue cerrada.');
     req.user = user;
+
+    // Contraseña temporal (la puso el administrador): solo puede ver su perfil, cambiarla o salir
+    if (user.debeCambiarPassword && !this.reflector.getAllAndOverride<boolean>(PERMITE_CAMBIO_PENDIENTE_KEY, objetivos)) {
+      throw new ForbiddenException({ message: 'Debes crear una contraseña nueva antes de continuar.', code: 'CAMBIO_PASSWORD_REQUERIDO' });
+    }
 
     const required = this.reflector.getAllAndOverride<Scope[]>(SCOPES_KEY, objetivos);
     if (required?.length) {

@@ -74,12 +74,21 @@ export class CrearEmpleadoDto {
 
 /**
  * PATCH /employees/:id (emp_id). Parcial; `activo=false` desactiva la cuenta y revoca sus sesiones.
- * Usuario y contraseña no se editan aquí.
+ * Se edita todo lo que se ingresó al crearlo (también usuario, correo, teléfono y fecha de ingreso);
+ * `email` / `telefono` en null los borran. La contraseña va por POST /employees/:id/password.
  */
-export class ActualizarEmpleadoDto extends PartialType(OmitType(CrearEmpleadoDto, ['reactivar', 'usuario', 'password', 'fechaIngreso'] as const)) {
+export class ActualizarEmpleadoDto extends PartialType(OmitType(CrearEmpleadoDto, ['reactivar', 'password'] as const)) {
   @ApiPropertyOptional({ example: true })
   @IsOptional() @IsBoolean({ message: 'activo debe ser verdadero o falso' })
   activo?: boolean;
+}
+
+/** POST /employees/:id/password: el administrador le pone una contraseña nueva (si la olvidó). */
+export class RestablecerPasswordDto {
+  @ApiProperty({ example: 'Choclo7341' })
+  @IsString({ message: MSG_PASSWORD }) @MinLength(PASSWORD_MIN, { message: MSG_PASSWORD }) @MaxLength(200, { message: 'password no puede superar 200 caracteres' })
+  @Matches(RE_PASSWORD_SEGURA, { message: `password ${MSG_PASSWORD_SEGURA}` }) @NoEsPasswordComun()
+  password: string;
 }
 
 /** PATCH /customers/:usuId/estado */

@@ -301,3 +301,14 @@ export function mascaraDescripcionGasto(v) {
     .replace(/^\s+/, '')
     .replace(/\s{2,}/g, ' ');
 }
+
+/**
+ * Contraseña genérica para dictarle a un empleado que olvidó la suya: una palabra de cocina y cuatro
+ * cifras al azar («Choclo4827»). Cumple la política (letras y números, 8+ caracteres, no común).
+ */
+const PALABRAS_GENERICAS = ['Choclo', 'Mote', 'Quinua', 'Mora', 'Papaya', 'Naranjilla', 'Tomate', 'Maracuya', 'Guayaba', 'Panela', 'Achiote', 'Tostado', 'Llapingacho', 'Morocho', 'Humita'];
+export function passwordGenerica() {
+  const n = new Uint32Array(2);
+  crypto.getRandomValues(n);
+  return `${PALABRAS_GENERICAS[n[0] % PALABRAS_GENERICAS.length]}${String(1000 + (n[1] % 9000))}`;
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BriefcaseBusiness, Check, ChefHat, Eye, EyeOff, KeyRound, Receipt, Save, ShieldCheck, UserRound, UtensilsCrossed, X } from 'lucide-react';
+import { BriefcaseBusiness, Check, ChefHat, Copy, Eye, EyeOff, KeyRound, Receipt, RefreshCw, Save, ShieldCheck, UserRound, UtensilsCrossed, X } from 'lucide-react';
 import { Empleados } from '../../api/client';
 import { Alert, Field, Modal, RequiredLegend, Spinner, Switch, useConfirm } from '../../components/ui';
 import { ROL_LABEL } from '../../context/AuthContext';
@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { todayEc } from '../../utils/format';
 import {
   LIMITES, correo, fecha, limpiar, mascaraCorreo, mascaraNumero, mascaraUsuario, nombrePersona, numero, password, soloDigitos, soloNombre,
-  PASSWORD_MIN, requisitosPassword, telefono, usuario,
+  PASSWORD_MIN, passwordGenerica, requisitosPassword, telefono, usuario,
 } from '../../utils/validation';
 
 /** Roles que se asignan desde Empleados (04 §7.9). `cocinero` es excluyente. */
@@ -30,7 +30,7 @@ export function alternarRol(roles, rol, marcado) {
 }
 
 const vacio = (emp) => ({
-  usuario: '',
+  usuario: emp?.usu_usuario ?? '',
   password: '',
   nombre: emp?.usu_nombre ?? '',
   apellido: emp?.usu_apellido ?? '',
@@ -59,6 +59,99 @@ function Seccion({ icono: Icono, titulo, sub, children }) {
   );
 }
 
+/**
+ * El empleado olvidó su contraseña: el administrador le pone una nueva (o genera una genérica para
+ * dictársela). Se aplica en el momento, no con «Guardar empleado», y cierra las sesiones del empleado.
+ */
+function RestablecerPassword({ empleado }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [pw, setPw] = useState('');
+  const [ver, setVer] = useState(false);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [lista, setLista] = useState(null); // contraseña ya aplicada, para mostrarla y copiarla
+
+  const generar = () => { setPw(passwordGenerica()); setVer(true); setError(null); };
+  const aplicar = async () => {
+    const e = password(pw);
+    if (e) { setError(e); return; }
+    const nombre = [empleado.usu_nombre, empleado.usu_apellido].filter(Boolean).join(' ');
+    const ok = await confirm({
+      title: '¿Cambiar la contraseña?',
+      message: <>{nombre || `@${empleado.usu_usuario}`} tendrá que entrar con la contraseña nueva. Se cerrarán sus sesiones abiertas.</>,
+      confirmText: 'Cambiar contraseña',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await Empleados.restablecerPassword(empleado.emp_id, pw);
+      setLista(pw);
+      setPw('');
+      setError(null);
+      toast('Contraseña cambiada', 'success');
+    } catch (e2) {
+      setError(e2.fieldErrors?.password ?? e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(lista); toast('Contraseña copiada', 'info'); } catch { /* sin portapapeles: está a la vista */ }
+  };
+
+  return (
+    <div className="emp-reset">
+      <div className="emp-reset__head">
+        <strong>¿Olvidó su contraseña?</strong>
+        <span>Ponle una nueva y dísela. Podrá cambiarla luego desde su perfil.</span>
+      </div>
+      {lista ? (
+        <div className="emp-reset__lista" role="status">
+          <span>Nueva contraseña de <strong>@{empleado.usu_usuario}</strong>:</span>
+          <code>{lista}</code>
+          <button type="button" className="btn btn-sm" onClick={copiar}><Copy size={15} aria-hidden="true" /> Copiar</button>
+          <button type="button" className="btn btn-sm" onClick={() => setLista(null)}>Listo</button>
+        </div>
+      ) : (
+        <>
+          <div className="emp-reset__fila">
+            <div className="emp-pw">
+              <input
+                type={ver ? 'text' : 'password'}
+                className="input"
+                aria-label="Nueva contraseña del empleado"
+                aria-invalid={!!error}
+                aria-describedby="emp-reset-reqs"
+                autoComplete="new-password"
+                maxLength={LIMITES.password}
+                placeholder={`Nueva contraseña (mín. ${PASSWORD_MIN})`}
+                value={pw}
+                onChange={(e) => { setPw(e.target.value); setError(null); }}
+              />
+              <button type="button" className="emp-pw__ver" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={ver}>
+                {ver ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
+            <button type="button" className="btn" onClick={generar}><RefreshCw size={16} aria-hidden="true" /> Generar</button>
+            <button type="button" className="btn btn-primary" onClick={aplicar} disabled={busy || !pw}>
+              {busy ? <Spinner /> : <KeyRound size={16} aria-hidden="true" />} Cambiar contraseña
+            </button>
+          </div>
+          {error && <span className="error-text" role="alert">{error}</span>}
+          {pw && (
+            <ul className="pw-rules emp-pw-reqs" id="emp-reset-reqs" aria-label="Requisitos de la contraseña">
+              {requisitosPassword(pw).map(([ok, t]) => (
+                <li key={t} className={ok ? 'ok' : ''}>{ok ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />} {t}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Alta (POST /employees) y edición (PATCH /employees/:emp_id) de un empleado. */
 export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
   const toast = useToast();
@@ -74,13 +167,13 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
 
   const validar = () =>
     limpiar({
-      usuario: editando ? null : usuario(f.usuario),
+      usuario: usuario(f.usuario),
       password: editando ? null : password(f.password),
       nombre: nombrePersona(f.nombre),
       apellido: nombrePersona(f.apellido, { que: 'El apellido', requerido: false }),
-      email: editando ? null : correo(f.email, { requerido: false }),
-      telefono: editando ? null : telefono(f.telefono),
-      fechaIngreso: editando ? null : fecha(f.fechaIngreso, { max: todayEc(), que: 'La fecha de ingreso' }),
+      email: correo(f.email, { requerido: false }),
+      telefono: telefono(f.telefono),
+      fechaIngreso: fecha(f.fechaIngreso, { max: todayEc(), que: 'La fecha de ingreso' }),
       pagoDia: numero(f.pagoDia, { min: 0, max: 999.99, requerido: false, que: 'El pago por día' }),
       roles: f.roles.length ? null : 'Selecciona al menos un rol.',
     });
@@ -104,7 +197,15 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
     setSaving(true);
     try {
       if (editando) {
-        await Empleados.update(empleado.emp_id, { ...comun, ...(esSelf ? {} : { activo: f.activo }) });
+        await Empleados.update(empleado.emp_id, {
+          ...comun,
+          // Todo lo que se ingresó al crearlo; correo y teléfono vacíos se borran (null)
+          ...(f.usuario.trim() !== empleado.usu_usuario ? { usuario: f.usuario.trim() } : {}),
+          email: f.email.trim() || null,
+          telefono: f.telefono.trim() || null,
+          fechaIngreso: f.fechaIngreso,
+          ...(esSelf ? {} : { activo: f.activo }),
+        });
         toast('Empleado actualizado', 'success');
       } else {
         const datos = {
@@ -164,12 +265,12 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
         <RequiredLegend />
         {err.api && <Alert tone="danger">{err.api}</Alert>}
 
-        {!editando && (
-          <Seccion icono={KeyRound} titulo="Cuenta de acceso" sub="Con esto inicia sesión el empleado">
-            <div className="form-grid">
-              <Field label="Usuario" required error={err.usuario} hint="3-30 caracteres: letras, números, punto o guion">
-                {(p) => <input {...p} className="input" autoComplete="off" maxLength={LIMITES.usuario} value={f.usuario} onChange={(e) => set('usuario')(mascaraUsuario(e.target.value))} />}
-              </Field>
+        <Seccion icono={KeyRound} titulo="Cuenta de acceso" sub="Con esto inicia sesión el empleado">
+          <div className="form-grid">
+            <Field label="Usuario" required error={err.usuario} hint={editando ? 'Si lo cambias, el empleado entra con el nuevo' : '3-30 caracteres: letras, números, punto o guion'}>
+              {(p) => <input {...p} className="input" autoComplete="off" maxLength={LIMITES.usuario} value={f.usuario} onChange={(e) => set('usuario')(mascaraUsuario(e.target.value))} />}
+            </Field>
+            {!editando && (
               <Field label="Contraseña" required error={err.password}>
                 {(p) => (
                   <>
@@ -188,9 +289,10 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
                   </>
                 )}
               </Field>
-            </div>
-          </Seccion>
-        )}
+            )}
+          </div>
+          {editando && !esSelf && <RestablecerPassword empleado={empleado} />}
+        </Seccion>
 
         <Seccion icono={UserRound} titulo="Datos personales">
           <div className="form-grid">
@@ -200,16 +302,12 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
             <Field label="Apellido" error={err.apellido}>
               {(p) => <input {...p} className="input" autoComplete="off" maxLength={LIMITES.nombrePersona} value={f.apellido} onChange={(e) => set('apellido')(soloNombre(e.target.value))} />}
             </Field>
-            {!editando && (
-              <>
-                <Field label="Correo" error={err.email}>
-                  {(p) => <input {...p} type="email" inputMode="email" className="input" autoComplete="off" maxLength={LIMITES.correo} value={f.email} onChange={(e) => set('email')(mascaraCorreo(e.target.value))} />}
-                </Field>
-                <Field label="Teléfono" error={err.telefono} hint="Celular 09XXXXXXXX o fijo 0[2-7]XXXXXXX">
-                  {(p) => <input {...p} type="tel" inputMode="numeric" className="input" autoComplete="off" maxLength={LIMITES.telefono} value={f.telefono} onChange={(e) => set('telefono')(soloDigitos(e.target.value))} />}
-                </Field>
-              </>
-            )}
+            <Field label="Correo" error={err.email}>
+              {(p) => <input {...p} type="email" inputMode="email" className="input" autoComplete="off" maxLength={LIMITES.correo} value={f.email} onChange={(e) => set('email')(mascaraCorreo(e.target.value))} />}
+            </Field>
+            <Field label="Teléfono" error={err.telefono} hint="Celular 09XXXXXXXX o fijo 0[2-7]XXXXXXX">
+              {(p) => <input {...p} type="tel" inputMode="numeric" className="input" autoComplete="off" maxLength={LIMITES.telefono} value={f.telefono} onChange={(e) => set('telefono')(soloDigitos(e.target.value))} />}
+            </Field>
           </div>
         </Seccion>
 
@@ -254,11 +352,9 @@ export default function EmpleadoModal({ empleado, esSelf, onClose, onSaved }) {
                 </div>
               )}
             </Field>
-            {!editando && (
-              <Field label="Fecha de ingreso" required error={err.fechaIngreso}>
-                {(p) => <input {...p} type="date" className="input" max={todayEc()} value={f.fechaIngreso} onChange={(e) => set('fechaIngreso')(e.target.value)} />}
-              </Field>
-            )}
+            <Field label="Fecha de ingreso" required error={err.fechaIngreso}>
+              {(p) => <input {...p} type="date" className="input" max={todayEc()} value={f.fechaIngreso} onChange={(e) => set('fechaIngreso')(e.target.value)} />}
+            </Field>
             <Field label="Observaciones" className="span-2" error={err.observaciones} hint={`${f.observaciones.length}/${LIMITES.notas} caracteres`}>
               {(p) => <textarea {...p} className="textarea" rows={2} maxLength={LIMITES.notas} value={f.observaciones} onChange={(e) => set('observaciones')(e.target.value)} placeholder="Ej. horario de tarde, cubre fines de semana…" />}
             </Field>
