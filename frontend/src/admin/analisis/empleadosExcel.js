@@ -1,7 +1,8 @@
 /**
  * Excel de Reportes › Empleados: mismo estilo de marca que «Reporte de Ventas» y «Consulta»
  * (título, RUC y dirección, datos del período, encabezado café, filas alternas y fila TOTAL).
- * Hoja «Días trabajados» y, si se eligieron todos los empleados, «Por empleado».
+ * Hoja «Días trabajados» (con las multas y descuentos del período y su motivo) y, si se eligieron
+ * todos los empleados, «Por empleado».
  */
 import { S, cell, merge, filaBg, INT_FMT, cargarXlsx } from '../excelMarca';
 import { fmtDate, fmtHora } from '../../utils/format';
@@ -33,6 +34,7 @@ function cabecera(f, n, titulo, datos) {
 export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, filas, porEmpleado, totalMin, sinSalida, descuentos = [] }) {
   const XLSX = await cargarXlsx();
   const wb = XLSX.utils.book_new();
+  const totalDescuentos = descuentos.reduce((t, d) => t + Number(d.desc_monto), 0);
   const datos = [
     ['Empleado', empleado],
     ['Desde', desde],
@@ -40,6 +42,7 @@ export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, fi
     ['Días trabajados', filas.length, INT_FMT],
     ['Total de horas', `${textoHoras(totalMin) || '0 min'} (${horasDec(totalMin).toFixed(2)} h)`],
     ...(sinSalida ? [['Días sin salida marcada', sinSalida, INT_FMT]] : []),
+    ...(descuentos.length ? [['Multas y descuentos', `${descuentos.length} · $${totalDescuentos.toFixed(2)}`]] : []),
     ['Generado', new Date().toLocaleString('es-EC')],
   ];
 
@@ -68,9 +71,45 @@ export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, fi
     cell(textoHoras(totalMin) || '0 min', { ...S.valueBold, alignment: { horizontal: 'right' } }),
     cell(horasDec(totalMin), { ...S.valueBold, alignment: { horizontal: 'right' } }, HORAS_FMT),
   ]);
-  const ws = hojaDesdeFilas(XLSX, f, { cols: todos ? [28, 12, 14, 10, 12, 14, 14] : [12, 14, 10, 12, 14, 14], alturas: [26, 16, 16] });
+  const filaTotal = f.length - 1;
+
+  // Multas y descuentos con su motivo, en la misma hoja: Fecha · Motivo (varias columnas) · En nómina · Monto
+  const unidas = []; // filas cuyo motivo ocupa de la columna 1 a la n - 3
+  let filaTitulo = -1;
+  let filaTotalMultas = -1;
+  if (descuentos.length) {
+    const fila = (primera, motivo, nomina, monto) => [primera, motivo, ...Array.from({ length: n - 4 }, () => cell('', motivo.s)), nomina, monto];
+    f.push(cols.map(() => cell('', {})));
+    f.push(fila(cell('Multas y descuentos', S.label), cell('', S.label), cell('', S.label), cell('', S.label)));
+    filaTitulo = f.length - 1;
+    unidas.push(f.length);
+    f.push(fila(cell('Fecha', S.header), cell('Motivo', S.header), cell('En nómina', S.header), cell('Monto', S.header)));
+    descuentos.forEach((d, i) => {
+      const bg = filaBg(i);
+      unidas.push(f.length);
+      f.push(fila(
+        cell(fmtDate(d.desc_fecha), S.cellCenter(bg)),
+        cell(`${todos ? `${d.nombre}: ` : ''}${d.desc_motivo || 'Sin motivo'}`, S.cell(bg)),
+        cell(d.desc_aplicado ? 'Descontado' : 'Por descontar', S.cellCenter(bg)),
+        cell(-Number(d.desc_monto), S.cellRight(bg), '0.00'),
+      ));
+    });
+    f.push([
+      cell(`TOTAL · ${descuentos.length} ${descuentos.length === 1 ? 'registro' : 'registros'}`, S.label),
+      ...Array.from({ length: n - 2 }, () => cell('', S.label)),
+      cell(-totalDescuentos, { ...S.valueBold, alignment: { horizontal: 'right' } }, '0.00'),
+    ]);
+    filaTotalMultas = f.length - 1;
+  }
+
+  const ws = hojaDesdeFilas(XLSX, f, { cols: todos ? [28, 14, 22, 14, 14, 14, 14] : [14, 24, 14, 14, 16, 14], alturas: [26, 16, 16] });
   [0, 1, 2].forEach((r) => merge(ws, r, 0, r, n - 1));
-  merge(ws, f.length - 1, 0, f.length - 1, n - 3);
+  merge(ws, filaTotal, 0, filaTotal, n - 3);
+  unidas.forEach((r) => merge(ws, r, 1, r, n - 3));
+  if (descuentos.length) {
+    merge(ws, filaTitulo, 0, filaTitulo, n - 1);
+    merge(ws, filaTotalMultas, 0, filaTotalMultas, n - 2);
+  }
   ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: filaHeader, c: 0 }, e: { r: filaHeader, c: n - 1 } }) };
   XLSX.utils.book_append_sheet(wb, ws, 'Días trabajados');
 
@@ -99,30 +138,6 @@ export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, fi
     const wse = hojaDesdeFilas(XLSX, fe, { cols: [30, 10, 16, 16, 12], alturas: [26, 16, 16] });
     [0, 1, 2].forEach((r) => merge(wse, r, 0, r, 4));
     XLSX.utils.book_append_sheet(wb, wse, 'Por empleado');
-  }
-
-  // 3. Multas y descuentos, con su motivo
-  if (descuentos.length) {
-    const fd = [];
-    cabecera(fd, 5, 'Sal y Canela — Multas y descuentos', [['Empleado', empleado], ['Desde', desde], ['Hasta', hasta]]);
-    fd.push(['Día', 'Empleado', 'Motivo', 'En nómina', 'Monto'].map((c) => cell(c, S.header)));
-    descuentos.forEach((d, i) => {
-      const bg = filaBg(i);
-      fd.push([
-        cell(fmtDate(d.desc_fecha), S.cellCenter(bg)),
-        cell(d.nombre, S.cell(bg)),
-        cell(d.desc_motivo || 'Sin motivo', S.cell(bg)),
-        cell(d.desc_aplicado ? 'Descontado' : 'Por descontar', S.cellCenter(bg)),
-        cell(Number(d.desc_monto), S.cellRight(bg), '0.00'),
-      ]);
-    });
-    fd.push([
-      cell(`TOTAL · ${descuentos.length}`, S.label), cell('', S.label), cell('', S.label), cell('', S.label),
-      cell(descuentos.reduce((s, d) => s + Number(d.desc_monto), 0), { ...S.valueBold, alignment: { horizontal: 'right' } }, '0.00'),
-    ]);
-    const wsd = hojaDesdeFilas(XLSX, fd, { cols: [14, 28, 52, 14, 10], alturas: [26, 16, 16] });
-    [0, 1, 2].forEach((r) => merge(wsd, r, 0, r, 4));
-    XLSX.utils.book_append_sheet(wb, wsd, 'Multas y descuentos');
   }
 
   const slug = (todos ? 'todos' : empleado).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

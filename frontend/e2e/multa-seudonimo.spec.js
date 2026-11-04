@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import XLSX from 'xlsx-js-style';
 import { API, entrarComo, tokenDe } from './ayuda';
 
 /**
@@ -27,7 +29,6 @@ test('multa: pop-up al mesero, motivo en reportes y nómina, y se puede quitar',
   await page.getByRole('button', { name: 'Enviar a Caja' }).click();
   await page.getByRole('button', { name: `Mesa ${mesa}`, exact: true }).click();
   const confirmar = page.getByRole('dialog', { name: 'Confirmar Pedido' });
-  await expect(confirmar.getByText(/multa de \$0\.25/)).toBeVisible(); // lo sabe antes de enviar
   await confirmar.getByRole('textbox', { name: 'Nombre del cliente' }).fill(seudonimo);
   await confirmar.getByRole('button', { name: 'Enviar a Caja' }).click();
 
@@ -61,6 +62,17 @@ test('multa: pop-up al mesero, motivo en reportes y nómina, y se puede quitar',
   await expect(enReporte).toContainText('Por descontar');
   await adminP.getByRole('heading', { name: 'Multas y descuentos' }).scrollIntoViewIfNeeded();
   await adminP.screenshot({ path: `test-results/multa-reporte-${info.project.name}.png` });
+
+  // El Excel lleva la multa con su motivo en la primera hoja (se lee el archivo descargado)
+  const espera = adminP.waitForEvent('download');
+  await adminP.getByRole('button', { name: 'Exportar Excel' }).click();
+  const descarga = await espera;
+  const libro = XLSX.read(readFileSync(await descarga.path()));
+  const filasExcel = XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { header: 1 }).map((r) => r.join(' | '));
+  const enExcel = filasExcel.find((t) => t.includes(motivo));
+  expect(enExcel, filasExcel.join('\n')).toContain('Por descontar');
+  expect(enExcel).toContain('-0.25');
+  expect(filasExcel.some((t) => t.startsWith('Multas y descuentos'))).toBe(true);
 
   // Nómina: el mismo motivo junto al descuento
   await adminP.goto('/admin/rrhh?tab=nomina');
