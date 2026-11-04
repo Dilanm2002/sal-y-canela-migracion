@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Scopes } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
@@ -69,6 +69,13 @@ export class RrhhController {
   @ApiOperation({ summary: 'Registrar un descuento (motivo obligatorio)' })
   registrarDescuento(@Param('usuId', ParseIdPipe) usuId: string, @Body() dto: DescuentoDto, @CurrentUser() u: AuthUser) {
     return this.service.registrarDescuento(usuId, dto, u.sub);
+  }
+
+  @Delete('discounts/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Quitar un descuento aún no aplicado (p. ej. una multa equivocada)' })
+  async eliminarDescuento(@Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 400 })) id: string) {
+    await this.service.eliminarDescuento(id);
   }
 
   @Get(':usuId/payroll-preview')

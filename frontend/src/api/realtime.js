@@ -5,7 +5,7 @@ import { API_URL, tokenStore } from './client';
  * El socket es UNIDIRECCIONAL: el servidor envía { canal, payload, ts } y el cliente nunca escribe.
  *
  * Canales: 'connected', 'orders:changed', 'expenses:changed', 'stock:changed', 'products:changed',
- *          'menu:changed', 'waiter:called', 'session:revoked'.
+ *          'menu:changed', 'waiter:called', 'session:revoked', 'notifications:new'.
  *
  * Uso directo (fuera de React):
  *   const off = realtime.on('orders:changed', (payload, msg) => …);   // suscribirse a un canal

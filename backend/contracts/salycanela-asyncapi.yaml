@@ -65,6 +65,14 @@ channels:
           type: object
           properties:
             meseroId: { type: string, nullable: true, description: null = a todos los meseros }
+  notifications:new:
+    description: Solo a la persona avisada (p. ej. multa por seudónimo); el detalle sale de GET /notifications/mine.
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            tipo: { type: string }
   session:revoked:
     subscribe:
       message:

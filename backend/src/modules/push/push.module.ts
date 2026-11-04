@@ -117,6 +117,23 @@ export class PushService {
     );
   }
 
+  /** Aviso a los dispositivos de una persona; sin push configurado no hace nada (best-effort). */
+  async aUsuario(usuId: string, titulo: string, cuerpo: string): Promise<void> {
+    try {
+      this.asegurarVapid();
+    } catch {
+      return;
+    }
+    const subs = await this.db.query<SuscripcionFila>('SELECT id, endpoint, p256dh, auth FROM push_subscripciones WHERE usu_id = $1', [usuId]);
+    await Promise.all(
+      subs.map((s) =>
+        webpush
+          .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: titulo, body: cuerpo }), { urgency: 'high' })
+          .catch((e: Error) => this.logger.warn(`No se pudo enviar el push ${s.id}: ${e.message}`)),
+      ),
+    );
+  }
+
   /** Llama a un mesero (o a todos si no se indica). */
   async llamarMesero(meseroId?: string): Promise<ResultadoLlamado> {
     if (meseroId) this.rt.aUsuario(meseroId, 'waiter:called', { meseroId });

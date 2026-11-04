@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { HandCoins, MinusCircle, PiggyBank, Plus } from 'lucide-react';
+import { HandCoins, MinusCircle, PiggyBank, Plus, Trash2 } from 'lucide-react';
 import { Rrhh } from '../../../api/client';
-import { EmptyState, ErrorState, Segmented, useAsync } from '../../../components/ui';
+import { EmptyState, ErrorState, Segmented, useAsync, useConfirm } from '../../../components/ui';
+import { useToast } from '../../../context/ToastContext';
 import { dinero, fmtDate, num, round2, todayEc } from '../../../utils/format';
 import { BotonBuscar, EmpleadoSelect, RangoFechas, SkeletonBloque, Tabla, mismosFiltros, useIdsEmpleados } from '../comunes';
 import MovimientoModal from './MovimientoModal';
@@ -166,6 +167,20 @@ export function TabDescuentos({ empleados, nombreDe }) {
     [data, usuId, activos],
   );
   const porAplicar = filas.filter((d) => !d.desc_aplicado).reduce((s, d) => s + num(d.desc_monto), 0);
+  const confirm = useConfirm();
+  const toast = useToast();
+  // Para corregir una multa automática equivocada; uno ya pagado en nómina no se puede quitar
+  const quitar = async (d) => {
+    const ok = await confirm({ title: '¿Quitar este descuento?', message: <>{nombreDe(d.usu_id, d)}: {dinero(d.desc_monto)}. {d.desc_motivo}</>, confirmText: 'Quitar', danger: true });
+    if (!ok) return;
+    try {
+      await Rrhh.eliminarDescuento(d.desc_id);
+      toast('Descuento quitado', 'success');
+      reload();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  };
 
   return (
     <>
@@ -195,6 +210,7 @@ export function TabDescuentos({ empleados, nombreDe }) {
               <th scope="col" className="num">Monto</th>
               <th scope="col">Motivo</th>
               <th scope="col">Aplicado</th>
+              <th scope="col"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -207,6 +223,13 @@ export function TabDescuentos({ empleados, nombreDe }) {
                 <td>
                   <span className={`badge ${d.desc_aplicado ? 'badge-success' : 'badge-warning'}`}>{d.desc_aplicado ? 'Sí' : 'No, por descontar'}</span>
                 </td>
+                <td>
+                  {!d.desc_aplicado && (
+                    <button type="button" className="icon-btn sm" onClick={() => quitar(d)} aria-label={`Quitar descuento de ${nombreDe(d.usu_id, d)}`} data-tip="Quitar">
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -214,7 +237,7 @@ export function TabDescuentos({ empleados, nombreDe }) {
             <tr>
               <td colSpan={2}>Por descontar en el período</td>
               <td className="num">{dinero(porAplicar)}</td>
-              <td colSpan={2} />
+              <td colSpan={3} />
             </tr>
           </tfoot>
         </Tabla>

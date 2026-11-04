@@ -292,6 +292,7 @@ function ConfirmarPedido({
   const llevar = modo === 'llevar';
   const cambiarModo = (m) => { setModo(m); setErrors({}); };
   const etiquetaNombre = esPersonal || llevar ? 'Nombre del cliente' : 'Tu nombre';
+  const esMesero = esPersonal && window.location.pathname.startsWith('/mesero');
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !sending && onClose()}>
@@ -309,7 +310,12 @@ function ConfirmarPedido({
           {soloLlevar && <span className="hint" id={`${uid}-solo-llevar`}>Todos tus platos están marcados «Para llevar».</span>}
 
           {pideNombre && (
-            <Field label={etiquetaNombre} required={nombreObligatorio} error={errors.nombre}>
+            <Field
+              label={etiquetaNombre}
+              required={nombreObligatorio}
+              error={errors.nombre}
+              hint={esMesero ? `Su nombre real. Con seudónimos («Señora», «Señora lentes») hay una multa de $0.25.` : undefined}
+            >
               {(p) => <input {...p} className="input" value={nombre} onChange={(e) => { setNombre(soloNombre(e.target.value)); if (errors.nombre) setErrors((x) => ({ ...x, nombre: null })); }} maxLength={LIMITES.nombrePedido} autoComplete={isAuth ? 'off' : 'given-name'} placeholder={placeholderNombre} />}
             </Field>
           )}

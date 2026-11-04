@@ -4,6 +4,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AuthUser, Rol, SCOPES, tieneScope } from '../../common/auth/scopes';
@@ -13,6 +14,7 @@ import { DbService, genId, HOY_EC, Sql } from '../../common/db/db.service';
 import { EmailService } from '../../common/email/email.service';
 import { horaEc, hoyEc } from '../../common/utils/fechas';
 import { TEXTO_HORARIO, estaAbierto, pedidosSinHorario } from '../../common/utils/horario';
+import { PushService } from '../push/push.module';
 import { RealtimeService } from '../realtime/realtime.service';
 import { AnularDto, CobrarDto, DividirDto, EmailReceiptDto } from './dto/acciones-pedido.dto';
 import { ActualizarItemsDto, CrearPedidoDto, ItemPedidoDto } from './dto/crear-pedido.dto';
@@ -32,6 +34,10 @@ import {
 } from './pedido.calculos';
 import { aPedido, aPedidos, esParaLlevar, Pedido, PedidoFila } from './pedido.mapper';
 import { precioLinea, subtotalLinea } from './reglas/reglas-pedido';
+import { esSeudonimo, MULTA_SEUDONIMO } from './reglas/seudonimos';
+
+/** Espera antes de avisarle al mesero de una multa (el pedido ya le mostró que salió bien). */
+const AVISO_MULTA_MS = 5000;
 
 /** «+2 Americano, −1 Batido» entre dos resúmenes de líneas; si solo cambiaron detalles: «detalles de los platos». */
 export function difLineas(antes: Record<string, number>, despues: Record<string, number>): string {
@@ -177,12 +183,15 @@ const ACTIVOS = ['pendiente', 'en_proceso'];
 
 @Injectable()
 export class PedidosService {
+  private readonly logger = new Logger('Pedidos');
+
   constructor(
     private readonly db: DbService,
     private readonly rt: RealtimeService,
     private readonly catalogos: CatalogosService,
     private readonly email: EmailService,
     private readonly bitacora: BitacoraService,
+    private readonly push: PushService,
   ) {}
 
   // ── Lectura ────────────────────────────────────────────────────────────────
@@ -278,7 +287,7 @@ export class PedidosService {
       //    reemplaza el pendiente de la mesa; un cliente o un invitado solo el suyo («mismaPersona»
       //    del estático) y, si la mesa tiene el pedido de otra persona, 409 en vez de un segundo
       //    pendiente. Sin mesa: el cliente reemplaza su pendiente sin mesa.
-      let previos: { ped_id: string; usu_id: string | null }[] = [];
+      let previos: { ped_id: string; usu_id: string | null; ped_nombre_invitado?: string | null }[] = [];
       if (mesa) {
         const pendientes = await tx.query<{ ped_id: string; usu_id: string | null; ped_nombre_invitado: string | null; ped_creado_rol: string | null }>(
           `SELECT ped_id, usu_id, ped_nombre_invitado, ped_creado_rol FROM pedidos
@@ -336,7 +345,7 @@ export class PedidosService {
       // 7–8. Líneas y totales
       await this.insertarLineas(tx, pedId, dto.items, paraLlevar, catalogo);
       const tot = await this.recalcularTotales(tx, pedId);
-      return { pedId, ...tot, reemplazados, previos };
+      return { pedId, ...tot, reemplazados, previos, mesaNumero: mesa?.mes_numero ?? null };
     });
 
     // 9. Después del COMMIT
@@ -344,7 +353,41 @@ export class PedidosService {
     for (const prev of r.previos) this.rt.difundir('orders:changed', { pedId: prev.ped_id, tipo: 'editado' }, prev.usu_id);
     this.rt.difundir('orders:changed', { pedId: r.pedId, tipo: 'creado' }, u?.sub);
     this.rt.difundir('stock:changed', { pedId: r.pedId });
+    // Si el mesero rehace el pedido de la mesa con el mismo nombre no es una falta nueva
+    const nombreCliente = paraLlevar ? dto.nombre : dto.clienteNombre;
+    const repetido = r.previos.some((p) => (p.ped_nombre_invitado ?? '').trim().toLowerCase() === (nombreCliente ?? '').trim().toLowerCase());
+    const rolPedido = dto.comoRol && u?.roles.includes(dto.comoRol as Rol) ? dto.comoRol : u?.rolActivo;
+    if (u && rolPedido === Rol.MESERO && !repetido && esSeudonimo(nombreCliente)) {
+      await this.multarSeudonimo(u, r.pedId, nombreCliente!, r.mesaNumero);
+    }
     return { pedId: r.pedId, ped_subtotal: r.ped_subtotal, ped_total: r.ped_total };
+  }
+
+  /**
+   * El mesero escribió un seudónimo en vez del nombre del cliente: descuento de MULTA_SEUDONIMO (entra a
+   * su nómina, RRHH › Descuentos) y aviso guardado, que le llega unos segundos después. Es posterior al
+   * COMMIT y a prueba de fallos: un problema aquí nunca puede tumbar un pedido ya tomado.
+   */
+  private async multarSeudonimo(u: AuthUser, pedId: string, nombre: string, mesa: number | null): Promise<void> {
+    try {
+      const donde = mesa ? `Mesa ${mesa}` : 'Para llevar';
+      await this.db.exec(
+        `INSERT INTO descuentos_empleado (usu_id, desc_monto, desc_motivo, desc_fecha)
+         SELECT $1::text, $2::numeric, $3::text, ${HOY_EC} WHERE EXISTS (SELECT 1 FROM empleados WHERE usu_id = $1::text)`,
+        [u.sub, MULTA_SEUDONIMO, `Seudónimo en pedido: «${nombre}» (${donde})`],
+      );
+      const titulo = `Multa de $${MULTA_SEUDONIMO.toFixed(2)} por mal uso del sistema`;
+      const mensaje = `En el pedido de ${donde} escribiste «${nombre}» en lugar del nombre del cliente. Pregúntale su nombre y escríbelo. Se descontará de tu pago.`;
+      await this.db.exec(`INSERT INTO notificaciones (usu_id, notif_titulo, notif_mensaje, notif_tipo) VALUES ($1, $2, $3, 'alerta')`, [u.sub, titulo, mensaje]);
+      await this.bitacora.registrar(u.sub, 'MULTA_SEUDONIMO', 'pedidos', pedId, { nombre, monto: MULTA_SEUDONIMO });
+      // «Poco después»: primero ve que su pedido salió bien. Si se reinicia la API, el aviso sigue guardado
+      setTimeout(() => {
+        this.rt.aUsuario(u.sub, 'notifications:new', { tipo: 'multa' });
+        this.push.aUsuario(u.sub, titulo, mensaje).catch(() => {});
+      }, AVISO_MULTA_MS).unref();
+    } catch (e) {
+      this.logger.error(`No se pudo registrar la multa del pedido ${pedId}: ${(e as Error).message}`);
+    }
   }
 
   // ── Editar líneas (03 §17.8) ───────────────────────────────────────────────

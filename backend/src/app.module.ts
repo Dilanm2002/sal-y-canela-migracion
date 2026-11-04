@@ -18,6 +18,7 @@ import { EmpleadosModule } from './modules/empleados/empleados.module';
 import { MensajesModule } from './modules/mensajes/mensajes.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
 import { RecetasModule } from './modules/recetas/recetas.module';
+import { AvisosModule } from './modules/avisos/avisos.module';
 import { PushModule } from './modules/push/push.module';
 
 @Module({
@@ -52,6 +53,7 @@ import { PushModule } from './modules/push/push.module';
     ReportesModule,
     RecetasModule,
     PushModule,
+    AvisosModule,
   ],
   controllers: [],
   providers: [MigracionesService, { provide: APP_GUARD, useClass: ThrottlerUsuarioGuard }],

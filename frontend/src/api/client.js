@@ -355,6 +355,12 @@ export const Gastos = {
 };
 
 /** Empleados y clientes. */
+/** Avisos personales guardados (multa por seudónimo…). */
+export const Avisos = {
+  mios: () => api('/notifications/mine', { silencioso: true }),
+  leido: (id) => api(`/notifications/${id}/read`, { method: 'POST', silencioso: true }),
+};
+
 export const Empleados = {
   list: () => api('/employees'),
   /** Ids del personal (pedidos:leer), para el color de cada persona */
@@ -392,6 +398,8 @@ export const Rrhh = {
   saldos: () => api('/employees/pending-balances'),
   crearSaldo: (usuId, data) => api(`/employees/${usuId}/pending-balances`, { method: 'POST', body: data }),
   descuentos: (desde, hasta, usuId) => api(`/employees/discounts${qs({ desde, hasta, usuId })}`),
+  /** Solo si aún no se aplicó en una nómina (p. ej. una multa equivocada). 204 */
+  eliminarDescuento: (descId) => api(`/employees/discounts/${descId}`, { method: 'DELETE' }),
   /** { monto > 0, motivo 2..200 } */
   crearDescuento: (usuId, data) => api(`/employees/${usuId}/discounts`, { method: 'POST', body: data }),
   /** → { dias, subtotal, descuentos, adelanto, saldoAnterior, total } */

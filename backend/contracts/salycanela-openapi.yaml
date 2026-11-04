@@ -22,6 +22,7 @@ servers:
 tags:
   - name: Asistencia
   - name: Autenticación
+  - name: Avisos
   - name: Caja
   - name: Catálogo
   - name: Clientes
@@ -723,6 +724,26 @@ paths:
       summary: 'Listar descuentos en un rango (opcional: de un empleado)'
       tags:
         - RRHH
+  /employees/discounts/{id}:
+    delete:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Quitar un descuento aún no aplicado (p. ej. una multa equivocada)
+      tags:
+        - RRHH
   /employees/meseros:
     get:
       parameters: []
@@ -1119,6 +1140,43 @@ paths:
       summary: Cantidad de mensajes sin leer
       tags:
         - Mensajes
+  /notifications/{id}/read:
+    post:
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Marcar como leído un aviso propio
+      tags:
+        - Avisos
+  /notifications/mine:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Mis avisos sin leer
+      tags:
+        - Avisos
   /pedidos:
     post:
       parameters:
@@ -2546,6 +2604,29 @@ components:
       required:
         - email
         - html
+    SuscripcionPushDto:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          example: https://fcm.googleapis.com/fcm/send/abc…
+        p256dh:
+          type: string
+          description: Clave pública del navegador (base64url)
+        auth:
+          type: string
+          description: Secreto de autenticación (base64url)
+      required:
+        - endpoint
+        - p256dh
+        - auth
+    LlamarMeseroDto:
+      type: object
+      properties:
+        meseroId:
+          type: string
+          example: usu000000012
+          description: usu_id del mesero; sin él se llama a todos
     CrearCategoriaGastoDto:
       type: object
       properties:
@@ -2844,29 +2925,6 @@ components:
             $ref: '#/components/schemas/SeccionRecetaDto'
       required:
         - titulo
-    SuscripcionPushDto:
-      type: object
-      properties:
-        endpoint:
-          type: string
-          example: https://fcm.googleapis.com/fcm/send/abc…
-        p256dh:
-          type: string
-          description: Clave pública del navegador (base64url)
-        auth:
-          type: string
-          description: Secreto de autenticación (base64url)
-      required:
-        - endpoint
-        - p256dh
-        - auth
-    LlamarMeseroDto:
-      type: object
-      properties:
-        meseroId:
-          type: string
-          example: usu000000012
-          description: usu_id del mesero; sin él se llama a todos
     Problem:
       type: object
       required:

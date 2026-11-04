@@ -151,6 +151,17 @@ export class RrhhService {
     );
   }
 
+  /**
+   * DELETE /employees/discounts/:id: quita un descuento aún no aplicado (p. ej. una multa automática
+   * equivocada). Uno ya pagado en nómina no se puede quitar: ese dinero ya se descontó.
+   */
+  async eliminarDescuento(id: string): Promise<void> {
+    const r = await this.db.one<{ desc_aplicado: boolean }>('SELECT desc_aplicado FROM descuentos_empleado WHERE desc_id = $1', [id]);
+    if (!r) throw new NotFoundException('Descuento no encontrado.');
+    if (r.desc_aplicado) throw new ConflictException('Ese descuento ya se aplicó en una nómina pagada.');
+    await this.db.exec('DELETE FROM descuentos_empleado WHERE desc_id = $1 AND NOT desc_aplicado', [id]);
+  }
+
   // ── Nómina (03 §17.9) ─────────────────────────────────────────────────
 
   /** GET /employees/:usuId/payroll-preview?desde&hasta */

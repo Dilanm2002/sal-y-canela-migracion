@@ -296,6 +296,50 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(mod!.detalle).toMatch(/^Editó: /);
   });
 
+  // ── Multa por seudónimo ─────────────────────────────────────────────────────
+
+  it('multa: el mesero que escribe un seudónimo recibe $0.25 y un aviso; con nombre real, o desde caja, no', async () => {
+    const m = await usuarioConToken(app, [Rol.MESERO]);
+    const multas = async () =>
+      ((await http(app).get(`/employees/discounts?desde=${fechaEc()}&hasta=${fechaEc()}&usuId=${m.usuId}`).set(bearer(admin.token))).body as { desc_id: string; desc_monto: string; desc_motivo: string }[]);
+    const avisos = async () => (await http(app).get('/notifications/mine').set(bearer(m.token))).body as { notif_id: string; notif_titulo: string; notif_mensaje: string }[];
+    const pedir = async (token: string, nombre: string) => {
+      const r = await http(app).post('/pedidos').set(bearer(token)).send({ paraLlevar: true, nombre, items: [{ plat_id: platId, cantidad: 1 }] });
+      expect({ s: r.status, b: r.body }).toMatchObject({ s: 201 });
+      pedidos.push(r.body.pedId);
+    };
+
+    await pedir(m.token, 'María José');
+    await pedir(m.token, 'Señora María');
+    expect(await multas()).toHaveLength(0);
+
+    await pedir(m.token, 'Señora lentes');
+    const [multa, ...resto] = await multas();
+    expect(resto).toHaveLength(0);
+    expect(Number(multa.desc_monto)).toBe(0.25);
+    expect(multa.desc_motivo).toContain('Señora lentes');
+    const [aviso] = await avisos();
+    expect(aviso.notif_titulo).toContain('$0.25');
+    expect(aviso.notif_mensaje).toContain('Señora lentes');
+
+    // Solo el dueño puede marcar su aviso; leído ya no aparece
+    await http(app).post(`/notifications/${aviso.notif_id}/read`).set(bearer(cajero.token));
+    expect(await avisos()).toHaveLength(1);
+    expect((await http(app).post(`/notifications/${aviso.notif_id}/read`).set(bearer(m.token))).status).toBe(204);
+    expect(await avisos()).toHaveLength(0);
+
+    // El administrador puede quitar una multa equivocada (el cajero no)
+    expect((await http(app).delete(`/employees/discounts/${multa.desc_id}`).set(bearer(cajero.token))).status).toBe(403);
+    expect((await http(app).delete(`/employees/discounts/${multa.desc_id}`).set(bearer(admin.token))).status).toBe(204);
+    expect(await multas()).toHaveLength(0);
+
+    // Desde caja no se multa
+    const antes = (await http(app).get(`/employees/discounts?desde=${fechaEc()}&hasta=${fechaEc()}&usuId=${cajero.usuId}`).set(bearer(admin.token))).body as unknown[];
+    await pedir(cajero.token, 'Señora');
+    const despues = (await http(app).get(`/employees/discounts?desde=${fechaEc()}&hasta=${fechaEc()}&usuId=${cajero.usuId}`).set(bearer(admin.token))).body as unknown[];
+    expect(despues).toHaveLength(antes.length);
+  });
+
   // ── Caja ───────────────────────────────────────────────────────────────────
 
   it('cobrar: sin Idempotency-Key → 400; con clave → factura; repetir no duplica; otra clave → 409', async () => {
