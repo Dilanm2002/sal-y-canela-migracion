@@ -30,7 +30,7 @@ function cabecera(f, n, titulo, datos) {
  * @param {{ empleado: string, todos: boolean, desde: string, hasta: string, filas: object[],
  *           porEmpleado: { nombre, dias, minutos, sinSalida }[], totalMin: number, sinSalida: number }} d
  */
-export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, filas, porEmpleado, totalMin, sinSalida }) {
+export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, filas, porEmpleado, totalMin, sinSalida, descuentos = [] }) {
   const XLSX = await cargarXlsx();
   const wb = XLSX.utils.book_new();
   const datos = [
@@ -99,6 +99,30 @@ export async function exportarEmpleadosExcel({ empleado, todos, desde, hasta, fi
     const wse = hojaDesdeFilas(XLSX, fe, { cols: [30, 10, 16, 16, 12], alturas: [26, 16, 16] });
     [0, 1, 2].forEach((r) => merge(wse, r, 0, r, 4));
     XLSX.utils.book_append_sheet(wb, wse, 'Por empleado');
+  }
+
+  // 3. Multas y descuentos, con su motivo
+  if (descuentos.length) {
+    const fd = [];
+    cabecera(fd, 5, 'Sal y Canela — Multas y descuentos', [['Empleado', empleado], ['Desde', desde], ['Hasta', hasta]]);
+    fd.push(['Día', 'Empleado', 'Motivo', 'En nómina', 'Monto'].map((c) => cell(c, S.header)));
+    descuentos.forEach((d, i) => {
+      const bg = filaBg(i);
+      fd.push([
+        cell(fmtDate(d.desc_fecha), S.cellCenter(bg)),
+        cell(d.nombre, S.cell(bg)),
+        cell(d.desc_motivo || 'Sin motivo', S.cell(bg)),
+        cell(d.desc_aplicado ? 'Descontado' : 'Por descontar', S.cellCenter(bg)),
+        cell(Number(d.desc_monto), S.cellRight(bg), '0.00'),
+      ]);
+    });
+    fd.push([
+      cell(`TOTAL · ${descuentos.length}`, S.label), cell('', S.label), cell('', S.label), cell('', S.label),
+      cell(descuentos.reduce((s, d) => s + Number(d.desc_monto), 0), { ...S.valueBold, alignment: { horizontal: 'right' } }, '0.00'),
+    ]);
+    const wsd = hojaDesdeFilas(XLSX, fd, { cols: [14, 28, 52, 14, 10], alturas: [26, 16, 16] });
+    [0, 1, 2].forEach((r) => merge(wsd, r, 0, r, 4));
+    XLSX.utils.book_append_sheet(wb, wsd, 'Multas y descuentos');
   }
 
   const slug = (todos ? 'todos' : empleado).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

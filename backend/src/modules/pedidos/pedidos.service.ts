@@ -167,10 +167,19 @@ interface PedidoBloqueado {
   ped_nombre_invitado: string | null;
 }
 
+/** Multa aplicada al crear el pedido: la pantalla la muestra de inmediato en un pop-up. */
+export interface MultaAplicada {
+  /** Aviso guardado (null si no se pudo guardar: el pop-up se muestra igual). */
+  notif_id: string | null;
+  notif_titulo: string;
+  notif_mensaje: string;
+}
+
 export interface CrearPedidoRespuesta {
   pedId: string;
   ped_subtotal: string;
   ped_total: string;
+  multa?: MultaAplicada;
 }
 
 export interface CobrarRespuesta {
@@ -357,18 +366,19 @@ export class PedidosService {
     const nombreCliente = paraLlevar ? dto.nombre : dto.clienteNombre;
     const repetido = r.previos.some((p) => (p.ped_nombre_invitado ?? '').trim().toLowerCase() === (nombreCliente ?? '').trim().toLowerCase());
     const rolPedido = dto.comoRol && u?.roles.includes(dto.comoRol as Rol) ? dto.comoRol : u?.rolActivo;
-    if (u && rolPedido === Rol.MESERO && !repetido && esSeudonimo(nombreCliente)) {
-      await this.multarSeudonimo(u, r.pedId, nombreCliente!, r.mesaNumero);
-    }
-    return { pedId: r.pedId, ped_subtotal: r.ped_subtotal, ped_total: r.ped_total };
+    const multa = u && rolPedido === Rol.MESERO && !repetido && esSeudonimo(nombreCliente)
+      ? await this.multarSeudonimo(u, r.pedId, nombreCliente!, r.mesaNumero)
+      : null;
+    return { pedId: r.pedId, ped_subtotal: r.ped_subtotal, ped_total: r.ped_total, ...(multa ? { multa } : {}) };
   }
 
   /**
    * El mesero escribió un seudónimo en vez del nombre del cliente: descuento de MULTA_SEUDONIMO (entra a
-   * su nómina, RRHH › Descuentos) y aviso guardado, que le llega unos segundos después. Es posterior al
-   * COMMIT y a prueba de fallos: un problema aquí nunca puede tumbar un pedido ya tomado.
+   * su nómina, RRHH › Descuentos) y el texto del pop-up, que vuelve en la respuesta del pedido. El aviso
+   * guardado es un respaldo para sus otros dispositivos: si falla (p. ej. la base no tiene la tabla), la
+   * multa y el pop-up siguen. Es posterior al COMMIT: un problema aquí nunca puede tumbar un pedido tomado.
    */
-  private async multarSeudonimo(u: AuthUser, pedId: string, nombre: string, mesa: number | null): Promise<void> {
+  private async multarSeudonimo(u: AuthUser, pedId: string, nombre: string, mesa: number | null): Promise<MultaAplicada | null> {
     try {
       const donde = mesa ? `Mesa ${mesa}` : 'Para llevar';
       await this.db.exec(
@@ -376,17 +386,28 @@ export class PedidosService {
          SELECT $1::text, $2::numeric, $3::text, ${HOY_EC} WHERE EXISTS (SELECT 1 FROM empleados WHERE usu_id = $1::text)`,
         [u.sub, MULTA_SEUDONIMO, `Seudónimo en pedido: «${nombre}» (${donde})`],
       );
-      const titulo = `Multa de $${MULTA_SEUDONIMO.toFixed(2)} por mal uso del sistema`;
-      const mensaje = `En el pedido de ${donde} escribiste «${nombre}» en lugar del nombre del cliente. Pregúntale su nombre y escríbelo. Se descontará de tu pago.`;
-      await this.db.exec(`INSERT INTO notificaciones (usu_id, notif_titulo, notif_mensaje, notif_tipo) VALUES ($1, $2, $3, 'alerta')`, [u.sub, titulo, mensaje]);
+      const titulo = `Has sido multado con $${MULTA_SEUDONIMO.toFixed(2)}`;
+      const mensaje = `Motivo: en el pedido de ${donde} escribiste «${nombre}» en lugar del nombre del cliente. Pregúntale su nombre y escríbelo. Se descontará de tu pago.`;
+      let notifId: string | null = null;
+      try {
+        const n = await this.db.one<{ notif_id: string }>(
+          `INSERT INTO notificaciones (usu_id, notif_titulo, notif_mensaje, notif_tipo) VALUES ($1, $2, $3, 'alerta') RETURNING notif_id`,
+          [u.sub, titulo, mensaje],
+        );
+        notifId = n?.notif_id ?? null;
+      } catch (e) {
+        this.logger.warn(`Multa del pedido ${pedId} sin aviso guardado: ${(e as Error).message}`);
+      }
       await this.bitacora.registrar(u.sub, 'MULTA_SEUDONIMO', 'pedidos', pedId, { nombre, monto: MULTA_SEUDONIMO });
-      // «Poco después»: primero ve que su pedido salió bien. Si se reinicia la API, el aviso sigue guardado
+      // Sus otros dispositivos y el celular bloqueado se enteran poco después
       setTimeout(() => {
         this.rt.aUsuario(u.sub, 'notifications:new', { tipo: 'multa' });
         this.push.aUsuario(u.sub, titulo, mensaje).catch(() => {});
       }, AVISO_MULTA_MS).unref();
+      return { notif_id: notifId, notif_titulo: titulo, notif_mensaje: mensaje };
     } catch (e) {
       this.logger.error(`No se pudo registrar la multa del pedido ${pedId}: ${(e as Error).message}`);
+      return null;
     }
   }
 

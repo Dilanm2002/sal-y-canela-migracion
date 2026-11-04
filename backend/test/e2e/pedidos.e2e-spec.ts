@@ -319,7 +319,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(Number(multa.desc_monto)).toBe(0.25);
     expect(multa.desc_motivo).toContain('Señora lentes');
     const [aviso] = await avisos();
-    expect(aviso.notif_titulo).toContain('$0.25');
+    expect(aviso.notif_titulo).toBe('Has sido multado con $0.25');
     expect(aviso.notif_mensaje).toContain('Señora lentes');
 
     // Solo el dueño puede marcar su aviso; leído ya no aparece
@@ -332,6 +332,20 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect((await http(app).delete(`/employees/discounts/${multa.desc_id}`).set(bearer(cajero.token))).status).toBe(403);
     expect((await http(app).delete(`/employees/discounts/${multa.desc_id}`).set(bearer(admin.token))).status).toBe(204);
     expect(await multas()).toHaveLength(0);
+
+    // El pop-up viaja en la respuesta y no depende de la tabla de avisos: sin ella, multa y pop-up siguen
+    await db(app).exec('ALTER TABLE notificaciones RENAME TO notificaciones_e2e');
+    try {
+      const sin = await http(app).post('/pedidos').set(bearer(m.token)).send({ paraLlevar: true, nombre: 'Joven', items: [{ plat_id: platId, cantidad: 1 }] });
+      expect({ s: sin.status, b: sin.body }).toMatchObject({ s: 201 });
+      pedidos.push(sin.body.pedId);
+      expect(sin.body.multa).toMatchObject({ notif_id: null, notif_titulo: 'Has sido multado con $0.25' });
+      expect(sin.body.multa.notif_mensaje).toContain('«Joven»');
+      expect(await multas()).toHaveLength(1);
+      expect(await avisos()).toEqual([]);
+    } finally {
+      await db(app).exec('ALTER TABLE notificaciones_e2e RENAME TO notificaciones');
+    }
 
     // Desde caja no se multa
     const antes = (await http(app).get(`/employees/discounts?desde=${fechaEc()}&hasta=${fechaEc()}&usuId=${cajero.usuId}`).set(bearer(admin.token))).body as unknown[];

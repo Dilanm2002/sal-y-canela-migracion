@@ -3,50 +3,77 @@ import { expect, test } from '@playwright/test';
 import { API, entrarComo, tokenDe } from './ayuda';
 
 /**
- * Multa por seudónimo: el mesero escribe «Señora lentes» en vez del nombre del cliente → unos segundos
- * después le aparece el aviso, y el administrador ve el descuento en RRHH y puede quitarlo si fue un error.
+ * Multa por seudónimo, como lo usa el restaurante: el mesero toma el pedido en su pantalla y escribe
+ * un seudónimo → pop-up «Has sido multado» → el administrador ve el motivo en Reportes y en la nómina,
+ * y puede quitar la multa si fue un error.
  */
-test('el mesero recibe el aviso de la multa y el administrador la ve y la puede quitar', async ({ page, request, browser }, info) => {
-  test.setTimeout(120_000);
+test('multa: pop-up al mesero, motivo en reportes y nómina, y se puede quitar', async ({ page, request, browser }, info) => {
+  test.setTimeout(150_000);
   const adm = await tokenDe(request, 'e2e_administrador');
-  const mes = await tokenDe(request, 'e2e_mesero');
-  const h = (t) => ({ Authorization: `Bearer ${t}` });
+  const h = { Authorization: `Bearer ${adm}` };
   const suf = Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 5);
-  const plato = await (await request.post(`${API}/platos`, { headers: h(adm), data: { nombre: `Multa Jugo ${suf}`, precio: 1, categoria: 'Bebidas', stockInicial: 20 } })).json();
+  const nombrePlato = `Multa Jugo ${suf}`;
+  expect((await request.post(`${API}/platos`, { headers: h, data: { nombre: nombrePlato, precio: 1, categoria: 'Bebidas', stockInicial: 20 } })).status()).toBe(201);
+  const ocupadas = (await (await request.get(`${API}/mesas/ocupadas`, { headers: h })).json()).map(Number);
+  const mesa = Array.from({ length: 12 }, (_, i) => i + 1).find((n) => !ocupadas.includes(n));
+  const seudonimo = info.project.name === 'celular' ? 'Señora de lentes' : 'Señora';
 
+  // El mesero toma el pedido en su pantalla
   await entrarComo(page, request, 'e2e_mesero');
   await page.goto('/mesero');
-  await page.waitForLoadState('networkidle');
+  await page.locator('#mesero-buscar').fill(nombrePlato);
+  await page.getByRole('button', { name: new RegExp(`^Agregar ${nombrePlato}`, 'i') }).click();
+  await page.getByRole('button', { name: /^Mi Orden/ }).click();
+  await page.getByRole('button', { name: 'Enviar a Caja' }).click();
+  await page.getByRole('button', { name: `Mesa ${mesa}`, exact: true }).click();
+  const confirmar = page.getByRole('dialog', { name: 'Confirmar Pedido' });
+  await expect(confirmar.getByText(/multa de \$0\.25/)).toBeVisible(); // lo sabe antes de enviar
+  await confirmar.getByRole('textbox', { name: 'Nombre del cliente' }).fill(seudonimo);
+  await confirmar.getByRole('button', { name: 'Enviar a Caja' }).click();
 
-  const seudonimo = `Señora lentes de gorra ${info.project.name === 'celular' ? 'azul' : 'verde'}`;
-  const r = await request.post(`${API}/pedidos`, { headers: h(mes), data: { paraLlevar: true, nombre: seudonimo, comoRol: 'mesero', items: [{ plat_id: plato.plat_id, cantidad: 1 }] } });
-  expect(r.status(), await r.text()).toBe(201);
-
-  const aviso = page.getByRole('dialog', { name: /Multa de \$0\.25/ });
+  // Pop-up con la razón
+  const aviso = page.getByRole('dialog', { name: 'Has sido multado con $0.25' });
   await expect(aviso).toBeVisible({ timeout: 20_000 });
-  await expect(aviso).toContainText(seudonimo);
+  await expect(aviso).toContainText(`Mesa ${mesa}`);
+  await expect(aviso).toContainText(`«${seudonimo}»`);
   await page.waitForTimeout(500);
+  await page.screenshot({ path: `test-results/multa-popup-${info.project.name}.png` });
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
   await aviso.getByRole('button', { name: 'Entendido' }).click();
   await expect(aviso).toBeHidden();
-
-  // Confirmado: al volver a entrar ya no aparece
+  // Confirmado: no vuelve a salir, ni cuando llega el aviso en vivo unos segundos después
+  await page.waitForTimeout(6000);
+  await expect(aviso).toBeHidden();
   await page.reload();
   await page.waitForLoadState('networkidle');
   await expect(aviso).toBeHidden();
 
-  // El administrador la ve en RRHH › Descuentos y la quita
-  const ctx = await browser.newContext({ baseURL: new URL(page.url()).origin });
-  const p2 = await ctx.newPage();
-  await entrarComo(p2, request, 'e2e_administrador');
-  await p2.goto('/admin/rrhh');
-  await p2.getByRole('button', { name: /Descuentos/ }).click();
-  await p2.getByRole('button', { name: /Buscar/ }).click().catch(() => {});
-  const fila = p2.getByRole('row').filter({ hasText: seudonimo });
-  await expect(fila).toBeVisible();
-  await expect(fila).toContainText('$0.25');
+  const motivo = `Seudónimo en pedido: «${seudonimo}» (Mesa ${mesa})`;
+  const ctx = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 900 } });
+  const adminP = await ctx.newPage();
+  await entrarComo(adminP, request, 'e2e_administrador');
+
+  // Reportes › Empleados: el porqué de la multa
+  await adminP.goto('/admin/reportes?modulo=empleados');
+  const enReporte = adminP.getByRole('row').filter({ hasText: motivo });
+  await expect(enReporte).toBeVisible();
+  await expect(enReporte).toContainText('$0.25');
+  await expect(enReporte).toContainText('Por descontar');
+  await adminP.getByRole('heading', { name: 'Multas y descuentos' }).scrollIntoViewIfNeeded();
+  await adminP.screenshot({ path: `test-results/multa-reporte-${info.project.name}.png` });
+
+  // Nómina: el mismo motivo junto al descuento
+  await adminP.goto('/admin/rrhh?tab=nomina');
+  const enNomina = adminP.getByLabel('Detalle de los descuentos').filter({ hasText: motivo });
+  await expect(enNomina).toBeVisible();
+  await enNomina.scrollIntoViewIfNeeded();
+  await adminP.screenshot({ path: `test-results/multa-nomina-${info.project.name}.png` });
+
+  // Si fue un error, se quita en RRHH › Descuentos
+  await adminP.goto('/admin/rrhh?tab=descuentos');
+  const fila = adminP.getByRole('row').filter({ hasText: motivo });
   await fila.getByRole('button', { name: /^Quitar descuento/ }).click();
-  await p2.getByRole('dialog', { name: '¿Quitar este descuento?' }).getByRole('button', { name: 'Quitar' }).click();
+  await adminP.getByRole('dialog', { name: '¿Quitar este descuento?' }).getByRole('button', { name: 'Quitar' }).click();
   await expect(fila).toHaveCount(0);
   await ctx.close();
 });

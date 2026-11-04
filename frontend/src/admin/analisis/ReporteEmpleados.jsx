@@ -4,11 +4,11 @@
  * Usa GET /attendance?desde&hasta (rrhh:gestionar) y la lista de empleados.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { AlertTriangle, CalendarCheck, Clock, Download, Timer, UserRound, Users } from 'lucide-react';
-import { Asistencia, Empleados } from '../../api/client';
+import { AlertTriangle, CalendarCheck, Clock, Download, MinusCircle, Timer, UserRound, Users } from 'lucide-react';
+import { Asistencia, Empleados, Rrhh } from '../../api/client';
 import { EmptyState, ErrorState, useAsync } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
-import { fmtDate, fmtHora, todayEc } from '../../utils/format';
+import { dinero, fmtDate, fmtHora, num, todayEc } from '../../utils/format';
 import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, esEmpleadoActivo, mismosFiltros, nombreCompleto, useIdsEmpleados } from '../personas/comunes';
 import { exportarEmpleadosExcel } from './empleadosExcel';
 
@@ -52,6 +52,17 @@ export default function ReporteEmpleados() {
     [aplicado.desde, aplicado.hasta],
   );
 
+  // Multas y descuentos del período, con su motivo
+  const desc = useAsync(() => Rrhh.descuentos(aplicado.desde, aplicado.hasta, aplicado.usuId || undefined), [aplicado.desde, aplicado.hasta, aplicado.usuId]);
+  const descuentos = useMemo(
+    () => (desc.data ?? [])
+      .filter((d) => activos.has(d.usu_id))
+      .map((d) => ({ ...d, nombre: nombreDe(d.usu_id, d) }))
+      .sort((a, b) => String(b.desc_fecha).localeCompare(String(a.desc_fecha))),
+    [desc.data, activos, nombreDe],
+  );
+  const totalDescuentos = descuentos.reduce((s, d) => s + num(d.desc_monto), 0);
+
   const filas = useMemo(
     () => (data ?? [])
       // Solo empleados activos
@@ -83,7 +94,7 @@ export default function ReporteEmpleados() {
   const exportar = async () => {
     setExportando(true);
     try {
-      await exportarEmpleadosExcel({ empleado: elegido, todos: !aplicado.usuId, desde: aplicado.desde, hasta: aplicado.hasta, filas, porEmpleado, totalMin, sinSalida });
+      await exportarEmpleadosExcel({ empleado: elegido, todos: !aplicado.usuId, desde: aplicado.desde, hasta: aplicado.hasta, filas, porEmpleado, totalMin, sinSalida, descuentos });
       toast('Excel descargado', 'success');
     } catch (e) {
       toast(e?.message || 'No se pudo generar el Excel', 'error');
@@ -103,7 +114,7 @@ export default function ReporteEmpleados() {
         <RangoFechas desde={borrador.desde} hasta={borrador.hasta} max={todayEc()} onChange={(r) => setBorrador((b) => ({ ...b, ...r }))} />
         <div className="rep-emp__botones">
           <BotonBuscar onClick={buscar} pendiente={!mismosFiltros(borrador, aplicado)} disabled={!validoB} />
-          <button type="button" className="btn rep-emp__excel" onClick={exportar} disabled={!filas.length || exportando}>
+          <button type="button" className="btn rep-emp__excel" onClick={exportar} disabled={(!filas.length && !descuentos.length) || exportando}>
             <Download size={16} aria-hidden="true" /> {exportando ? 'Generando…' : 'Exportar Excel'}
           </button>
         </div>
@@ -188,6 +199,40 @@ export default function ReporteEmpleados() {
             </Tabla>
           </div>
         </>
+      )}
+
+      {descuentos.length > 0 && (
+        <div className="rep-emp__bloque">
+          <h3><MinusCircle size={17} aria-hidden="true" /> Multas y descuentos</h3>
+          <Tabla caption={`Multas y descuentos de ${elegido}`} className="rep-emp__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Día</th>
+                {!aplicado.usuId && <th scope="col">Empleado</th>}
+                <th scope="col">Motivo</th>
+                <th scope="col">En nómina</th>
+                <th scope="col" className="num">Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {descuentos.map((d) => (
+                <tr key={d.desc_id}>
+                  <td className="nowrap rep-emp__dia">{fmtDia(d.desc_fecha)}</td>
+                  {!aplicado.usuId && <td><strong>{d.nombre}</strong></td>}
+                  <td>{d.desc_motivo || <span className="muted">Sin motivo</span>}</td>
+                  <td className="nowrap">{d.desc_aplicado ? 'Descontado' : 'Por descontar'}</td>
+                  <td className="num nowrap">-{dinero(d.desc_monto)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="rep-emp__total">
+                <th scope="row" colSpan={aplicado.usuId ? 3 : 4}>Total · {descuentos.length} {descuentos.length === 1 ? 'registro' : 'registros'}</th>
+                <td className="num nowrap">-{dinero(totalDescuentos)}</td>
+              </tr>
+            </tfoot>
+          </Tabla>
+        </div>
       )}
     </section>
   );

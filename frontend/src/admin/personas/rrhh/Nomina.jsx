@@ -37,6 +37,21 @@ export function calcularNomina(emp, p) {
   };
 }
 
+/** De qué es cada descuento de la nómina: fecha, motivo y monto. */
+function DetalleDescuentos({ lista }) {
+  if (!lista?.length) return null;
+  return (
+    <ul className="nom-descuentos" aria-label="Detalle de los descuentos">
+      {lista.map((d) => (
+        <li key={d.desc_id}>
+          <span>{fmtDate(d.desc_fecha, { day: '2-digit', month: '2-digit' })} · {d.desc_motivo || 'Sin motivo'}</span>
+          <span className="neg">-{dinero(d.desc_monto)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Pestaña Nómina: cálculo del período por empleado + registro del pago. */
 export default function TabNomina({ empleados, colorDe, rango, setRango, onPagado }) {
   const valido = rango.desde && rango.hasta && rango.desde <= rango.hasta;
@@ -44,7 +59,9 @@ export default function TabNomina({ empleados, colorDe, rango, setRango, onPagad
     () =>
       valido
         // Cada empleado por separado: si uno falla (p. ej. se dio de baja mientras se cargaba) no se cae toda la nómina
-        ? Promise.all(empleados.map((e) => Rrhh.preview(e.usu_id, rango.desde, rango.hasta).then((p) => calcularNomina(e, p)).catch(() => ({ emp: e, fallo: true }))))
+        ? Promise.all([Rrhh.descuentos(rango.desde, rango.hasta).catch(() => []), ...empleados.map((e) => Rrhh.preview(e.usu_id, rango.desde, rango.hasta).then((p) => calcularNomina(e, p)).catch(() => ({ emp: e, fallo: true })))])
+          // El porqué de cada descuento por pagar (multas incluidas)
+          .then(([descs, ...filasNom]) => filasNom.map((f) => ({ ...f, detalleDescuentos: (descs ?? []).filter((d) => d.usu_id === f.emp.usu_id && !d.desc_aplicado) })))
         : Promise.resolve([]),
     [rango.desde, rango.hasta, empleados],
   );
@@ -127,6 +144,7 @@ export default function TabNomina({ empleados, colorDe, rango, setRango, onPagad
                 {f.adelanto > 0 && <div><dt>Adelanto</dt><dd className="neg">−{dinero(f.adelanto)}</dd></div>}
                 {f.saldoAnterior > 0 && <div><dt>Saldo a favor</dt><dd className="pos">+{dinero(f.saldoAnterior)}</dd></div>}
               </dl>
+              <DetalleDescuentos lista={f.detalleDescuentos} />
               <div className="nom-card__total"><span>Total a pagar</span><strong>{dinero(f.total)}</strong></div>
               {f.hayQuePagar ? (
                 <button type="button" className="nom-card__pagar" onClick={() => setPagar(f)}>
@@ -243,6 +261,7 @@ function PagoModal({ fila, rango, onClose, onPagado }) {
           <div className="row-between"><span>Días trabajados</span><span>{fila.dias}{fila.pagoDia != null ? ` × ${dinero(fila.pagoDia)}` : ''}</span></div>
           <div className="row-between"><span>Subtotal</span><span>{dinero(fila.subtotal)}</span></div>
           {fila.descuentos > 0 && <div className="row-between"><span>Descuentos</span><span className="neg">-{dinero(fila.descuentos)}</span></div>}
+          <DetalleDescuentos lista={fila.detalleDescuentos} />
           {fila.adelanto > 0 && (
             <div className="row-between">
               <span>Adelanto{fila.adelantoPendiente > fila.adelanto + 0.004 ? ` (de ${dinero(fila.adelantoPendiente)} pendiente)` : ''}</span>

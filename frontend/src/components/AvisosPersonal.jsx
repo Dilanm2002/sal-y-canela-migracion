@@ -5,9 +5,17 @@ import { useAuth } from '../context/AuthContext';
 import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { Modal } from './ui';
 
+const EVENTO = 'sc:aviso-personal';
+/** Muestra ya un aviso que trajo una respuesta de la API (la multa llega con el pedido recién creado). */
+export const mostrarAviso = (aviso) => window.dispatchEvent(new CustomEvent(EVENTO, { detail: aviso }));
+
+/** Sin repetir: el mismo aviso puede llegar con el pedido y luego desde el servidor. */
+const unir = (a, b) => [...a, ...b.filter((x) => !x.notif_id || !a.some((y) => y.notif_id === x.notif_id))];
+
 /**
- * Avisos personales del empleado (hoy, la multa por seudónimo en un pedido). Llegan al instante si está
- * conectado y, si no, se muestran la próxima vez que entre. Quedan hasta que los confirma con «Entendido».
+ * Avisos personales del empleado (hoy, la multa por seudónimo). Pop-up que queda hasta confirmarlo con
+ * «Entendido»: sale al terminar el pedido y, en sus otros dispositivos o si no estaba conectado, cuando
+ * entra. Lo que trajo el pedido se conserva aunque el servidor no tenga avisos guardados.
  */
 export default function AvisosPersonal() {
   const { user, isStaff } = useAuth();
@@ -15,12 +23,17 @@ export default function AvisosPersonal() {
   const [avisos, setAvisos] = useState([]);
 
   const cargar = useCallback(() => {
-    if (activo) Avisos.mios().then((r) => setAvisos(r ?? [])).catch(() => {});
+    if (activo) Avisos.mios().then((r) => setAvisos((a) => unir(a.filter((x) => x.local), r ?? []))).catch(() => {});
   }, [activo]);
   useEffect(() => {
     if (activo) cargar();
     else setAvisos([]);
   }, [activo, cargar]);
+  useEffect(() => {
+    const llegar = (e) => setAvisos((a) => unir(a, [{ ...e.detail, local: true }]));
+    window.addEventListener(EVENTO, llegar);
+    return () => window.removeEventListener(EVENTO, llegar);
+  }, []);
   useCanal('notifications:new', cargar);
   usePollingRespaldo(cargar, 60_000);
 
@@ -28,7 +41,7 @@ export default function AvisosPersonal() {
   if (!aviso) return null;
   const entendido = () => {
     setAvisos((a) => a.slice(1));
-    Avisos.leido(aviso.notif_id).catch(() => {});
+    if (aviso.notif_id) Avisos.leido(aviso.notif_id).catch(() => {});
   };
   return (
     <Modal

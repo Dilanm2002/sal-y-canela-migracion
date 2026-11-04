@@ -32,11 +32,13 @@ export class HealthController {
     try {
       const latency = await this.db.ping();
       // Es público: solo estado técnico, nada del negocio (antes mostraba los pedidos del día y los nombres de las migraciones)
-      const [info] = await this.db.query<{ tablas: number; migraciones: number }>(
+      const [info] = await this.db.query<{ tablas: number; hay_ops: boolean }>(
         `SELECT (SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS tablas,
-                CASE WHEN to_regclass('ops.migracion') IS NULL THEN 0 ELSE (SELECT count(*)::int FROM ops.migracion) END AS migraciones`,
+                to_regclass('ops.migracion') IS NOT NULL AS hay_ops`,
       );
-      database = { status: 'UP', latency_ms: latency, tablas: info?.tablas ?? 0, migraciones: info?.migraciones ?? 0 };
+      // Consulta aparte: Postgres valida la tabla aunque un CASE no llegue a usarla, y no toda base la tiene
+      const mig = info?.hay_ops ? await this.db.one<{ n: number }>('SELECT count(*)::int AS n FROM ops.migracion') : null;
+      database = { status: 'UP', latency_ms: latency, tablas: info?.tablas ?? 0, migraciones: mig?.n ?? 0 };
     } catch (e) {
       // El detalle va al log, nunca a la respuesta
       this.logger.warn(`La base no responde: ${(e as Error).message}`);

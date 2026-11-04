@@ -3,7 +3,7 @@ import { WebSocket } from 'ws';
 import { Rol } from '../../src/common/auth/scopes';
 import { SessionService } from '../../src/common/auth/session.service';
 import { RealtimeService } from '../../src/modules/realtime/realtime.service';
-import { createTestApp, describeDb, http, limpiarQa, usuarioConToken, wsUrl } from './helpers';
+import { createTestApp, db, describeDb, http, limpiarQa, usuarioConToken, wsUrl } from './helpers';
 
 /** Infraestructura transversal: health, errores RFC 7807, contratos, sesiones y WebSocket. */
 describeDb('Sistema (E2E)', () => {
@@ -30,6 +30,16 @@ describeDb('Sistema (E2E)', () => {
     expect(r.headers['x-request-id']).toBeTruthy();
     expect(r.body).toMatchObject({ status: 'UP', service: 'sal-y-canela', database: { status: 'UP' } });
     expect(r.body.database.tablas).toBeGreaterThan(20);
+  });
+
+  it('GET /api/v1/health sigue en UP si la base no tiene el registro de migraciones (ops.migracion)', async () => {
+    await db(app).exec('ALTER SCHEMA ops RENAME TO ops_e2e');
+    try {
+      const r = await http(app).get('/health');
+      expect(r.body).toMatchObject({ status: 'UP', database: { status: 'UP', migraciones: 0 } });
+    } finally {
+      await db(app).exec('ALTER SCHEMA ops_e2e RENAME TO ops');
+    }
   });
 
   it('ruta inexistente → 404 application/problem+json en español con request_id', async () => {
