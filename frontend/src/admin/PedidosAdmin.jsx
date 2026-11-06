@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDownWideNarrow, Banknote, ChevronLeft, ChevronRight, ClipboardList, Clock, History, Landmark, RefreshCw, Search, Shuffle, X, XCircle } from 'lucide-react';
+import { ArrowDownWideNarrow, Banknote, Coins, ChevronLeft, ChevronRight, ClipboardList, Clock, History, Landmark, RefreshCw, Search, Shuffle, X, XCircle } from 'lucide-react';
 import { Pedidos } from '../api/client';
 import { EmptyState, ErrorState, Segmented, useAsync } from '../components/ui';
 import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
@@ -138,8 +138,8 @@ function Activos({ tick }) {
   return (
     <>
       <div className="ped-resumen" role="group" aria-label="Resumen de pedidos activos">
-        <div className="ped-resumen__dato"><strong>{pedidos.length}</strong><span>{pedidos.length === 1 ? 'pedido por cobrar' : 'pedidos por cobrar'}</span></div>
-        <div className="ped-resumen__dato ped-resumen__dato--dinero"><strong>{dinero(porCobrar)}</strong><span>total por cobrar</span></div>
+        <div className="ped-resumen__dato"><strong><ClipboardList size={18} aria-hidden="true" /> {pedidos.length}</strong><span>{pedidos.length === 1 ? 'pedido por cobrar' : 'pedidos por cobrar'}</span></div>
+        <div className="ped-resumen__dato ped-resumen__dato--dinero"><strong><Coins size={18} aria-hidden="true" /> {dinero(porCobrar)}</strong><span>total por cobrar</span></div>
         <div className={`ped-resumen__dato${masAntiguo >= 30 ? ' ped-resumen__dato--alerta' : ''}`}>
           <strong><Clock size={18} aria-hidden="true" /> {masAntiguo} min</strong><span>espera el más antiguo</span>
         </div>
@@ -249,7 +249,7 @@ function Historial({ tick, fecha }) {
       ) : (
         <>
           <div className="ped-resumen" role="group" aria-label={`Resumen ${label}`}>
-            <div className="ped-resumen__dato ped-resumen__dato--dinero"><strong>{dinero(resumen.total)}</strong><span>vendido {label} · {resumen.cobrados} {resumen.cobrados === 1 ? 'cobro' : 'cobros'}</span></div>
+            <div className="ped-resumen__dato ped-resumen__dato--dinero"><strong><Coins size={18} aria-hidden="true" /> {dinero(resumen.total)}</strong><span>vendido {label} · {resumen.cobrados} {resumen.cobrados === 1 ? 'cobro' : 'cobros'}</span></div>
             <div className="ped-resumen__dato ped-resumen__dato--efectivo"><strong><Banknote size={18} aria-hidden="true" /> {dinero(resumen.efectivo)}</strong><span>en efectivo</span></div>
             <div className="ped-resumen__dato ped-resumen__dato--transferencia"><strong><Landmark size={18} aria-hidden="true" /> {dinero(resumen.transferencia)}</strong><span>por transferencia</span></div>
             {resumen.anulados > 0 && (
