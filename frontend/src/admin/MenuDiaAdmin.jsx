@@ -6,7 +6,7 @@ import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { addDays, fmtDate, fmtDateLong, parseDate, rangoMes, todayEc, fechaLocalISO } from '../utils/format';
 import { fecha as validarFecha } from '../utils/validation';
-import { MULTA_MENU_DIA, anteriorHabil, menuEditable } from '../utils/multasMenu';
+import { MULTA_MENU_DIA, anteriorHabil, evitaMulta, menuEditable } from '../utils/multasMenu';
 import { sinAcentos } from './negocio/comun';
 import { CAMPOS_MENU, valorMenu } from './negocio/menuDia';
 import './negocio/negocio.css';
@@ -133,7 +133,8 @@ export default function MenuDiaAdmin() {
     }
   };
 
-  const faltaAyer = !ayer.loading && !ayer.error && ayer.data == null;
+  // Solo si registrarlo todavía evita la multa (una vez aplicada, se mantiene)
+  const faltaAyer = evitaMulta(ayerHabil, hoy) && !ayer.loading && !ayer.error && ayer.data == null;
 
   return (
     <>
