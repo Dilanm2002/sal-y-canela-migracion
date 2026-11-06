@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Bell, CheckCheck, ChevronRight, Info } from 'lucide-react';
+import { Bell, BellOff, ChevronRight, CircleAlert, Info, WalletCards } from 'lucide-react';
 import { Avisos } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { useCanal, usePollingRespaldo } from '../../context/RealtimeContext';
 import { EVENTO_AVISO, EVENTO_AVISOS_CAMBIO } from '../../utils/avisos';
 import { TZ } from '../../utils/format';
+import { SCOPES } from '../../utils/scopes';
 import './campana.css';
 
-/** «hace 5 min», «hace 3 h» o «4 nov, 10:20». */
+/** «ahora», «hace 5 min», «hace 3 h» o «4 nov, 10:20». */
 function cuando(iso) {
   const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
   if (min < 1) return 'ahora';
@@ -16,14 +18,56 @@ function cuando(iso) {
   return new Date(iso).toLocaleString('es-EC', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+/** Tipo visual de cada notificación: multa (rojo, con su monto), pago (verde) o mensaje. */
+function tipoDe(a) {
+  const titulo = a.notif_titulo ?? '';
+  if (/semana pagada/i.test(titulo)) return { clase: 'pago', Icono: WalletCards, etiqueta: 'Pago' };
+  if (a.notif_tipo === 'alerta' || /multa/i.test(titulo)) {
+    const monto = titulo.match(/\$\d+(?:\.\d{1,2})?/)?.[0];
+    return { clase: 'multa', Icono: CircleAlert, etiqueta: 'Multa', monto };
+  }
+  return { clase: 'info', Icono: Info, etiqueta: 'Mensaje' };
+}
+
+function Item({ a, conDetalle, cerrar }) {
+  const { clase, Icono, etiqueta, monto } = tipoDe(a);
+  return (
+    <li className={`campana__item ${clase}${a.notif_leida ? '' : ' nueva'}`}>
+      <span className="campana__ico" aria-hidden="true"><Icono size={18} strokeWidth={2.2} /></span>
+      <div className="campana__cuerpo">
+        <div className="campana__linea">
+          <p className="campana__titulo">
+            <span className="sr-only">{etiqueta}{a.notif_leida ? '' : ', nueva'}: </span>
+            {a.notif_titulo}
+          </p>
+          {monto && <span className="campana__monto" aria-hidden="true">−{monto}</span>}
+        </div>
+        {a.notif_mensaje && <p className="campana__msg">{a.notif_mensaje}</p>}
+        <div className="campana__pie">
+          <time dateTime={a.created_at}>{cuando(a.created_at)}</time>
+          {conDetalle && clase !== 'info' && (
+            <Link to="/mi-cuenta" className="campana__ir" onClick={cerrar}>
+              Ver detalle <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /**
- * Campanita del encabezado (personal): multas y mensajes. Las multas no interrumpen con un pop-up: llegan
- * aquí como notificación nueva y llevan a «Mi trabajo», donde está el detalle. El número muestra los sin
- * leer (late una vez cuando llega uno); al abrirla se marcan como leídos. Llega al instante (WebSocket).
+ * Campanita del encabezado (personal): multas, pagos y mensajes. No interrumpen con un pop-up: llegan
+ * aquí como notificación nueva y llevan a «Mi trabajo», donde está el detalle. El número muestra los
+ * sin leer (late una vez cuando llega uno); al abrirla se marcan como leídos. Llega al instante (WebSocket).
  */
 export default function CampanaAvisos() {
+  const { hasScope } = useAuth();
+  const conDetalle = hasScope(SCOPES.ASISTENCIA_PROPIA); // «Mi trabajo» es solo de quien marca asistencia
   const [lista, setLista] = useState([]);
   const [open, setOpen] = useState(false);
+  // Las que estaban sin leer al abrir siguen en «Nuevas» mientras el panel está abierto
+  const [nuevasAlAbrir, setNuevasAlAbrir] = useState(() => new Set());
   const ref = useRef(null);
   const btnRef = useRef(null);
   const panelId = useId();
@@ -65,15 +109,23 @@ export default function CampanaAvisos() {
     if (sinLeer > antes.current) setLate(true);
     antes.current = sinLeer;
   }, [sinLeer]);
+
   const abrir = () => {
     const abre = !open;
     setOpen(abre);
-    if (abre && sinLeer) {
-      // Se ven ya resaltados; quedan leídos para la próxima vez
-      Avisos.leerTodos().then(() => window.dispatchEvent(new Event(EVENTO_AVISOS_CAMBIO))).catch(() => {});
+    if (abre) {
+      setNuevasAlAbrir(new Set(lista.filter((a) => !a.notif_leida).map((a) => a.notif_id)));
+      // Se ven ya resaltadas; quedan leídas para la próxima vez
+      if (sinLeer) Avisos.leerTodos().then(() => window.dispatchEvent(new Event(EVENTO_AVISOS_CAMBIO))).catch(() => {});
+    } else {
+      setLista((l) => l.map((a) => ({ ...a, notif_leida: true })));
     }
-    if (!abre) setLista((l) => l.map((a) => ({ ...a, notif_leida: true })));
   };
+  const cerrar = () => setOpen(false);
+
+  const esNueva = (a) => !a.notif_leida || nuevasAlAbrir.has(a.notif_id);
+  const nuevas = lista.filter(esNueva).map((a) => ({ ...a, notif_leida: false }));
+  const anteriores = lista.filter((a) => !esNueva(a));
 
   return (
     <div className="campana" ref={ref}>
@@ -93,31 +145,31 @@ export default function CampanaAvisos() {
         <div className="campana__panel" id={panelId} role="region" aria-label="Tus notificaciones">
           <div className="campana__head">
             <strong>Notificaciones</strong>
-            {sinLeer > 0 && <span className="campana__leidas"><CheckCheck size={15} aria-hidden="true" /> Marcadas como leídas</span>}
+            {nuevas.length > 0 && <span className="campana__cuenta">{nuevas.length} {nuevas.length === 1 ? 'nueva' : 'nuevas'}</span>}
           </div>
           {lista.length ? (
-            <ul className="campana__lista">
-              {lista.map((a) => {
-                const Icono = a.notif_tipo === 'alerta' ? AlertTriangle : Info;
-                return (
-                  <li key={a.notif_id} className={`campana__item${a.notif_leida ? '' : ' nueva'}${a.notif_tipo === 'alerta' ? ' alerta' : ''}`}>
-                    <span className="campana__ico" aria-hidden="true"><Icono size={18} /></span>
-                    <div>
-                      <p className="campana__titulo">{a.notif_titulo}{!a.notif_leida && <span className="sr-only"> (nueva)</span>}</p>
-                      {a.notif_mensaje && <p className="campana__msg">{a.notif_mensaje}</p>}
-                      <time className="campana__cuando" dateTime={a.created_at}>{cuando(a.created_at)}</time>
-                      {a.notif_tipo === 'alerta' && (
-                        <Link to="/mi-cuenta" className="campana__ir" onClick={() => setOpen(false)}>
-                          Ver el detalle en Mi trabajo <ChevronRight size={15} aria-hidden="true" />
-                        </Link>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="campana__scroll">
+              {nuevas.length > 0 && (
+                <section aria-label="Nuevas">
+                  <h3 className="campana__grupo">Nuevas</h3>
+                  <ul className="campana__lista">{nuevas.map((a) => <Item key={a.notif_id} a={a} conDetalle={conDetalle} cerrar={cerrar} />)}</ul>
+                </section>
+              )}
+              {anteriores.length > 0 && (
+                <section aria-label="Anteriores">
+                  <h3 className="campana__grupo">Anteriores</h3>
+                  <ul className="campana__lista">{anteriores.map((a) => <Item key={a.notif_id} a={a} conDetalle={conDetalle} cerrar={cerrar} />)}</ul>
+                </section>
+              )}
+            </div>
           ) : (
-            <p className="campana__vacio"><Bell size={22} aria-hidden="true" /> No tienes notificaciones.</p>
+            <div className="campana__vacio">
+              <span aria-hidden="true"><BellOff size={22} /></span>
+              <p><strong>Todo al día</strong>Aquí te llegan tus multas, pagos y mensajes del restaurante.</p>
+            </div>
+          )}
+          {conDetalle && lista.length > 0 && (
+            <Link to="/mi-cuenta" className="campana__todo" onClick={cerrar}>Ver todo en Mi trabajo <ChevronRight size={16} aria-hidden="true" /></Link>
           )}
         </div>
       )}

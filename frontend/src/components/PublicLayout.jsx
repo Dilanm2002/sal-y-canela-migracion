@@ -10,7 +10,7 @@ import { primeraRutaAdmin } from '../admin/nav';
 import { initials } from '../utils/format';
 import { ACCESO_VIDEO, CORREO_NEGOCIO, DIRECCION_NEGOCIO, HORARIO_NEGOCIO, LEMA_NEGOCIO, RUC_NEGOCIO, TELEFONO_NEGOCIO } from '../utils/negocio';
 import { precargarVideoAcceso } from '../utils/precarga';
-import { INICIO_POR_ROL, STAFF_PANTALLAS } from '../utils/scopes';
+import { INICIO_POR_ROL, SCOPES, STAFF_PANTALLAS } from '../utils/scopes';
 import { LIMITES } from '../utils/validation';
 import Actividad from './Actividad';
 import CartDrawer from './CartDrawer';
@@ -63,7 +63,7 @@ function useAccesosStaff() {
  * enlaces normal, navegable con Tab. Esc cierra y devuelve el foco al botón.
  */
 function UserMenu() {
-  const { user, isStaff, logout } = useAuth();
+  const { user, isStaff, logout, hasScope } = useAuth();
   const { pathname } = useLocation();
   // Sin la pantalla en la que ya está (en Mesero no se ofrece «Mesero»)
   const accesos = useAccesosStaff().filter((a) => !(a.to === '/admin' ? pathname.startsWith('/admin') : pathname.startsWith(a.to)));
@@ -131,7 +131,10 @@ function UserMenu() {
           <div className="dropdown-sec" aria-hidden="true">Mi cuenta</div>
           <ul className="dropdown-list">
             {/* El cocinero no registra pedidos: su cuenta es solo su perfil */}
-            <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> {isStaff ? 'Mi trabajo' : 'Mis pedidos'}</Link></li>
+            {/* El administrador no tiene perfil: entra directo a su panel */}
+            {(!isStaff || hasScope(SCOPES.ASISTENCIA_PROPIA)) && (
+              <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> {isStaff ? 'Mi trabajo' : 'Mis pedidos'}</Link></li>
+            )}
             <li><button type="button" onClick={() => { setOpen(false); setCambiarPw(true); }}><KeyRound size={18} aria-hidden="true" /> Cambiar contraseña</button></li>
           </ul>
           {isStaff && (

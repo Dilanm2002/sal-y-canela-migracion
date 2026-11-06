@@ -105,7 +105,14 @@ export class RrhhService {
    * (`pg_advisory_xact_lock`): la tabla no tiene UNIQUE (usu_id, asis_fecha) y dos clics
    * simultáneos podrían crear dos filas del mismo día.
    */
-  marcar(usuId: string): Promise<MarcaAsistencia & { tipo: 'entrada' | 'salida' | 'completa' }> {
+  async marcar(usuId: string): Promise<MarcaAsistencia & { tipo: 'entrada' | 'salida' | 'completa' }> {
+    const r = await this.marcarEnTx(usuId);
+    // Su «Mi trabajo» abierto en otro dispositivo se actualiza al instante
+    if (r.tipo !== 'completa') this.rt.aUsuario(usuId, 'attendance:mine', { tipo: r.tipo });
+    return r;
+  }
+
+  private marcarEnTx(usuId: string): Promise<MarcaAsistencia & { tipo: 'entrada' | 'salida' | 'completa' }> {
     return this.db.tx(async (tx) => {
       await tx.exec(`SELECT pg_advisory_xact_lock(hashtext('asistencia:' || $1))`, [usuId]);
       const fila = await tx.one<{ asis_id: string; asis_entrada: Date | null; asis_salida: Date | null }>(

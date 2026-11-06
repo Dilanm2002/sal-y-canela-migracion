@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { CalendarDays, ChevronDown, Pencil, Receipt, RefreshCw, UtensilsCrossed } from 'lucide-react';
 import { Catalogo, Pedidos } from '../api/client';
 import { DetalleLinea } from '../components/CartDrawer';
@@ -13,6 +13,7 @@ import { dinero, fmtDate, fmtHora, num, round2, textoMesa } from '../utils/forma
 import { lineIdDe } from '../utils/reglas-pedido';
 import '../components/publico/publico.css';
 import MiTrabajo from '../components/staff/MiTrabajo';
+import { SCOPES } from '../utils/scopes';
 
 /** Línea de la API (03 §17.7) → opciones en camelCase del carrito. */
 const opcionesDe = (item) => (item.opciones ?? []).map((o) => ({
@@ -91,7 +92,14 @@ function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar,
  * - Pendiente propio sin mesa (cliente): «Editar pedido» lo carga en la orden; al confirmar,
  *   POST /pedidos reemplaza ese pendiente (03 §17.3 paso 3).
  */
+/** El administrador no tiene perfil (no es empleado): /mi-cuenta lo lleva a su panel. */
 export default function MiCuenta() {
+  const { isStaff, hasScope } = useAuth();
+  if (isStaff && !hasScope(SCOPES.ASISTENCIA_PROPIA)) return <Navigate to="/admin" replace />;
+  return <MiCuentaContenido />;
+}
+
+function MiCuentaContenido() {
   usePageTitle('Mi cuenta');
   const { user } = useAuth();
   const { items: enOrden, agregar, cambiarCantidad, vaciar, abrir } = useCart();

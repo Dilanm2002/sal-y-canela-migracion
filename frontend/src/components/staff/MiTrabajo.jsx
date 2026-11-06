@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { Asistencia } from '../../api/client';
 import { useCanal } from '../../context/RealtimeContext';
+import { EVENTO_ASISTENCIA } from '../../utils/avisos';
 import { ErrorState, useAsync } from '../ui';
 import { addDays, dinero, fechaLocalISO, fmtDate, fmtHora, num, parseDate, rangoMes, todayEc, TZ } from '../../utils/format';
 import './mi-trabajo.css';
@@ -75,6 +76,11 @@ export default function MiTrabajo({ nombre, rol }) {
 
   const { data, loading, error, reload } = useAsync(() => Asistencia.mia(desde, hasta > hoy ? hoy : hasta), [desde, hasta]);
   useCanal('notifications:new', reload); // p. ej. le pagaron la semana o le llegó una multa
+  useCanal('attendance:mine', reload); // marcó entrada o salida en otro dispositivo
+  useEffect(() => {
+    window.addEventListener(EVENTO_ASISTENCIA, reload);
+    return () => window.removeEventListener(EVENTO_ASISTENCIA, reload);
+  }, [reload]);
   const asistencias = useMemo(() => data?.asistencias ?? [], [data]);
   const porDia = useMemo(() => new Map(asistencias.map((a) => [String(a.fecha).slice(0, 10), a])), [asistencias]);
   const multasPorDia = useMemo(() => new Set((data?.descuentos ?? []).map((d) => String(d.fecha).slice(0, 10))), [data]);

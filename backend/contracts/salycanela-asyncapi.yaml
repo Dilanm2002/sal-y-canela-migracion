@@ -73,6 +73,14 @@ channels:
           type: object
           properties:
             tipo: { type: string }
+  attendance:mine:
+    description: Solo a la persona que marcó entrada o salida (su «Mi trabajo» en otros dispositivos se recarga).
+    subscribe:
+      message:
+        payload:
+          type: object
+          properties:
+            tipo: { type: string, enum: [entrada, salida] }
   session:revoked:
     subscribe:
       message:

@@ -1,33 +1,52 @@
-/* Campanita de notificaciones del personal (CampanaAvisos.jsx), sobre el encabezado café */
-.campana { position: relative; }
+/* Campanita de notificaciones del personal (CampanaAvisos.jsx). El panel continúa el encabezado café
+   (cabecera oscura) sobre papel cálido; cada tipo tiene su color e ícono (no solo color). */
+.campana { --cp-cafe: #2A1206; --cp-papel: #FFFBF6; --cp-linea: #EFE2D4; --cp-rojo: #B42318; --cp-rojo-f: #FDECEA; --cp-verde: #1E6B4C; --cp-verde-f: #E4F3EA; --cp-canela: #A9481A; --cp-canela-f: #F8E9DC; position: relative; }
 .campana__btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 50%; background: rgba(255, 255, 255, 0.06); color: #fff; cursor: pointer; transition: background 0.15s; }
-.campana__btn:hover { background: rgba(255, 255, 255, 0.14); }
+.campana__btn:hover, .campana__btn[aria-expanded='true'] { background: rgba(255, 255, 255, 0.16); }
 .campana__btn:focus-visible { outline: 3px solid #F5C46B; outline-offset: 2px; }
-.campana__n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #D92D20; color: #fff; font-size: 0.72rem; font-weight: 800; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #2A1206; font-variant-numeric: tabular-nums; }
-
-.campana__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; border: 1px solid var(--border); box-shadow: 0 18px 40px rgba(30, 12, 3, 0.28); color: var(--text); overflow: hidden; }
-.campana__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
-.campana__head strong { font-size: 1rem; color: var(--brown-dark); }
-.campana__leidas { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: #1E6B4C; font-weight: 600; }
-.campana__lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
-.campana__item { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
-.campana__item:last-child { border-bottom: 0; }
-.campana__item.nueva { background: #FFF7EE; }
-.campana__ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: #F1EDE9; color: #5C4A3E; }
-.campana__item.alerta .campana__ico { background: #FEF3F2; color: #B42318; }
-.campana__titulo { margin: 0; font-weight: 700; font-size: 0.9rem; color: var(--brown-dark); }
-.campana__msg { margin: 3px 0 0; font-size: 0.84rem; line-height: 1.45; color: var(--text); }
-.campana__cuando { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--muted, #6B4A36); }
-.campana__ir { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; margin-top: 6px; font-size: 0.84rem; font-weight: 700; color: #A9481A; text-decoration: none; }
-.campana__ir:hover { text-decoration: underline; }
-.campana__ir:focus-visible { outline: 3px solid rgba(169, 72, 26, 0.45); outline-offset: 2px; border-radius: 6px; }
+.campana__n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #D92D20; color: #fff; font-size: 0.72rem; font-weight: 800; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px var(--cp-cafe); font-variant-numeric: tabular-nums; }
 .campana__n.late { animation: campana-late 0.6s ease-out 2; }
 @keyframes campana-late { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { .campana__n.late { animation: none; } }
-.campana__vacio { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 28px 16px; color: var(--muted, #6B4A36); font-size: 0.9rem; }
+
+.campana__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: min(400px, calc(100vw - 24px)); max-height: min(75vh, 560px); display: flex; flex-direction: column; border-radius: 18px; background: var(--cp-papel); box-shadow: 0 22px 48px rgba(30, 12, 3, 0.32), 0 0 0 1px rgba(42, 18, 6, 0.08); color: var(--text); overflow: hidden; animation: campana-abre 0.16s ease-out; }
+@keyframes campana-abre { from { opacity: 0; transform: translateY(-6px); } }
+.campana__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 18px; background: var(--cp-cafe); color: #fff; }
+.campana__head strong { font-size: 1.02rem; letter-spacing: 0.01em; }
+.campana__cuenta { padding: 3px 10px; border-radius: 999px; background: #F5C46B; color: var(--cp-cafe); font-size: 0.78rem; font-weight: 800; }
+.campana__scroll { overflow-y: auto; overscroll-behavior: contain; }
+.campana__grupo { margin: 0; padding: 12px 18px 6px; font-size: 0.8rem; font-weight: 700; color: #7A5A44; }
+
+.campana__lista { list-style: none; margin: 0; padding: 0 10px 6px; }
+.campana__item { position: relative; display: flex; gap: 12px; margin-bottom: 6px; padding: 12px 12px 10px; border-radius: 14px; background: #fff; border: 1px solid var(--cp-linea); }
+.campana__item.nueva::before { content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--cp-acento, var(--cp-canela)); }
+.campana__item:not(.nueva) { background: transparent; border-color: transparent; border-bottom-color: var(--cp-linea); border-radius: 0; }
+.campana__item.multa { --cp-acento: var(--cp-rojo); }
+.campana__item.pago { --cp-acento: var(--cp-verde); }
+.campana__ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--cp-canela-f); color: var(--cp-canela); }
+.campana__item.multa .campana__ico { background: var(--cp-rojo-f); color: var(--cp-rojo); }
+.campana__item.pago .campana__ico { background: var(--cp-verde-f); color: var(--cp-verde); }
+.campana__cuerpo { flex: 1; min-width: 0; }
+.campana__linea { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.campana__titulo { margin: 0; font-weight: 800; font-size: 0.92rem; line-height: 1.35; color: #3B1A08; }
+.campana__item:not(.nueva) .campana__titulo { font-weight: 700; color: #5A3A26; }
+.campana__monto { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--cp-rojo-f); color: var(--cp-rojo); font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.campana__msg { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.5; color: #4A3428; }
+.campana__pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.campana__pie time { font-size: 0.76rem; color: #7A5A44; }
+.campana__ir { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 10px; border-radius: 999px; background: var(--cp-canela-f); color: #8A3A12; font-size: 0.8rem; font-weight: 700; text-decoration: none; transition: background 0.15s; }
+.campana__ir:hover { background: #F1D6C1; }
+.campana__todo { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; border-top: 1px solid var(--cp-linea); background: #fff; color: #8A3A12; font-size: 0.88rem; font-weight: 700; text-decoration: none; }
+.campana__todo:hover { background: var(--cp-canela-f); }
+.campana__ir:focus-visible, .campana__todo:focus-visible { outline: 3px solid rgba(169, 72, 26, 0.45); outline-offset: -3px; }
+
+.campana__vacio { display: flex; align-items: center; gap: 14px; padding: 26px 20px; }
+.campana__vacio span { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--cp-verde-f); color: var(--cp-verde); }
+.campana__vacio p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: #4A3428; }
+.campana__vacio strong { display: block; font-size: 0.98rem; color: #3B1A08; }
 
 /* Celular: el panel ocupa el ancho de la pantalla, bajo el encabezado */
 @media (max-width: 600px) {
   .campana { position: static; }
-  .campana__panel { position: fixed; left: 12px; right: 12px; top: calc(var(--header-h, 64px) + 8px); width: auto; }
+  .campana__panel { position: fixed; left: 10px; right: 10px; top: calc(var(--header-h, 64px) + 8px); width: auto; max-height: calc(100dvh - var(--header-h, 64px) - 24px); }
 }
+@media (prefers-reduced-motion: reduce) { .campana__n.late, .campana__panel { animation: none; } }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlarmClock, Check, CheckCircle2, Clock, LogOut as Salida, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
+import { EVENTO_ASISTENCIA } from '../utils/avisos';
+import { AlarmClock, Check, CheckCircle2, ClockArrowDown as Salida, ClockArrowUp as Entrada, Receipt, Repeat, UtensilsCrossed } from 'lucide-react';
 import { Asistencia } from '../api/client';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -121,6 +122,7 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
       const r = await Asistencia.marcar();
       const previo = asistenciaStore.get().hoy;
       asistenciaStore.set({ hoy: { entrada: r?.entrada ?? previo?.entrada, salida: r?.salida ?? null } });
+      window.dispatchEvent(new Event(EVENTO_ASISTENCIA)); // «Mi trabajo» se actualiza sin recargar
       toast(r?.tipo === 'salida' ? 'Salida registrada' : r?.tipo === 'completa' ? 'Tu asistencia de hoy ya estaba completa' : 'Entrada registrada', 'success');
       // Evita marcar la salida por error justo después de la entrada (en TODOS los botones)
       if (r?.tipo === 'entrada') asistenciaStore.bloquear(10_000);
@@ -141,7 +143,7 @@ export function AsistenciaButton({ className = 'btn btn-sm', compacto = false })
     );
   }
 
-  const Icon = completa ? CheckCircle2 : tipo === 'salida' ? Salida : Clock;
+  const Icon = completa ? CheckCircle2 : tipo === 'salida' ? Salida : Entrada;
   const texto = completa ? 'Asistencia de hoy completa' : tipo === 'salida' ? 'Marcar salida' : 'Marcar entrada';
   // Completa: etiqueta de estado con check verde (no un botón apagado que parece roto), como el estático
   if (completa && !compacto) {

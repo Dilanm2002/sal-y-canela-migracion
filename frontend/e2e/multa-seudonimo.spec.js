@@ -42,10 +42,11 @@ test('multa: notificación al mesero en la campanita, motivo en reportes y nómi
   const panel = page.getByRole('region', { name: 'Tus notificaciones' });
   const nueva = panel.getByRole('listitem').filter({ hasText: 'Has sido multado con $0.25' }).first();
   await expect(nueva).toContainText('ve a tu perfil (Mi trabajo)');
+  await page.waitForTimeout(400);
   await page.screenshot({ path: `test-results/multa-campana-${info.project.name}.png` });
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
   // El enlace lleva al perfil, donde está el detalle
-  await nueva.getByRole('link', { name: /Ver el detalle en Mi trabajo/ }).click();
+  await nueva.getByRole('link', { name: /Ver detalle/ }).click();
   await expect(page).toHaveURL(/\/mi-cuenta/);
   await expect(page.locator('.mt-cuenta')).toContainText(motivo);
   // Ya leída: el número desaparece

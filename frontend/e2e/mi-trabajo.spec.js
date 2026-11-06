@@ -78,3 +78,31 @@ test('semana pagada: aparece en Mi trabajo y en la campanita, sin montos', async
   await expect(page.getByRole('region', { name: 'Tus notificaciones' }).getByRole('listitem').filter({ hasText: 'Semana pagada' }).first()).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
 });
+
+/** Marcar la salida desde el menú actualiza «Mi trabajo» sin recargar la página. */
+test('la salida aparece en Mi trabajo al instante', async ({ page, request }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'una sola salida por día y usuario');
+  const mes = await tokenDe(request, 'e2e_mesero');
+  const H = { Authorization: `Bearer ${mes}` };
+  const hoyAsis = await (await request.get(`${API}/attendance/today`, { headers: H })).json();
+  if (!hoyAsis?.entrada) await request.post(`${API}/attendance`, { headers: H }); // entrada por la API
+  test.skip(!!hoyAsis?.salida, 'ya tenía la salida de hoy');
+
+  await entrarComo(page, request, 'e2e_mesero');
+  await page.goto('/mi-cuenta');
+  const fila = page.getByRole('table', { name: /Entradas y salidas/ }).getByRole('row').nth(1);
+  await expect(fila).toContainText('Sin marcar');
+  await page.getByRole('button', { name: /^Cuenta de/ }).click();
+  await page.getByRole('button', { name: 'Marcar salida' }).click();
+  await page.getByRole('button', { name: 'Sí, registrar' }).click();
+  await expect(fila).not.toContainText('Sin marcar'); // sin recargar
+});
+
+/** El administrador no tiene perfil: entra directo a su panel (ni «Mi trabajo» ni «Mi cuenta» en el menú). */
+test('el administrador va directo a su panel, sin perfil', async ({ page, request }) => {
+  await entrarComo(page, request, 'e2e_administrador');
+  await page.goto('/mi-cuenta');
+  await expect(page).toHaveURL(/\/admin/);
+  await expect(page.getByText('No pudimos cargar esta información')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^(Mi trabajo|Mi cuenta)$/ })).toHaveCount(0);
+});

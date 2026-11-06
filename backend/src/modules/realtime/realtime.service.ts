@@ -26,6 +26,7 @@ export const CANALES = [
   'session:revoked',
   'menu:changed',
   'notifications:new',
+  'attendance:mine',
 ] as const;
 export type Canal = (typeof CANALES)[number];
 
