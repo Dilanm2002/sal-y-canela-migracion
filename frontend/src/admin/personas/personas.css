@@ -110,19 +110,21 @@
 .rol-pill.usuario { background: var(--primary); }
 .rol-pill.invitado { background: #5E5E5E; }
 /* Resumen del día / de lo pendiente (franja de datos sobre la lista) */
-/* Resumen: una sola franja blanca con divisiones finas (no tarjetas sueltas de colores distintos).
-   Cada cifra lleva su ícono; el dinero se distingue por el color de la cifra y un filete, no por el fondo. */
-.ped-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 1px; margin-bottom: 16px; border-radius: 14px; background: var(--border); border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(59, 26, 8, 0.06); overflow: hidden; }
-.ped-resumen__dato { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; background: #fff; }
-.ped-resumen__dato strong { display: inline-flex; align-items: center; gap: 8px; font-size: 1.35rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; line-height: 1.2; }
-.ped-resumen__dato strong svg { flex: none; color: #9A7A64; }
-.ped-resumen__dato span { font-size: 0.8rem; color: var(--text-muted); }
-.ped-resumen__dato--dinero::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #A9481A; }
-.ped-resumen__dato--dinero strong, .ped-resumen__dato--dinero strong svg { color: #8A3A12; }
-.ped-resumen__dato--efectivo strong, .ped-resumen__dato--efectivo strong svg { color: var(--metodo-efectivo); }
-.ped-resumen__dato--transferencia strong, .ped-resumen__dato--transferencia strong svg { color: var(--metodo-transferencia); }
-.ped-resumen__dato--anulado strong, .ped-resumen__dato--alerta strong, .ped-resumen__dato--anulado strong svg, .ped-resumen__dato--alerta strong svg { color: #B91C1C; }
-.ped-resumen__dato--alerta { background: #FEF6F6; }
+/* Resumen: tarjetas separadas, cada una con el tono de lo que muestra (no blanco sobre crema):
+   pedidos en canela claro, dinero en café oscuro, espera en verde (rojo si pasa 30 min),
+   efectivo en verde, transferencia en azul y anulados en rojo. Cifra e ícono del mismo tono. */
+.ped-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 16px; }
+.ped-resumen__dato { --tono: #8A3A12; --fondo: #FBEBDD; --borde: #F0D2B8; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 14px; background: var(--fondo); border: 1px solid var(--borde); }
+.ped-resumen__dato strong { display: inline-flex; align-items: center; gap: 8px; font-size: 1.35rem; font-weight: 800; color: var(--tono); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ped-resumen__dato strong svg { flex: none; color: var(--tono); }
+.ped-resumen__dato span { font-size: 0.8rem; color: #5C4030; }
+.ped-resumen__dato--dinero { --fondo: linear-gradient(135deg, #4A1F0B, #7A3412); --borde: transparent; --tono: #fff; box-shadow: 0 6px 16px rgba(74, 31, 11, 0.22); }
+.ped-resumen__dato--dinero strong svg { color: #F5C46B; }
+.ped-resumen__dato--dinero span { color: #F3DCC8; }
+.ped-resumen__dato--espera { --tono: #1E6B4C; --fondo: #E6F3EB; --borde: #BFDFCB; }
+.ped-resumen__dato--efectivo { --tono: #1E6B4C; --fondo: #E6F3EB; --borde: #BFDFCB; }
+.ped-resumen__dato--transferencia { --tono: #1D4E89; --fondo: #E8F0FA; --borde: #C3D6EF; }
+.ped-resumen__dato--anulado, .ped-resumen__dato--alerta { --tono: #B42318; --fondo: #FDECEA; --borde: #F5C2BC; }
 
 /* Filtros: chips por estado/método + buscador */
 .ped-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 18px; }
@@ -212,7 +214,7 @@
   .ped-filtros__info { order: 2; }
   .ped-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
   .ped-chip { flex: none; }
-  .ped-resumen { grid-template-columns: 1fr 1fr; }
+  .ped-resumen { grid-template-columns: 1fr 1fr; gap: 8px; }
   .ped-resumen__dato:last-child:nth-child(odd) { grid-column: 1 / -1; } /* la última no queda sola a media fila */
   .ped-resumen__dato { padding: 10px 12px; }
   .ped-resumen__dato strong { font-size: 1.1rem; }

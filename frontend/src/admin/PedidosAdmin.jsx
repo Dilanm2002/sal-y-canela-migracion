@@ -140,7 +140,7 @@ function Activos({ tick }) {
       <div className="ped-resumen" role="group" aria-label="Resumen de pedidos activos">
         <div className="ped-resumen__dato"><strong><ClipboardList size={18} aria-hidden="true" /> {pedidos.length}</strong><span>{pedidos.length === 1 ? 'pedido por cobrar' : 'pedidos por cobrar'}</span></div>
         <div className="ped-resumen__dato ped-resumen__dato--dinero"><strong><Coins size={18} aria-hidden="true" /> {dinero(porCobrar)}</strong><span>total por cobrar</span></div>
-        <div className={`ped-resumen__dato${masAntiguo >= 30 ? ' ped-resumen__dato--alerta' : ''}`}>
+        <div className={`ped-resumen__dato ${masAntiguo >= 30 ? 'ped-resumen__dato--alerta' : 'ped-resumen__dato--espera'}`}>
           <strong><Clock size={18} aria-hidden="true" /> {masAntiguo} min</strong><span>espera el más antiguo</span>
         </div>
       </div>
