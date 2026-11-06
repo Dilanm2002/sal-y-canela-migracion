@@ -14,7 +14,7 @@ import { LIMITES, esTextoRepetitivo, nombrePersona, soloNombre } from '../utils/
 import { CategoryIcon } from '../utils/icons';
 import { Alert, Drawer, Field, Qty, Spinner, useConfirm, useFocusTrap } from './ui';
 import AvisoCerrado from './publico/AvisoCerrado';
-import { mostrarAviso } from './AvisosPersonal';
+import { avisarNuevo } from '../utils/avisos';
 import { useAbierto } from '../utils/horario';
 
 /** Detalle de una línea: Individual · opciones · sin: … (orden de 05 §2.2). */
@@ -130,7 +130,7 @@ export default function CartDrawer() {
       setModo('mesa');
       setConfirmando(false);
       cerrar();
-      if (creado?.multa) mostrarAviso(creado.multa);
+      if (creado?.multa) avisarNuevo(); // la multa aparece en la campanita
     } catch (e) {
       if (esIdemEnCurso(e)) {
         // La primera petición sigue en curso: se conserva la clave; reintentar no duplica el pedido

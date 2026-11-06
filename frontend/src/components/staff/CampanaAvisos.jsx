@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, Bell, CheckCheck, Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, Bell, CheckCheck, ChevronRight, Info } from 'lucide-react';
 import { Avisos } from '../../api/client';
 import { useCanal, usePollingRespaldo } from '../../context/RealtimeContext';
-import { EVENTO_AVISO, EVENTO_AVISOS_CAMBIO } from '../AvisosPersonal';
+import { EVENTO_AVISO, EVENTO_AVISOS_CAMBIO } from '../../utils/avisos';
 import { TZ } from '../../utils/format';
 import './campana.css';
 
@@ -16,8 +17,9 @@ function cuando(iso) {
 }
 
 /**
- * Campanita del encabezado (personal): multas y mensajes con su motivo y fecha. El número muestra los
- * sin leer; al abrirla se marcan como leídos. Llega al instante (WebSocket) y al volver a entrar.
+ * Campanita del encabezado (personal): multas y mensajes. Las multas no interrumpen con un pop-up: llegan
+ * aquí como notificación nueva y llevan a «Mi trabajo», donde está el detalle. El número muestra los sin
+ * leer (late una vez cuando llega uno); al abrirla se marcan como leídos. Llega al instante (WebSocket).
  */
 export default function CampanaAvisos() {
   const [lista, setLista] = useState([]);
@@ -56,6 +58,13 @@ export default function CampanaAvisos() {
   }, [open]);
 
   const sinLeer = lista.filter((a) => !a.notif_leida).length;
+  // El número late una vez cuando llega una notificación nueva
+  const [late, setLate] = useState(false);
+  const antes = useRef(sinLeer);
+  useEffect(() => {
+    if (sinLeer > antes.current) setLate(true);
+    antes.current = sinLeer;
+  }, [sinLeer]);
   const abrir = () => {
     const abre = !open;
     setOpen(abre);
@@ -78,7 +87,7 @@ export default function CampanaAvisos() {
         aria-label={sinLeer ? `Notificaciones, ${sinLeer} sin leer` : 'Notificaciones'}
       >
         <Bell size={20} aria-hidden="true" />
-        {sinLeer > 0 && <span className="campana__n" aria-hidden="true">{sinLeer > 9 ? '9+' : sinLeer}</span>}
+        {sinLeer > 0 && <span className={`campana__n${late ? ' late' : ''}`} onAnimationEnd={() => setLate(false)} aria-hidden="true">{sinLeer > 9 ? '9+' : sinLeer}</span>}
       </button>
       {open && (
         <div className="campana__panel" id={panelId} role="region" aria-label="Tus notificaciones">
@@ -97,6 +106,11 @@ export default function CampanaAvisos() {
                       <p className="campana__titulo">{a.notif_titulo}{!a.notif_leida && <span className="sr-only"> (nueva)</span>}</p>
                       {a.notif_mensaje && <p className="campana__msg">{a.notif_mensaje}</p>}
                       <time className="campana__cuando" dateTime={a.created_at}>{cuando(a.created_at)}</time>
+                      {a.notif_tipo === 'alerta' && (
+                        <Link to="/mi-cuenta" className="campana__ir" onClick={() => setOpen(false)}>
+                          Ver el detalle en Mi trabajo <ChevronRight size={15} aria-hidden="true" />
+                        </Link>
+                      )}
                     </div>
                   </li>
                 );

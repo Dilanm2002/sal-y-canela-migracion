@@ -6,7 +6,6 @@ import { precalentar } from './components/ui';
 import PantallaCarga from './components/PantallaCarga';
 import CierrePorInactividad from './components/CierrePorInactividad';
 import CambioPasswordObligatorio from './components/CambioPasswordObligatorio';
-import AvisosPersonal from './components/AvisosPersonal';
 import { Catalogo, Pedidos } from './api/client';
 import { useAuth } from './context/AuthContext';
 import { NAV, primeraRutaAdmin, puedeVer } from './admin/nav';
@@ -148,7 +147,6 @@ export default function App() {
     <ErrorPagina>
       <CierrePorInactividad />
       <CambioPasswordObligatorio />
-      <AvisosPersonal />
       <Suspense fallback={<Loading />}>
         <Routes>
           {/* Pantalla de TV del local: sin header ni footer */}

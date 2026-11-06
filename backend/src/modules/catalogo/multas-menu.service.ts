@@ -94,15 +94,15 @@ export class MultasMenuService implements OnApplicationBootstrap, OnApplicationS
     });
     if (multados.length) {
       this.logger.log(`Menú del ${fecha} sin registrar: ${multados.length} multa(s) de $${MULTA_MENU_DIA.toFixed(2)}.`);
-      await this.avisar(this.db, multados, fecha);
+      await this.avisar(this.db, multados);
     }
     return multados.length;
   }
 
-  /** Aviso a cada multado (pop-up al entrar); si no se puede guardar, la multa queda igual. */
-  private async avisar(sql: Sql, usuIds: string[], fecha: string) {
+  /** Aviso en la campanita de cada multado; el detalle (el día) está en el motivo del descuento. */
+  private async avisar(sql: Sql, usuIds: string[]) {
     const titulo = `Has sido multado con $${MULTA_MENU_DIA.toFixed(2)}`;
-    const mensaje = `Motivo: no se registró el menú del día del ${textoDia(fecha)} (había plazo hasta el día hábil siguiente). Se descontará de tu pago.`;
+    const mensaje = 'Has sido multado porque no se registró el menú del día. Si deseas más información, ve a tu perfil (Mi trabajo) y encuentra el detalle.';
     for (const usuId of usuIds) {
       try {
         await sql.exec(`INSERT INTO notificaciones (usu_id, notif_titulo, notif_mensaje, notif_tipo) VALUES ($1, $2, $3, 'alerta')`, [usuId, titulo, mensaje]);

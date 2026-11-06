@@ -57,7 +57,7 @@ describeDb('Multas por menú del día (E2E)', () => {
 
     // Aviso para el multado
     const avisos = (await http(app).get('/notifications/mine').set(bearer(trabajo.token))).body as { notif_mensaje: string }[];
-    expect(avisos.some((a) => a.notif_mensaje.includes('lunes 02/03/2020'))).toBe(true);
+    expect(avisos.some((a) => a.notif_mensaje.includes('ve a tu perfil (Mi trabajo)'))).toBe(true);
 
     // Campanita: historial con leídos y no leídos; «marcar todo» los deja leídos
     const recientes = async () => (await http(app).get('/notifications/recent').set(bearer(trabajo.token))).body as { notif_leida: boolean }[];

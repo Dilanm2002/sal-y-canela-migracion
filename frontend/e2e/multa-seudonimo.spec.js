@@ -6,10 +6,10 @@ import { API, entrarComo, tokenDe } from './ayuda';
 
 /**
  * Multa por seudónimo, como lo usa el restaurante: el mesero toma el pedido en su pantalla y escribe
- * un seudónimo → pop-up «Has sido multado» → el administrador ve el motivo en Reportes y en la nómina,
+ * un seudónimo → notificación en su campanita que lo lleva al detalle en Mi trabajo → el administrador ve el motivo en Reportes y en la nómina,
  * y puede quitar la multa si fue un error.
  */
-test('multa: pop-up al mesero, motivo en reportes y nómina, y se puede quitar', async ({ page, request, browser }, info) => {
+test('multa: notificación al mesero en la campanita, motivo en reportes y nómina, y se puede quitar', async ({ page, request, browser }, info) => {
   test.setTimeout(150_000);
   const adm = await tokenDe(request, 'e2e_administrador');
   const h = { Authorization: `Bearer ${adm}` };
@@ -32,24 +32,25 @@ test('multa: pop-up al mesero, motivo en reportes y nómina, y se puede quitar',
   await confirmar.getByRole('textbox', { name: 'Nombre del cliente' }).fill(seudonimo);
   await confirmar.getByRole('button', { name: 'Enviar a Caja' }).click();
 
-  // Pop-up con la razón
-  const aviso = page.getByRole('dialog', { name: 'Has sido multado con $0.25' });
-  await expect(aviso).toBeVisible({ timeout: 20_000 });
-  await expect(aviso).toContainText(`Mesa ${mesa}`);
-  await expect(aviso).toContainText(`«${seudonimo}»`);
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: `test-results/multa-popup-${info.project.name}.png` });
-  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
-  await aviso.getByRole('button', { name: 'Entendido' }).click();
-  await expect(aviso).toBeHidden();
-  // Confirmado: no vuelve a salir, ni cuando llega el aviso en vivo unos segundos después
-  await page.waitForTimeout(6000);
-  await expect(aviso).toBeHidden();
-  await page.reload();
-  await page.waitForLoadState('networkidle');
-  await expect(aviso).toBeHidden();
-
   const motivo = `Seudónimo en pedido: «${seudonimo}» (Mesa ${mesa})`;
+
+  // Sin pop-up: la campanita marca una notificación nueva
+  await expect(page.getByRole('dialog', { name: /Has sido multado/ })).toHaveCount(0);
+  const campana = page.getByRole('button', { name: /^Notificaciones, \d+ sin leer/ });
+  await expect(campana).toBeVisible({ timeout: 20_000 });
+  await campana.click();
+  const panel = page.getByRole('region', { name: 'Tus notificaciones' });
+  const nueva = panel.getByRole('listitem').filter({ hasText: 'Has sido multado con $0.25' }).first();
+  await expect(nueva).toContainText('ve a tu perfil (Mi trabajo)');
+  await page.screenshot({ path: `test-results/multa-campana-${info.project.name}.png` });
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
+  // El enlace lleva al perfil, donde está el detalle
+  await nueva.getByRole('link', { name: /Ver el detalle en Mi trabajo/ }).click();
+  await expect(page).toHaveURL(/\/mi-cuenta/);
+  await expect(page.locator('.mt-cuenta')).toContainText(motivo);
+  // Ya leída: el número desaparece
+  await expect(page.getByRole('button', { name: 'Notificaciones', exact: true })).toBeVisible();
+
   const ctx = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 1280, height: 900 } });
   const adminP = await ctx.newPage();
   await entrarComo(adminP, request, 'e2e_administrador');

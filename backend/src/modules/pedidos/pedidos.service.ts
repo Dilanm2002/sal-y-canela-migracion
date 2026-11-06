@@ -374,9 +374,9 @@ export class PedidosService {
 
   /**
    * El mesero escribió un seudónimo en vez del nombre del cliente: descuento de MULTA_SEUDONIMO (entra a
-   * su nómina, RRHH › Descuentos) y el texto del pop-up, que vuelve en la respuesta del pedido. El aviso
-   * guardado es un respaldo para sus otros dispositivos: si falla (p. ej. la base no tiene la tabla), la
-   * multa y el pop-up siguen. Es posterior al COMMIT: un problema aquí nunca puede tumbar un pedido tomado.
+   * su nómina, RRHH › Descuentos) y una notificación en su campanita que lo manda a su perfil, donde está
+   * el detalle (el motivo del descuento). Si el aviso no se puede guardar, la multa sigue. Es posterior al
+   * COMMIT: un problema aquí nunca puede tumbar un pedido tomado.
    */
   private async multarSeudonimo(u: AuthUser, pedId: string, nombre: string, mesa: number | null): Promise<MultaAplicada | null> {
     try {
@@ -387,7 +387,7 @@ export class PedidosService {
         [u.sub, MULTA_SEUDONIMO, `Seudónimo en pedido: «${nombre}» (${donde})`],
       );
       const titulo = `Has sido multado con $${MULTA_SEUDONIMO.toFixed(2)}`;
-      const mensaje = `Motivo: en el pedido de ${donde} escribiste «${nombre}» en lugar del nombre del cliente. Pregúntale su nombre y escríbelo. Se descontará de tu pago.`;
+      const mensaje = 'Has sido multado por mal uso del sistema al tomar un pedido. Si deseas más información, ve a tu perfil (Mi trabajo) y encuentra el detalle.';
       let notifId: string | null = null;
       try {
         const n = await this.db.one<{ notif_id: string }>(
