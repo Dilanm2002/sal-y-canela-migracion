@@ -4,6 +4,7 @@ import { CatalogoService } from './catalogo.service';
 import { ImagenesService } from './imagenes.service';
 import { MenuDiaController } from './menu-dia.controller';
 import { MenuDiaService } from './menu-dia.service';
+import { MultasMenuService } from './multas-menu.service';
 
 /**
  * Catálogo: categorías, ingredientes, mesas, platos y menú del día (03 §7 + §17.4–17.6).
@@ -11,7 +12,7 @@ import { MenuDiaService } from './menu-dia.service';
  */
 @Module({
   controllers: [CatalogoController, MenuDiaController],
-  providers: [CatalogoService, MenuDiaService, ImagenesService],
+  providers: [CatalogoService, MenuDiaService, ImagenesService, MultasMenuService],
   exports: [CatalogoService],
 })
 export class CatalogoModule {}

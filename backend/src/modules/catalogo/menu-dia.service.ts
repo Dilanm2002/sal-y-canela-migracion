@@ -3,6 +3,7 @@ import { DbService } from '../../common/db/db.service';
 import { hoyEc } from '../../common/utils/fechas';
 import { RealtimeService } from '../realtime/realtime.service';
 import { diasEntre, resolverCampoMenu } from './catalogo.reglas';
+import { menuEditable } from './multas-menu.reglas';
 import { GuardarMenuDiaDto, MenuDiaQueryDto } from './dto/menu-dia.dto';
 
 /** Rango máximo de GET /menu-dia?desde&hasta (el registro del admin pide un mes a la vez). */
@@ -53,7 +54,8 @@ export class MenuDiaService {
 
   /** PUT /menu-dia (03 §17.6): upsert por fecha de las 8 columnas. */
   async guardar(dto: GuardarMenuDiaDto) {
-    if (dto.fecha < hoyEc()) throw new ConflictException('No se puede modificar el menú de un día pasado.');
+    // Gracia hasta el siguiente día hábil (multas-menu.reglas.ts): el de ayer, o el del viernes un lunes, todavía se puede
+    if (!menuEditable(dto.fecha, hoyEc())) throw new ConflictException('No se puede modificar el menú de un día pasado.');
     const valores = [dto.sopa, dto.platoFuerte, dto.ensalada, dto.jugo];
     if (valores.every((v) => !v?.trim())) throw new BadRequestException('Completa al menos un campo del menú.');
 

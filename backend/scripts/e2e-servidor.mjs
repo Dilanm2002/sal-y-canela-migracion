@@ -37,6 +37,7 @@ const env = {
   DB_MIGRATIONS_RUN: 'false',
   ENABLE_DOCS: 'false',
   PEDIDOS_SIN_HORARIO: 'true', // las pruebas corren a cualquier hora
+  MULTAS_MENU_AUTO: 'false', // la fecha real no debe multar a las cuentas de prueba
   KEEPALIVE: 'false',
   TRUST_PROXY: '1', // las pruebas simulan IPs distintas con X-Forwarded-For (límite de logins por IP)
 };

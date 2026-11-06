@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Lock, Pencil, Save, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Lock, Pencil, Save, Trash2, X } from 'lucide-react';
 import { Catalogo, MenuDia } from '../api/client';
 import { Alert, EmptyState, ErrorState, Field, Spinner, useAsync, useConfirm } from '../components/ui';
 import { useCanal } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { addDays, fmtDate, fmtDateLong, parseDate, rangoMes, todayEc, fechaLocalISO } from '../utils/format';
 import { fecha as validarFecha } from '../utils/validation';
+import { MULTA_MENU_DIA, anteriorHabil, menuEditable } from '../utils/multasMenu';
 import { sinAcentos } from './negocio/comun';
 import { CAMPOS_MENU, valorMenu } from './negocio/menuDia';
 import './negocio/negocio.css';
@@ -45,7 +46,10 @@ export default function MenuDiaAdmin() {
   const mesTexto = (() => { const t = parseDate(desde).toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
 
   const registro = useAsync(() => MenuDia.rango(desde, hasta), [desde, hasta], { clave: 'menudia:rango' });
-  useCanal('menu:changed', () => registro.reload());
+  // Día hábil anterior: su menú todavía se puede registrar hoy; si falta, se avisa antes de que haya multa
+  const ayerHabil = anteriorHabil(hoy);
+  const ayer = useAsync(() => MenuDia.dia(ayerHabil), [ayerHabil]);
+  useCanal('menu:changed', () => { registro.reload(); ayer.reload(); });
 
   // Datalists: platos activos; «Plato fuerte» solo de la categoría Almuerzos (05 §16.7)
   const [platos, setPlatos] = useState([]);
@@ -82,7 +86,7 @@ export default function MenuDiaAdmin() {
   const guardar = async (e) => {
     e.preventDefault();
     const errs = {};
-    const ef = validarFecha(fecha, { min: hoy, que: 'La fecha' });
+    const ef = validarFecha(fecha, { min: ayerHabil, que: 'La fecha' });
     if (ef) errs.fecha = ef;
     for (const c of CAMPOS_MENU) if (campos[c.key].trim().length > MAX_CAMPO) errs[c.key] = `Máximo ${MAX_CAMPO} caracteres`;
     if (CAMPOS_MENU.every((c) => !campos[c.key].trim())) errs.api = 'Completa al menos un campo del menú.';
@@ -101,6 +105,7 @@ export default function MenuDiaAdmin() {
         const b = parseDate(fecha);
         setMesOffset((b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()));
       } else registro.reload();
+      ayer.reload();
     } catch (e2) {
       setErr({ ...e2.fieldErrors, api: e2.message });
     } finally {
@@ -121,14 +126,29 @@ export default function MenuDiaAdmin() {
       await MenuDia.eliminar(f);
       if (editandoFecha === f) limpiarEditor();
       registro.reload();
+      ayer.reload();
       toast('Menú eliminado.', 'success');
     } catch (e) {
       toast(e.message, 'error');
     }
   };
 
+  const faltaAyer = !ayer.loading && !ayer.error && ayer.data == null;
+
   return (
     <>
+      {faltaAyer && (
+        <div className="md-falta" role="alert">
+          <AlertTriangle size={20} aria-hidden="true" />
+          <p>
+            <strong>Falta el menú del {fmtDateLong(ayerHabil)}.</strong> Regístralo hoy: si no, cada empleado que trabajó ese día
+            tendrá una multa de ${MULTA_MENU_DIA.toFixed(2)}.
+          </p>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => { setFecha(ayerHabil); setEditandoFecha(null); setCampos(vacio); primerCampo.current?.focus(); }}>
+            Registrarlo ahora
+          </button>
+        </div>
+      )}
       <div className="adm-split">
         <section ref={editorRef} className={`card sc-md-editor ${flash ? 'flash' : ''}`} aria-labelledby="md-editor-title">
           {/* Encabezado oscuro como las tablas del registro mensual: el título se distingue del formulario */}
@@ -142,7 +162,7 @@ export default function MenuDiaAdmin() {
             {err.api && <Alert tone="danger">{err.api}</Alert>}
             <Field label="Fecha" required error={err.fecha} hint={fmtDateLong(fecha)}>
               {(p) => (
-                <input {...p} type="date" className="input" min={hoy} value={fecha}
+                <input {...p} type="date" className="input" min={ayerHabil} value={fecha}
                   onChange={(e) => { setFecha(e.target.value); if (editandoFecha && e.target.value !== editandoFecha) setEditandoFecha(null); }} />
               )}
             </Field>
@@ -217,7 +237,7 @@ export default function MenuDiaAdmin() {
                     <tbody>
                       {dias.map((fila) => {
                         const f = fechaDe(fila);
-                        const pasado = f < hoy;
+                        const pasado = !menuEditable(f, hoy);
                         const t = parseDate(f).toLocaleDateString('es-EC', { weekday: 'long' });
                         return (
                           <tr key={f} className={f === hoy ? 'sc-hoy' : ''}>
