@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown,
-  BookOpen, ChefHat, ClipboardList, Clock, Home, LayoutDashboard, LogOut, Mail, MapPin, Phone, Receipt, Search, ShoppingBag, UtensilsCrossed,
+  BookOpen, ChefHat, ClipboardList, Clock, Home, KeyRound, LayoutDashboard, LogOut, Mail, MapPin, Phone, Receipt, Search, ShoppingBag, UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AccesoLegacy, useAccesoLink } from './AuthModal';
@@ -15,6 +15,8 @@ import { LIMITES } from '../utils/validation';
 import Actividad from './Actividad';
 import CartDrawer from './CartDrawer';
 import { AsistenciaButton, CambiarRolButtons } from './StaffTools';
+import CampanaAvisos from './staff/CampanaAvisos';
+import CambiarPasswordModal from './CambiarPasswordModal';
 import { Spinner } from './ui';
 
 /** Logo: la taza del favicon (04 Anexo D). */
@@ -70,6 +72,7 @@ function UserMenu() {
   const btnRef = useRef(null);
   const panelId = useId();
   const navigate = useNavigate();
+  const [cambiarPw, setCambiarPw] = useState(false);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -128,7 +131,8 @@ function UserMenu() {
           <div className="dropdown-sec" aria-hidden="true">Mi cuenta</div>
           <ul className="dropdown-list">
             {/* El cocinero no registra pedidos: su cuenta es solo su perfil */}
-            <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> {user.rolActivo === 'cocinero' ? 'Mi cuenta' : 'Mi cuenta y mis pedidos'}</Link></li>
+            <li><Link to="/mi-cuenta"><ClipboardList size={18} aria-hidden="true" /> {isStaff ? 'Mi trabajo' : 'Mis pedidos'}</Link></li>
+            <li><button type="button" onClick={() => { setOpen(false); setCambiarPw(true); }}><KeyRound size={18} aria-hidden="true" /> Cambiar contraseña</button></li>
           </ul>
           {isStaff && (
             <>
@@ -140,6 +144,7 @@ function UserMenu() {
           <button type="button" className="dropdown-salir" onClick={() => { setOpen(false); logout(); navigate('/'); }}><LogOut size={18} aria-hidden="true" /> Cerrar sesión</button>
         </div>
       )}
+      {cambiarPw && <CambiarPasswordModal onClose={() => setCambiarPw(false)} />}
     </div>
   );
 }
@@ -205,6 +210,8 @@ export function Header() {
             <span className="fav-count" aria-hidden="true">{count}</span>
           </button>
           )}
+          {/* Campanita: multas y mensajes del personal */}
+          {isStaff && !user?._provisional && !user?.debeCambiarPassword && <CampanaAvisos />}
           {isAuth ? (
             <UserMenu />
           ) : (

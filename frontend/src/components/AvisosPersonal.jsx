@@ -6,6 +6,9 @@ import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { Modal } from './ui';
 
 const EVENTO = 'sc:aviso-personal';
+export const EVENTO_AVISO = EVENTO;
+/** Cambió el estado leído/no leído (la campanita se actualiza). */
+export const EVENTO_AVISOS_CAMBIO = 'sc:avisos-cambio';
 /** Muestra ya un aviso que trajo una respuesta de la API (la multa llega con el pedido recién creado). */
 export const mostrarAviso = (aviso) => window.dispatchEvent(new CustomEvent(EVENTO, { detail: aviso }));
 
@@ -41,7 +44,7 @@ export default function AvisosPersonal() {
   if (!aviso) return null;
   const entendido = () => {
     setAvisos((a) => a.slice(1));
-    if (aviso.notif_id) Avisos.leido(aviso.notif_id).catch(() => {});
+    if (aviso.notif_id) Avisos.leido(aviso.notif_id).then(() => window.dispatchEvent(new Event(EVENTO_AVISOS_CAMBIO))).catch(() => {});
   };
   return (
     <Modal

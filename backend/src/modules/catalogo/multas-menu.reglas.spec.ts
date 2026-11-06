@@ -9,8 +9,17 @@ describe('multas por menú del día sin registrar', () => {
     expect(anteriorHabil('2026-11-09')).toBe('2026-11-06'); // lunes → viernes
   });
 
-  it('el viernes 6: se multan lunes a miércoles; el jueves todavía se puede registrar hoy', () => {
-    expect(diasVencidos('2026-11-06')).toEqual(['2026-11-02', '2026-11-03', '2026-11-04']);
+  it('esta semana (antes del viernes 6) no hay gracia: el viernes se multan lunes a jueves', () => {
+    expect(diasVencidos('2026-11-06')).toEqual(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05']);
+  });
+
+  it('desde el viernes 6 sí hay gracia hasta el siguiente día hábil', () => {
+    expect(diasVencidos('2026-11-09')).not.toContain('2026-11-06'); // el lunes todavía se registra
+    expect(diasVencidos('2026-11-10')).toContain('2026-11-06');
+  });
+
+  it('con gracia (fechas de prueba): el jueves todavía se puede registrar el viernes', () => {
+    expect(diasVencidos('2020-03-06', '2020-03-02', '2020-03-02')).toEqual(['2020-03-02', '2020-03-03', '2020-03-04']);
     expect(menuEditable('2026-11-05', '2026-11-06')).toBe(true);
     expect(menuEditable('2026-11-04', '2026-11-06')).toBe(false);
   });
@@ -23,8 +32,8 @@ describe('multas por menú del día sin registrar', () => {
   });
 
   it('antes de la fecha de inicio no se multa', () => {
-    expect(diasVencidos('2026-11-03')).toEqual([]);
-    expect(diasVencidos('2026-11-04')).toEqual(['2026-11-02']);
+    expect(diasVencidos('2026-11-02')).toEqual([]);
+    expect(diasVencidos('2026-11-03')).toEqual(['2026-11-02']);
   });
 
   it('texto del día para el motivo', () => {

@@ -1,17 +1,16 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronDown, KeyRound, Pencil, Receipt, RefreshCw, UtensilsCrossed } from 'lucide-react';
-import { Auth, Catalogo, Pedidos } from '../api/client';
+import { CalendarDays, ChevronDown, Pencil, Receipt, RefreshCw, UtensilsCrossed } from 'lucide-react';
+import { Catalogo, Pedidos } from '../api/client';
 import { DetalleLinea } from '../components/CartDrawer';
-import { Alert, EmptyState, ErrorState, Field, InputClave, Modal, RequiredLegend, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
+import { EmptyState, ErrorState, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
 import { normalizarPlato } from '../components/publico/catalogo';
 import { ROL_LABEL, useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
-import { dinero, fmtDate, fmtHora, initials, num, round2, textoMesa } from '../utils/format';
+import { dinero, fmtDate, fmtHora, num, round2, textoMesa } from '../utils/format';
 import { lineIdDe } from '../utils/reglas-pedido';
-import { LIMITES, limpiar, password as validarPassword, PASSWORD_MIN } from '../utils/validation';
 import '../components/publico/publico.css';
 import MiTrabajo from '../components/staff/MiTrabajo';
 
@@ -85,70 +84,6 @@ function PedidoCard({ ped, pendiente, puedeEditar, ocupado, onRepetir, onEditar,
   );
 }
 
-/** «Cambiar contraseña» en una ventana: solo aparece cuando la persona lo pide desde su perfil. */
-function CambiarPassword({ onClose }) {
-  const toast = useToast();
-  const [form, setForm] = useState({ actual: '', nueva: '', confirmar: '' });
-  const [errors, setErrors] = useState({});
-  const [error, setError] = useState(null);
-  const [sending, setSending] = useState(false);
-  const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); if (errors[k]) setErrors((x) => ({ ...x, [k]: null })); };
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const errs = limpiar({
-      actual: form.actual ? null : 'Ingresa tu contraseña actual',
-      nueva: validarPassword(form.nueva) ?? (form.nueva === form.actual ? 'La nueva contraseña debe ser distinta de la actual' : null),
-      confirmar: form.confirmar === form.nueva ? null : 'Las contraseñas no coinciden',
-    });
-    setErrors(errs);
-    setError(null);
-    if (Object.keys(errs).length) return;
-    setSending(true);
-    try {
-      await Auth.changePassword(form.actual, form.nueva);
-      toast('Contraseña actualizada. Cerramos tus sesiones en otros dispositivos.', 'success');
-      onClose();
-    } catch (err) {
-      setError(err.message);
-      if (err.fieldErrors) setErrors(limpiar(err.fieldErrors));
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title="Cambiar contraseña"
-      description="Al cambiarla se cierran tus sesiones en otros dispositivos."
-      footer={
-        <>
-          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" form="cambiar-pw" className="btn btn-primary" disabled={sending}>
-            {sending && <Spinner />} {sending ? 'Guardando…' : 'Actualizar contraseña'}
-          </button>
-        </>
-      }
-    >
-      <form id="cambiar-pw" className="stack" onSubmit={submit} noValidate>
-        <RequiredLegend />
-        {error && <Alert tone="danger">{error}</Alert>}
-        <Field label="Contraseña actual" required error={errors.actual}>
-          {(p) => <InputClave {...p} autoComplete="current-password" maxLength={LIMITES.password} value={form.actual} onChange={set('actual')} />}
-        </Field>
-        <Field label="Nueva contraseña" required error={errors.nueva} hint={`Al menos ${PASSWORD_MIN} caracteres, con letras y números`}>
-          {(p) => <InputClave {...p} autoComplete="new-password" maxLength={LIMITES.password} value={form.nueva} onChange={set('nueva')} />}
-        </Field>
-        <Field label="Repite la nueva contraseña" required error={errors.confirmar}>
-          {(p) => <InputClave {...p} autoComplete="new-password" maxLength={LIMITES.password} value={form.confirmar} onChange={set('confirmar')} />}
-        </Field>
-      </form>
-    </Modal>
-  );
-}
-
 /**
  * Mi cuenta (perfil del estático, `irAlPerfil`): datos de la sesión, «Mis pedidos» de GET /pedidos/mios
  * ({ pendientes, cobrados }, 03 §17.2) y cambio de contraseña.
@@ -157,7 +92,6 @@ function CambiarPassword({ onClose }) {
  *   POST /pedidos reemplaza ese pendiente (03 §17.3 paso 3).
  */
 export default function MiCuenta() {
-  const [cambiarPw, setCambiarPw] = useState(false);
   usePageTitle('Mi cuenta');
   const { user } = useAuth();
   const { items: enOrden, agregar, cambiarCantidad, vaciar, abrir } = useCart();
@@ -226,34 +160,17 @@ export default function MiCuenta() {
   return (
     <div className="cuenta-page">
       <div className="container">
-        <header className="cuenta-perfil">
-          <span className={`avatar rol-${user?.roles?.[0] ?? user?.rolActivo}`} aria-hidden="true">{initials(nombre)}</span>
-          <div className="grow-min">
-            <h1>{nombre}</h1>
-            <p className="cuenta-sub">
-              {/* El cliente entra con su correo; el usuario solo lo usa el personal */}
-              {user?.usuario && user?.rolActivo !== 'usuario' && <span>@{user.usuario}</span>}
-              {user?.email && <span>{user.email}</span>}
-              {user?.telefono && <span>{user.telefono}</span>}
-            </p>
-            <div className="cuenta-acciones">
-              <span className="badge cuenta-rol">{ROL_LABEL[user?.rolActivo] ?? user?.rolActivo}</span>
-              <button type="button" className="cuenta-pw-btn" onClick={() => setCambiarPw(true)} aria-haspopup="dialog">
-                <KeyRound size={16} aria-hidden="true" /> Cambiar contraseña
-              </button>
-            </div>
-          </div>
-          {/* Pedidos y total gastado: solo para clientes (en una cuenta del personal no aportan) */}
-          {esCliente && (
-            <dl className="cuenta-stats">
-              <div className="cuenta-stat"><dt><span>Pedidos</span></dt><dd><strong>{data ? pendientes.length + cobrados.length : '—'}</strong></dd></div>
-              <div className="cuenta-stat"><dt><span>Total gastado</span></dt><dd><strong>{data ? dinero(gastado) : '—'}</strong></dd></div>
-            </dl>
-          )}
-        </header>
+        {esCliente ? (
+          <header className="cuenta-cab">
+            <h1>Mis pedidos</h1>
+            {data && (
+              <p>{pendientes.length + cobrados.length} {pendientes.length + cobrados.length === 1 ? 'pedido' : 'pedidos'}, {dinero(gastado)} en total</p>
+            )}
+          </header>
+        ) : (
+          <MiTrabajo nombre={nombre} rol={ROL_LABEL[user?.rolActivo] ?? user?.rolActivo} />
+        )}
 
-        {/* El personal ve su asistencia, multas y montos a favor (no su pago) */}
-        {!esCliente && <MiTrabajo />}
 
         {!sinPedidos && (
         <div>
@@ -301,7 +218,6 @@ export default function MiCuenta() {
           </div>
         </div>
         )}
-        {cambiarPw && <CambiarPassword onClose={() => setCambiarPw(false)} />}
       </div>
     </div>
   );

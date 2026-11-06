@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CatalogoModule } from '../catalogo/catalogo.module';
 import { AsistenciaController } from './asistencia.controller';
 import { ClientesController } from './clientes.controller';
 import { EmpleadosController } from './empleados.controller';
@@ -13,6 +14,7 @@ import { RrhhService } from './rrhh.service';
  * `pending-balances`, `discounts`, `payroll`) quedan registradas primero.
  */
 @Module({
+  imports: [CatalogoModule],
   controllers: [RrhhController, EmpleadosController, AsistenciaController, ClientesController],
   providers: [EmpleadosService, RrhhService],
 })

@@ -1204,6 +1204,36 @@ paths:
       summary: Mis avisos sin leer
       tags:
         - Avisos
+  /notifications/recent:
+    get:
+      parameters: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Mis últimos avisos (leídos y sin leer), para la campanita
+      tags:
+        - Avisos
+  /notifications/read-all:
+    post:
+      parameters: []
+      responses:
+        '204':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: Marcar como leídos todos mis avisos
+      tags:
+        - Avisos
   /pedidos:
     post:
       parameters:

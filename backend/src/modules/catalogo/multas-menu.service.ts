@@ -32,11 +32,34 @@ export class MultasMenuService implements OnApplicationBootstrap, OnApplicationS
     this.timers.forEach((t) => clearTimeout(t));
   }
 
+  private ultima = 0;
+  private enCurso: Promise<number> | null = null;
+
+  /**
+   * Antes de mostrar nómina, descuentos o «Mi trabajo»: así las multas aparecen aunque Render haya
+   * apagado la API y el reloj horario no haya corrido. Como mucho una vez por minuto.
+   */
+  async alDia(): Promise<void> {
+    if (process.env.MULTAS_MENU_AUTO === 'false' || Date.now() - this.ultima < 60_000) return;
+    await this.revisar();
+  }
+
   /** Revisa los días vencidos que falten. Devuelve cuántas multas aplicó. Nunca lanza. */
-  async revisar(hoy = hoyEc(), desde?: string): Promise<number> {
+  revisar(hoy = hoyEc(), desde?: string, graciaDesde?: string): Promise<number> {
+    // Dos pedidos a la vez comparten la misma revisión
+    this.enCurso ??= this.revisarAhora(hoy, desde, graciaDesde).finally(() => { this.enCurso = null; this.ultima = Date.now(); });
+    return this.enCurso;
+  }
+
+  private async revisarAhora(hoy: string, desde?: string, graciaDesde?: string): Promise<number> {
     let total = 0;
     try {
-      for (const fecha of diasVencidos(hoy, desde)) total += await this.revisarDia(fecha);
+      const dias = diasVencidos(hoy, desde, graciaDesde);
+      if (!dias.length) return 0;
+      const hechos = new Set(
+        (await this.db.query<{ f: string }>(`SELECT to_char(mmd_fecha, 'YYYY-MM-DD') AS f FROM multas_menu_dia WHERE mmd_fecha >= $1`, [dias[0]])).map((x) => x.f),
+      );
+      for (const fecha of dias) if (!hechos.has(fecha)) total += await this.revisarDia(fecha);
     } catch (e) {
       if (esErrorPg(e) && e.code === '42P01') this.logger.warn('Falta la tabla multas_menu_dia (migración 003): no se aplican multas por menú.');
       else this.logger.error(`No se pudieron revisar las multas por menú: ${(e as Error).message}`);

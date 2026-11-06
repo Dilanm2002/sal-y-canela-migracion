@@ -20,9 +20,19 @@ test('el empleado ve su asistencia, multas y montos a favor, sin su pago', async
   await page.goto('/mi-cuenta');
   const seccion = page.getByRole('region', { name: 'Mi trabajo' }).or(page.locator('section.mt'));
   await expect(seccion.getByRole('heading', { name: 'Mi trabajo' })).toBeVisible();
-  await expect(seccion.getByRole('table', { name: /Días trabajados/ })).toBeVisible();
-  await expect(seccion.getByRole('table', { name: /Multas y descuentos/ })).toContainText(`Multa de prueba ${suf}`);
-  await expect(seccion.getByRole('table', { name: /Montos a tu favor/ })).toContainText(`Horas extra ${suf}`);
+  await expect(seccion.getByRole('group', { name: /^Días de / })).toBeVisible(); // tarjeta de asistencia
+  await expect(seccion.getByRole('table', { name: /Entradas y salidas/ })).toBeVisible();
+  await expect(seccion.locator('.mt-cuenta')).toContainText(`Multa de prueba ${suf}`);
+  await expect(seccion.locator('.mt-cuenta')).toContainText(`Horas extra ${suf}`);
+  // Al tocar el día trabajado se resalta su fila
+  await seccion.locator('.mt-tarjeta__dia.trabajado').first().click();
+  await expect(seccion.locator('.mt-tabla tr.marcado')).toHaveCount(1);
+  // Cambiar contraseña ya no está en el perfil: vive en el menú de la cuenta
+  await expect(page.getByRole('button', { name: /Cambiar contraseña/ })).toHaveCount(0);
+  // Campanita de notificaciones
+  await page.getByRole('button', { name: /^Notificaciones/ }).click();
+  await expect(page.getByRole('region', { name: 'Tus notificaciones' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(seccion).not.toContainText(/pago por d[ií]a|sueldo|ganas|total a pagar/i);
   await page.waitForTimeout(400);
   await seccion.screenshot({ path: `test-results/mi-trabajo-${suf}.png` });

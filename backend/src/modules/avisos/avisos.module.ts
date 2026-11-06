@@ -34,6 +34,24 @@ export class AvisosService {
     }
   }
 
+  /** Los últimos avisos de la persona, leídos o no (la campanita del encabezado). */
+  async recientes(usuId: string) {
+    try {
+      return await this.db.query(
+        `SELECT notif_id, notif_titulo, notif_mensaje, notif_tipo, notif_leida, created_at FROM notificaciones
+          WHERE usu_id = $1 ORDER BY created_at DESC LIMIT 30`,
+        [usuId],
+      );
+    } catch (e) {
+      if (esErrorPg(e) && e.code === '42P01') return [];
+      throw e;
+    }
+  }
+
+  async marcarTodas(usuId: string): Promise<void> {
+    await this.db.exec('UPDATE notificaciones SET notif_leida = true WHERE usu_id = $1 AND NOT notif_leida', [usuId]);
+  }
+
   /** Solo sobre los avisos propios: uno ajeno o inexistente no cambia nada. */
   async marcarLeida(usuId: string, id: string): Promise<void> {
     await this.db.exec('UPDATE notificaciones SET notif_leida = true WHERE notif_id = $1 AND usu_id = $2', [id, usuId]);
@@ -51,6 +69,19 @@ export class AvisosController {
   @ApiOperation({ summary: 'Mis avisos sin leer' })
   mios(@CurrentUser() u: AuthUser) {
     return this.service.sinLeer(u.sub);
+  }
+
+  @Get('recent')
+  @ApiOperation({ summary: 'Mis últimos avisos, leídos o no (campanita)' })
+  recientes(@CurrentUser() u: AuthUser) {
+    return this.service.recientes(u.sub);
+  }
+
+  @Post('read-all')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Marcar como leídos todos mis avisos' })
+  async todas(@CurrentUser() u: AuthUser) {
+    await this.service.marcarTodas(u.sub);
   }
 
   @Post(':id/read')

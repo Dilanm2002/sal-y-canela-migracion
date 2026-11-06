@@ -1,49 +1,82 @@
-/* Perfil del empleado › Mi trabajo (MiTrabajo.jsx). Primero el celular: tablas de 3-4 columnas que
-   caben en 360 px, sin desplazamiento horizontal. */
-.mt { margin-top: 20px; }
-.mt__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.mt__head h2 { margin: 0; font-family: var(--font-brand); font-size: 1.7rem; color: var(--brown-dark); }
-.mt__mes { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--border); }
-.mt__mes span { min-width: 140px; text-align: center; font-weight: 700; color: var(--brown-dark); font-size: 0.95rem; }
-.mt__mes button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--brown-dark); cursor: pointer; }
-.mt__mes button:hover:not(:disabled) { background: var(--cream, #F6EDE3); }
-.mt__mes button:disabled { opacity: 0.35; cursor: not-allowed; }
-.mt__mes button:focus-visible { outline: 3px solid rgba(169, 72, 26, 0.45); outline-offset: 1px; }
+/* Perfil del empleado › Mi trabajo (MiTrabajo.jsx). Primero el celular. Lo memorable es la tarjeta de
+   asistencia (el mes como la tarjeta del reloj marcador); lo demás es sobrio: listas, no tarjetas. */
+.mt { --mt-cafe: #3B1A08; --mt-canela: #A9481A; --mt-papel: #FFFDF9; --mt-linea: #E7D9CB; --mt-verde: #1E6B4C; --mt-rojo: #B42318; padding-bottom: 8px; }
 
-.mt__kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
-.mt__kpi { margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(59, 26, 8, 0.05); }
-.mt__kpi dt { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted, #6B4A36); }
-.mt__kpi dt svg { flex: none; color: var(--primary); }
-.mt__kpi dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
-.mt__kpi--neg dd { color: #B42318; }
-.mt__kpi--pos dd { color: #1E6B4C; }
+.mt__cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.mt__cab h1 { margin: 0; font-family: var(--font-brand); font-size: 2.3rem; line-height: 1; color: var(--mt-cafe); }
+.mt__quien { margin: 6px 0 0; color: var(--text-muted, #6B4A36); font-size: 0.95rem; }
+.mt__mes { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: #fff; border: 1px solid var(--mt-linea); }
+.mt__mes span { min-width: 150px; text-align: center; font-weight: 700; color: var(--mt-cafe); font-size: 0.95rem; }
+.mt__mes button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--mt-cafe); cursor: pointer; }
+.mt__mes button:hover:not(:disabled) { background: #F6EDE3; }
+.mt__mes button:disabled { opacity: 0.3; cursor: not-allowed; }
+.mt button:focus-visible { outline: 3px solid rgba(169, 72, 26, 0.5); outline-offset: 2px; }
 
-.mt__bloque { margin-bottom: 14px; padding: 14px; border-radius: 16px; background: #fff; border: 1px solid var(--border); }
-.mt__bloque h3 { margin: 0 0 10px; font-size: 1rem; color: var(--brown-dark); }
-.mt__tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.mt__tabla th { padding: 8px 6px; text-align: left; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, #6B4A36); border-bottom: 2px solid var(--border); }
-.mt__tabla td { padding: 10px 6px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); line-height: 1.4; }
-.mt__tabla tr:last-child td { border-bottom: 0; }
-.mt__tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
-.mt__tabla .nowrap { white-space: nowrap; }
-.mt__neg { color: #B42318; font-weight: 700; }
-.mt__pos { color: #1E6B4C; font-weight: 700; }
-.mt__falta { color: #8A4A06; font-weight: 600; }
-.mt__estado { display: block; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #FFF4E0; color: #8A4A06; font-size: 0.72rem; font-weight: 700; }
-.mt__estado.hecho { background: #F1EDE9; color: #5C4A3E; }
-.mt__estado.favor { background: #E7F4EE; color: #1E6B4C; }
-.mt__vacio { margin: 0; color: var(--muted, #6B4A36); font-size: 0.9rem; }
-.mt__skel { height: 320px; border-radius: 16px; background: linear-gradient(90deg, #F3EAE1, #FBF6F1, #F3EAE1); background-size: 200% 100%; animation: mt-brillo 1.4s infinite; }
+/* Tarjeta de asistencia: papel con perforaciones arriba, como la del reloj */
+.mt-tarjeta { position: relative; margin-bottom: 18px; padding: 22px 16px 14px; border-radius: 6px 6px 16px 16px; background: var(--mt-papel); border: 1px solid var(--mt-linea); box-shadow: 0 2px 0 var(--mt-linea), 0 10px 24px rgba(59, 26, 8, 0.08); }
+.mt-tarjeta::before { content: ''; position: absolute; left: 14px; right: 14px; top: 8px; height: 6px; background: radial-gradient(circle, #EADCCD 2.5px, transparent 3px) 0 0 / 16px 6px repeat-x; }
+.mt-tarjeta__resumen { display: flex; gap: 6px 18px; flex-wrap: wrap; margin-bottom: 14px; }
+.mt-tarjeta__resumen p { margin: 0; color: var(--text-muted, #6B4A36); font-size: 0.92rem; }
+.mt-tarjeta__resumen strong { margin-right: 4px; font-size: 1.6rem; font-weight: 800; color: var(--mt-cafe); font-variant-numeric: tabular-nums; }
+.mt-tarjeta__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.mt-tarjeta__letra { padding-bottom: 2px; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted, #6B4A36); }
+.mt-tarjeta__dia { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-height: 38px; border-radius: 9px; border: 1px dashed #DCC8B5; background: transparent; color: #8B7462; font: inherit; font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mt-tarjeta__dia.futuro { border-style: solid; border-color: #F0E6DC; color: #C9B8A8; }
+.mt-tarjeta__dia.trabajado { border: 0; background: var(--mt-cafe); color: #fff; cursor: pointer; transition: transform 0.12s; }
+.mt-tarjeta__dia.trabajado:hover { background: #5A2D0C; }
+.mt-tarjeta__dia.hoy { box-shadow: 0 0 0 2px var(--mt-canela); }
+.mt-tarjeta__dia.marcado { background: var(--mt-canela); }
+.mt-tarjeta__multa { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--mt-rojo); box-shadow: 0 0 0 1.5px var(--mt-papel); }
+.mt-tarjeta__leyenda { display: flex; gap: 16px; margin: 12px 0 0; font-size: 0.78rem; color: var(--text-muted, #6B4A36); }
+.mt-tarjeta__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.mt-tarjeta__leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--mt-cafe); }
+.mt-tarjeta__leyenda i.multa { width: 8px; height: 8px; border-radius: 50%; background: var(--mt-rojo); }
+
+/* Bloques: listas sobrias con un filete arriba, sin tarjetas con sombra */
+.mt-bloque { margin-bottom: 18px; padding-top: 14px; border-top: 2px solid var(--mt-cafe); }
+.mt-bloque h2 { margin: 0 0 8px; font-family: var(--font-body); font-size: 1.05rem; font-weight: 800; color: var(--mt-cafe); }
+.mt-tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.mt-tabla th { padding: 6px 6px 8px; text-align: left; font-size: 0.8rem; font-weight: 600; color: var(--text-muted, #6B4A36); border-bottom: 1px solid var(--mt-linea); }
+.mt-tabla td { padding: 10px 6px; border-bottom: 1px solid var(--mt-linea); color: var(--text); font-variant-numeric: tabular-nums; transition: background 0.3s; }
+.mt-tabla tr.marcado td { background: #FBEBDD; }
+.mt-tabla .num { text-align: right; }
+.mt-tabla .nowrap { white-space: nowrap; }
+.mt-falta { color: #8A4A06; font-weight: 600; }
+.mt-vacio { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0 0; color: var(--text-muted, #6B4A36); font-size: 0.92rem; line-height: 1.5; }
+.mt-vacio svg { flex: none; margin-top: 2px; color: var(--mt-canela); }
+
+/* Estado de cuenta: fecha · motivo · monto con signo */
+.mt-cuenta { list-style: none; margin: 0; padding: 0; }
+.mt-cuenta li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--mt-linea); }
+.mt-cuenta__fecha { display: flex; flex-direction: column; font-weight: 700; font-size: 0.85rem; color: var(--mt-cafe); line-height: 1.2; }
+.mt-cuenta__fecha small { font-weight: 500; color: var(--text-muted, #6B4A36); }
+.mt-cuenta__motivo { font-size: 0.92rem; line-height: 1.4; color: var(--text); }
+.mt-cuenta__estado { display: block; margin-top: 3px; font-size: 0.78rem; font-weight: 600; color: #8A4A06; }
+.mt-cuenta__estado.cerrado { color: var(--text-muted, #6B4A36); font-weight: 500; }
+.mt-cuenta li.mas .mt-cuenta__estado:not(.cerrado) { color: var(--mt-verde); }
+.mt-cuenta__monto { font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt-cuenta li.menos .mt-cuenta__monto { color: var(--mt-rojo); }
+.mt-cuenta li.mas .mt-cuenta__monto { color: var(--mt-verde); }
+.mt-cuenta__totales { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 0; }
+.mt-cuenta__totales div { margin: 0; padding: 10px 12px; border-radius: 10px; background: #F8F1EA; }
+.mt-cuenta__totales dt { font-size: 0.8rem; color: var(--text-muted, #6B4A36); }
+.mt-cuenta__totales dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mt-cuenta__totales dd.menos { color: var(--mt-rojo); }
+.mt-cuenta__totales dd.mas { color: var(--mt-verde); }
+
+.mt__skel { height: 360px; border-radius: 16px; background: linear-gradient(90deg, #F3EAE1, #FBF6F1, #F3EAE1); background-size: 200% 100%; animation: mt-brillo 1.4s infinite; }
 @keyframes mt-brillo { to { background-position: -200% 0; } }
 
-@media (min-width: 760px) {
-  .mt__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mt__bloque { padding: 18px 20px; }
-  .mt__tabla { font-size: 0.92rem; }
+/* Pantallas anchas: la tarjeta a la izquierda y las listas a la derecha */
+@media (min-width: 900px) {
+  .mt { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 0 32px; align-items: start; }
+  .mt__cab, .mt > .mt__skel, .mt > .error-state { grid-column: 1 / -1; }
+  .mt-tarjeta { grid-row: 2 / span 2; position: sticky; top: calc(var(--header-h, 64px) + 16px); }
+  .mt-bloque { grid-column: 2; }
 }
-/* Pantallas anchas: multas y montos a favor lado a lado */
-@media (min-width: 960px) {
-  .mt__dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-  .mt__dos .mt__bloque { margin-bottom: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .mt__skel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mt__skel { animation: none; } .mt-tabla td { transition: none; } }
+
+/* Cliente: encabezado sencillo (sin la tarjeta café) */
+.cuenta-cab { margin-bottom: 18px; }
+.cuenta-cab h1 { margin: 0; font-family: var(--font-brand); font-size: 2.3rem; line-height: 1; color: #3B1A08; }
+.cuenta-cab p { margin: 6px 0 0; color: var(--text-muted, #6B4A36); }

@@ -13,6 +13,6 @@ import { MultasMenuService } from './multas-menu.service';
 @Module({
   controllers: [CatalogoController, MenuDiaController],
   providers: [CatalogoService, MenuDiaService, ImagenesService, MultasMenuService],
-  exports: [CatalogoService],
+  exports: [CatalogoService, MultasMenuService],
 })
 export class CatalogoModule {}

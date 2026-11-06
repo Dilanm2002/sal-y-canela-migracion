@@ -1,0 +1,27 @@
+/* Campanita de notificaciones del personal (CampanaAvisos.jsx), sobre el encabezado café */
+.campana { position: relative; }
+.campana__btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 50%; background: rgba(255, 255, 255, 0.06); color: #fff; cursor: pointer; transition: background 0.15s; }
+.campana__btn:hover { background: rgba(255, 255, 255, 0.14); }
+.campana__btn:focus-visible { outline: 3px solid #F5C46B; outline-offset: 2px; }
+.campana__n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #D92D20; color: #fff; font-size: 0.72rem; font-weight: 800; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #2A1206; font-variant-numeric: tabular-nums; }
+
+.campana__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; border: 1px solid var(--border); box-shadow: 0 18px 40px rgba(30, 12, 3, 0.28); color: var(--text); overflow: hidden; }
+.campana__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.campana__head strong { font-size: 1rem; color: var(--brown-dark); }
+.campana__leidas { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: #1E6B4C; font-weight: 600; }
+.campana__lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.campana__item { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.campana__item:last-child { border-bottom: 0; }
+.campana__item.nueva { background: #FFF7EE; }
+.campana__ico { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: #F1EDE9; color: #5C4A3E; }
+.campana__item.alerta .campana__ico { background: #FEF3F2; color: #B42318; }
+.campana__titulo { margin: 0; font-weight: 700; font-size: 0.9rem; color: var(--brown-dark); }
+.campana__msg { margin: 3px 0 0; font-size: 0.84rem; line-height: 1.45; color: var(--text); }
+.campana__cuando { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--muted, #6B4A36); }
+.campana__vacio { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 28px 16px; color: var(--muted, #6B4A36); font-size: 0.9rem; }
+
+/* Celular: el panel ocupa el ancho de la pantalla, bajo el encabezado */
+@media (max-width: 600px) {
+  .campana { position: static; }
+  .campana__panel { position: fixed; left: 12px; right: 12px; top: calc(var(--header-h, 64px) + 8px); width: auto; }
+}

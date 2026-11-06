@@ -45,7 +45,7 @@ describeDb('Multas por menú del día (E2E)', () => {
       }[];
 
     // Viernes 6: lunes y miércoles vencidos (sin menú); el martes tenía menú; el jueves todavía tiene gracia
-    expect(await multas.revisar('2020-03-06', '2020-03-02')).toBe(2);
+    expect(await multas.revisar('2020-03-06', '2020-03-02', '2020-03-02')).toBe(2);
     const lista = await de(trabajo.usuId);
     expect(lista.map((d) => d.desc_motivo).sort()).toEqual([
       'Menú del día sin registrar el lunes 02/03/2020',
@@ -59,14 +59,21 @@ describeDb('Multas por menú del día (E2E)', () => {
     const avisos = (await http(app).get('/notifications/mine').set(bearer(trabajo.token))).body as { notif_mensaje: string }[];
     expect(avisos.some((a) => a.notif_mensaje.includes('lunes 02/03/2020'))).toBe(true);
 
+    // Campanita: historial con leídos y no leídos; «marcar todo» los deja leídos
+    const recientes = async () => (await http(app).get('/notifications/recent').set(bearer(trabajo.token))).body as { notif_leida: boolean }[];
+    expect((await recientes()).some((a) => !a.notif_leida)).toBe(true);
+    expect((await http(app).post('/notifications/read-all').set(bearer(trabajo.token))).status).toBe(204);
+    expect((await recientes()).every((a) => a.notif_leida)).toBe(true);
+    expect((await http(app).get('/notifications/mine').set(bearer(trabajo.token))).body).toEqual([]);
+
     // Revisar de nuevo no duplica
-    expect(await multas.revisar('2020-03-06', '2020-03-02')).toBe(0);
+    expect(await multas.revisar('2020-03-06', '2020-03-02', '2020-03-02')).toBe(0);
     expect(await de(trabajo.usuId)).toHaveLength(2);
 
     // El administrador quita una y no vuelve a aparecer
     const lunes = lista.find((d) => d.desc_motivo.includes('lunes'))!;
     expect((await http(app).delete(`/employees/discounts/${lunes.desc_id}`).set(bearer(admin.token))).status).toBe(204);
-    expect(await multas.revisar('2020-03-10', '2020-03-02')).toBe(1); // el martes 10 vence el jueves 5
+    expect(await multas.revisar('2020-03-10', '2020-03-02', '2020-03-02')).toBe(1); // el martes 10 vence el jueves 5
     const despues = (await de(trabajo.usuId)).map((d) => d.desc_motivo).sort();
     expect(despues).toEqual(['Menú del día sin registrar el jueves 05/03/2020', 'Menú del día sin registrar el miércoles 04/03/2020']);
   });

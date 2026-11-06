@@ -359,6 +359,9 @@ export const Gastos = {
 export const Avisos = {
   mios: () => api('/notifications/mine', { silencioso: true }),
   leido: (id) => api(`/notifications/${id}/read`, { method: 'POST', silencioso: true }),
+  /** Últimos 30, leídos o no (campanita) */
+  recientes: () => api('/notifications/recent', { silencioso: true }),
+  leerTodos: () => api('/notifications/read-all', { method: 'POST', silencioso: true }),
 };
 
 export const Empleados = {

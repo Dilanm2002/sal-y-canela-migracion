@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DbService, HOY_EC, Params, Sql, genId, num } from '../../common/db/db.service';
 import { horaEc, hoyEc } from '../../common/utils/fechas';
+import { MultasMenuService } from '../catalogo/multas-menu.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { DescuentoDto, MovimientoDto, PagoNominaDto } from './dto/rrhh.dto';
 import {
@@ -32,6 +33,7 @@ export class RrhhService {
   constructor(
     private readonly db: DbService,
     private readonly rt: RealtimeService,
+    private readonly multasMenu: MultasMenuService,
   ) {}
 
   private validarRango(desde: string, hasta: string) {
@@ -45,6 +47,7 @@ export class RrhhService {
    */
   async miResumen(usuId: string, desde: string, hasta: string) {
     this.validarRango(desde, hasta);
+    await this.multasMenu.alDia();
     const [asistencias, descuentos, aFavor] = await Promise.all([
       this.db.query(
         `SELECT asis_fecha AS fecha, asis_entrada AS entrada, asis_salida AS salida FROM asistencias
@@ -157,8 +160,9 @@ export class RrhhService {
   }
 
   /** GET /employees/discounts?desde&hasta[&usuId] (y el alias /employees/:id/discounts). */
-  descuentos(desde: string, hasta: string, usuId?: string) {
+  async descuentos(desde: string, hasta: string, usuId?: string) {
     this.validarRango(desde, hasta);
+    await this.multasMenu.alDia();
     const p = new Params();
     const where = [`desc_fecha BETWEEN ${p.add(desde)} AND ${p.add(hasta)}`];
     if (usuId) where.push(`usu_id = ${p.add(usuId)}`);
@@ -195,6 +199,7 @@ export class RrhhService {
   /** GET /employees/:usuId/payroll-preview?desde&hasta */
   async previewNomina(usuId: string, desde: string, hasta: string) {
     this.validarRango(desde, hasta);
+    await this.multasMenu.alDia();
     const r = await this.db.one<{ dias: number; pago_dia: string | null; descuentos: string; adelanto_pendiente: string; saldo_anterior: string }>(
       `SELECT (SELECT count(*)::int FROM asistencias a
                 WHERE a.usu_id = e.usu_id AND a.asis_fecha BETWEEN $2 AND $3
