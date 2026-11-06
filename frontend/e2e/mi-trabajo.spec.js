@@ -20,6 +20,7 @@ test('el empleado ve su asistencia, multas y montos a favor, sin su pago', async
   await page.goto('/mi-cuenta');
   const seccion = page.getByRole('region', { name: 'Mi trabajo' }).or(page.locator('section.mt'));
   await expect(seccion.getByRole('heading', { name: 'Mi trabajo' })).toBeVisible();
+  await expect(seccion.getByRole('status').filter({ hasText: /Semana (en curso|pagada)/ })).toBeVisible();
   await expect(seccion.getByRole('group', { name: /^Días de / })).toBeVisible(); // tarjeta de asistencia
   await expect(seccion.getByRole('table', { name: /Entradas y salidas/ })).toBeVisible();
   await expect(seccion.locator('.mt-cuenta')).toContainText(`Multa de prueba ${suf}`);
@@ -43,4 +44,37 @@ test('el empleado ve su asistencia, multas y montos a favor, sin su pago', async
   // La API tampoco le entrega su pago
   const datos = await (await request.get(`${API}/attendance/mine?desde=2026-01-01&hasta=2030-12-31`, { headers: H(caj) })).json();
   expect(JSON.stringify(datos)).not.toMatch(/pago_dia|emp_pago_dia|subtotal/);
+});
+
+/** Al pagar la nómina el empleado ve «Semana pagada», le llega a la campanita y su contador vuelve a cero. */
+test('semana pagada: aparece en Mi trabajo y en la campanita, sin montos', async ({ page, request }, info) => {
+  const adm = await tokenDe(request, 'e2e_administrador');
+  const coc = await tokenDe(request, 'e2e_cocinero');
+  const H = (t) => ({ Authorization: `Bearer ${t}` });
+  const yo = await (await request.get(`${API}/auth/me`, { headers: H(coc) })).json();
+  await request.post(`${API}/attendance`, { headers: H(coc) }); // marca entrada de hoy
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+  const desde = '2020-01-01';
+  const p = await (await request.get(`${API}/employees/${yo.id}/payroll-preview?desde=${desde}&hasta=${hoy}`, { headers: H(adm) })).json();
+  if (p.dias > 0) {
+    const r = await request.post(`${API}/employees/${yo.id}/payroll`, {
+      headers: { ...H(adm), 'Idempotency-Key': crypto.randomUUID() },
+      data: { desde, hasta: hoy, dias: p.dias, subtotal: p.subtotal, descuentos: p.descuentos, adelanto: p.adelanto, saldoAnterior: p.saldoAnterior, montoEntregado: Math.max(0, p.total), metodoPago: 'transferencia' },
+    });
+    expect([201, 409]).toContain(r.status()); // el otro proyecto (celular/escritorio) pudo pagarla primero
+  }
+
+  await entrarComo(page, request, 'e2e_cocinero');
+  await page.goto('/mi-cuenta');
+  const semana = page.locator('section.mt').getByRole('status').filter({ hasText: 'Semana pagada' });
+  await expect(semana).toBeVisible();
+  await expect(semana).toContainText('La nueva semana empieza con tu próxima entrada');
+  await expect(semana).not.toContainText('$');
+  await expect(page.locator('.mt-tarjeta__dia.pagado').first()).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.locator('section.mt').screenshot({ path: `test-results/semana-pagada-${info.project.name}.png` });
+
+  await page.getByRole('button', { name: /^Notificaciones/ }).click();
+  await expect(page.getByRole('region', { name: 'Tus notificaciones' }).getByRole('listitem').filter({ hasText: 'Semana pagada' }).first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => v.id)).toEqual([]);
 });

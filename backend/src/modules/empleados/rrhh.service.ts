@@ -48,9 +48,9 @@ export class RrhhService {
   async miResumen(usuId: string, desde: string, hasta: string) {
     this.validarRango(desde, hasta);
     await this.multasMenu.alDia();
-    const [asistencias, descuentos, aFavor] = await Promise.all([
+    const [asistencias, descuentos, aFavor, semana, ultimoPago] = await Promise.all([
       this.db.query(
-        `SELECT asis_fecha AS fecha, asis_entrada AS entrada, asis_salida AS salida FROM asistencias
+        `SELECT asis_fecha AS fecha, asis_entrada AS entrada, asis_salida AS salida, asis_pagado AS pagado FROM asistencias
           WHERE usu_id = $1 AND asis_fecha BETWEEN $2 AND $3 AND asis_entrada IS NOT NULL ORDER BY asis_fecha DESC`,
         [usuId, desde, hasta],
       ),
@@ -65,8 +65,22 @@ export class RrhhService {
           WHERE usu_id = $1 AND (sp_monto > sp_pagado OR sp_fecha BETWEEN $2 AND $3) ORDER BY sp_fecha DESC, created_at DESC`,
         [usuId, desde, hasta],
       ),
+      // Semana en curso: los días trabajados que todavía no se pagan (al pagar la nómina vuelve a cero)
+      this.db.one<{ dias: number; desde: string | null }>(
+        `SELECT count(*)::int AS dias, to_char(min(asis_fecha), 'YYYY-MM-DD') AS desde FROM asistencias
+          WHERE usu_id = $1 AND asis_entrada IS NOT NULL AND NOT asis_pagado`,
+        [usuId],
+      ),
+      // Último pago: solo los días que cubrió (el primero y el último trabajados) y cuándo, nunca el monto
+      this.db.one<{ desde: string; hasta: string; fecha: string }>(
+        `SELECT to_char(coalesce(x.d, p.pago_desde), 'YYYY-MM-DD') AS desde, to_char(coalesce(x.h, p.pago_hasta), 'YYYY-MM-DD') AS hasta, p.created_at AS fecha
+           FROM (SELECT * FROM pagos_empleado WHERE usu_id = $1 ORDER BY created_at DESC LIMIT 1) p
+           LEFT JOIN LATERAL (SELECT min(a.asis_fecha) AS d, max(a.asis_fecha) AS h FROM asistencias a
+                               WHERE a.usu_id = p.usu_id AND a.asis_pagado AND a.asis_fecha BETWEEN p.pago_desde AND p.pago_hasta) x ON true`,
+        [usuId],
+      ),
     ]);
-    return { desde, hasta, asistencias, descuentos, aFavor };
+    return { desde, hasta, asistencias, descuentos, aFavor, semana: semana ?? { dias: 0, desde: null }, ultimoPago: ultimoPago ?? null };
   }
 
   /** 404 si el usuario no tiene ficha de empleado. */
@@ -329,7 +343,22 @@ export class RrhhService {
       return { pago: pago!, gastId };
     });
     if (r.gastId) this.rt.difundir('expenses:changed', { gastId: r.gastId, tipo: 'creado' });
+    await this.avisarSemanaPagada(usuId, dto.desde, dto.hasta);
     return r.pago;
+  }
+
+  /** Notificación en la campanita del empleado: su semana quedó pagada (sin montos). Si falla, el pago sigue. */
+  private async avisarSemanaPagada(usuId: string, desde: string, hasta: string) {
+    const dm = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
+    try {
+      await this.db.exec(
+        `INSERT INTO notificaciones (usu_id, notif_titulo, notif_mensaje, notif_tipo) VALUES ($1, $2, $3, 'info')`,
+        [usuId, 'Semana pagada', `Se registró el pago de tu semana del ${dm(desde)} al ${dm(hasta)}/${hasta.slice(0, 4)}. Tus próximos días cuentan para la nueva semana; míralo en tu perfil (Mi trabajo).`],
+      );
+      this.rt.aUsuario(usuId, 'notifications:new', { tipo: 'pago' });
+    } catch {
+      /* sin tabla de avisos: el pago ya quedó registrado */
+    }
   }
 
   /** GET /employees/payroll?desde&hasta: historial de pagos. */

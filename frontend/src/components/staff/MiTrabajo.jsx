@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { Asistencia } from '../../api/client';
+import { useCanal } from '../../context/RealtimeContext';
 import { ErrorState, useAsync } from '../ui';
-import { addDays, dinero, fechaLocalISO, fmtDate, fmtHora, num, parseDate, rangoMes, todayEc } from '../../utils/format';
+import { addDays, dinero, fechaLocalISO, fmtDate, fmtHora, num, parseDate, rangoMes, todayEc, TZ } from '../../utils/format';
 import './mi-trabajo.css';
 
 /** Minutos entre entrada y salida (null si falta la salida). */
@@ -11,6 +12,47 @@ const horas = (min) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2,
 /** «jue 5»: corto y sin ambigüedad dentro del mes que se está viendo. */
 const diaCorto = (s) => `${fmtDate(s, { weekday: 'short' }).replace('.', '')} ${Number(s.slice(8, 10))}`;
 const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const diaMes = (s) => fmtDate(s, { day: 'numeric', month: 'short' }).replace('.', '');
+/** «del 2 al 6 nov» (o «del 30 oct al 3 nov»). */
+const periodo = (d, h) => `del ${d.slice(5, 7) === h.slice(5, 7) ? Number(d.slice(8, 10)) : diaMes(d)} al ${diaMes(h)}`;
+
+/**
+ * La semana de pago: los días trabajados que faltan por pagar. Cuando el administrador paga la nómina
+ * queda «Semana pagada» y el contador vuelve a cero para la siguiente. Nunca muestra montos.
+ */
+function SemanaPago({ semana, ultimoPago }) {
+  const dias = semana?.dias ?? 0;
+  if (dias > 0) {
+    return (
+      <div className="mt-semana" role="status">
+        <Clock size={22} aria-hidden="true" />
+        <p>
+          <strong>Semana en curso</strong>
+          {dias} {dias === 1 ? 'día trabajado' : 'días trabajados'} por pagar{semana.desde ? `, desde el ${fmtDate(semana.desde, { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '')}` : ''}.
+          {ultimoPago && <small>Última semana pagada: {periodo(ultimoPago.desde, ultimoPago.hasta)}.</small>}
+        </p>
+      </div>
+    );
+  }
+  if (ultimoPago) {
+    const pagadaEl = new Date(ultimoPago.fecha).toLocaleDateString('es-EC', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
+    return (
+      <div className="mt-semana pagada" role="status">
+        <CheckCircle2 size={22} aria-hidden="true" />
+        <p>
+          <strong>Semana pagada</strong>
+          Tu semana {periodo(ultimoPago.desde, ultimoPago.hasta)} se pagó el {pagadaEl}. La nueva semana empieza con tu próxima entrada.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-semana" role="status">
+      <Clock size={22} aria-hidden="true" />
+      <p><strong>Semana en curso</strong>Todavía no tienes días por pagar. Se cuentan desde tu próxima entrada.</p>
+    </div>
+  );
+}
 
 /**
  * Perfil del empleado › Mi trabajo. Lo que la persona ve de sí misma en un mes:
@@ -32,6 +74,7 @@ export default function MiTrabajo({ nombre, rol }) {
   const titulo = (() => { const t = parseDate(desde).toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); })();
 
   const { data, loading, error, reload } = useAsync(() => Asistencia.mia(desde, hasta > hoy ? hoy : hasta), [desde, hasta]);
+  useCanal('notifications:new', reload); // p. ej. le pagaron la semana o le llegó una multa
   const asistencias = useMemo(() => data?.asistencias ?? [], [data]);
   const porDia = useMemo(() => new Map(asistencias.map((a) => [String(a.fecha).slice(0, 10), a])), [asistencias]);
   const multasPorDia = useMemo(() => new Set((data?.descuentos ?? []).map((d) => String(d.fecha).slice(0, 10))), [data]);
@@ -80,6 +123,8 @@ export default function MiTrabajo({ nombre, rol }) {
         <div className="mt__skel" aria-busy="true" aria-label="Cargando tu información" />
       ) : (
         <>
+          <SemanaPago semana={data?.semana} ultimoPago={data?.ultimoPago} />
+
           {/* Tarjeta de asistencia */}
           <div className="mt-tarjeta">
             <div className="mt-tarjeta__resumen">
@@ -92,8 +137,8 @@ export default function MiTrabajo({ nombre, rol }) {
                 if (!f) return <span key={`v${i}`} aria-hidden="true" />;
                 const a = porDia.get(f);
                 const multa = multasPorDia.has(f);
-                const etiqueta = `${fmtDate(f, { weekday: 'long', day: 'numeric' })}: ${a ? `entrada ${fmtHora(a.entrada)}${a.salida ? `, salida ${fmtHora(a.salida)}` : ', sin salida'}` : 'no trabajado'}${multa ? ', con multa' : ''}`;
-                const clase = `mt-tarjeta__dia${a ? ' trabajado' : ''}${f === hoy ? ' hoy' : ''}${f > hoy ? ' futuro' : ''}${marcado === f ? ' marcado' : ''}`;
+                const etiqueta = `${fmtDate(f, { weekday: 'long', day: 'numeric' })}: ${a ? `entrada ${fmtHora(a.entrada)}${a.salida ? `, salida ${fmtHora(a.salida)}` : ', sin salida'}${a.pagado ? ', pagado' : ', por pagar'}` : 'no trabajado'}${multa ? ', con multa' : ''}`;
+                const clase = `mt-tarjeta__dia${a ? ' trabajado' : ''}${a?.pagado ? ' pagado' : ''}${f === hoy ? ' hoy' : ''}${f > hoy ? ' futuro' : ''}${marcado === f ? ' marcado' : ''}`;
                 return a ? (
                   <button key={f} type="button" className={clase} onClick={() => verDia(f)} aria-label={etiqueta}>
                     {Number(f.slice(8, 10))}{multa && <span className="mt-tarjeta__multa" aria-hidden="true" />}
@@ -106,7 +151,8 @@ export default function MiTrabajo({ nombre, rol }) {
               })}
             </div>
             <p className="mt-tarjeta__leyenda">
-              <span><i className="trabajado" aria-hidden="true" /> Trabajado</span>
+              <span><i className="trabajado" aria-hidden="true" /> Por pagar</span>
+              <span><i className="pagado" aria-hidden="true" /> Pagado</span>
               <span><i className="multa" aria-hidden="true" /> Con multa</span>
             </p>
           </div>

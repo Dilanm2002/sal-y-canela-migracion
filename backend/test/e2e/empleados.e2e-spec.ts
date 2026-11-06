@@ -110,9 +110,20 @@ describeDb('Empleados, asistencia y nómina (E2E)', () => {
       expect(r409.status).toBe(409);
       expect(r409.headers['content-type']).toMatch(/application\/problem\+json/);
     }
+    // Mi trabajo antes del pago: la semana en curso tiene el día sin pagar
+    const mia = async () => (await http(app).get(`/attendance/mine?desde=${hoy}&hasta=${hoy}`).set(bearer(emp.token))).body;
+    expect(await mia()).toMatchObject({ semana: { dias: 1, desde: hoy }, ultimoPago: null });
+
     const clave = idem();
     const r = await http(app).post(`/employees/${emp.usuId}/payroll`).set(bearer(admin)).set(clave).send(cuerpo);
     expect(r.status).toBe(201);
+    // …y después: «Semana pagada» (sin montos), el contador vuelve a cero y llega a su campanita
+    const despues = await mia();
+    expect(despues).toMatchObject({ semana: { dias: 0, desde: null }, ultimoPago: { desde: hoy, hasta: hoy } });
+    expect(despues.asistencias[0].pagado).toBe(true);
+    expect(JSON.stringify(despues.ultimoPago)).not.toMatch(/monto|total|subtotal/);
+    const avisos = (await http(app).get('/notifications/recent').set(bearer(emp.token))).body as { notif_titulo: string; notif_mensaje: string }[];
+    expect(avisos.filter((n) => n.notif_titulo === 'Semana pagada')).toHaveLength(1);
     expect(Number(r.body.pago_total_calculado)).toBe(13);
     expect(Number(r.body.pago_diferencia)).toBe(3);
     const rep = await http(app).post(`/employees/${emp.usuId}/payroll`).set(bearer(admin)).set(clave).send(cuerpo);

@@ -12,6 +12,15 @@
 .mt__mes button:disabled { opacity: 0.3; cursor: not-allowed; }
 .mt button:focus-visible { outline: 3px solid rgba(169, 72, 26, 0.5); outline-offset: 2px; }
 
+/* Semana de pago: en curso (canela) o pagada (verde); sin montos */
+.mt-semana { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; padding: 14px 16px; border-radius: 14px; background: #FBEBDD; border: 1px solid #F1D3B8; color: var(--mt-cafe); }
+.mt-semana svg { flex: none; margin-top: 1px; color: var(--mt-canela); }
+.mt-semana p { margin: 0; font-size: 0.95rem; line-height: 1.5; }
+.mt-semana strong { display: block; font-size: 1.05rem; font-weight: 800; }
+.mt-semana small { display: block; margin-top: 4px; font-size: 0.84rem; color: var(--text-muted, #6B4A36); }
+.mt-semana.pagada { background: #E7F4EC; border-color: #BFE0CB; color: #14492F; }
+.mt-semana.pagada svg { color: var(--mt-verde); }
+
 /* Tarjeta de asistencia: papel con perforaciones arriba, como la del reloj */
 .mt-tarjeta { position: relative; margin-bottom: 18px; padding: 22px 16px 14px; border-radius: 6px 6px 16px 16px; background: var(--mt-papel); border: 1px solid var(--mt-linea); box-shadow: 0 2px 0 var(--mt-linea), 0 10px 24px rgba(59, 26, 8, 0.08); }
 .mt-tarjeta::before { content: ''; position: absolute; left: 14px; right: 14px; top: 8px; height: 6px; background: radial-gradient(circle, #EADCCD 2.5px, transparent 3px) 0 0 / 16px 6px repeat-x; }
@@ -24,12 +33,15 @@
 .mt-tarjeta__dia.futuro { border-style: solid; border-color: #F0E6DC; color: #C9B8A8; }
 .mt-tarjeta__dia.trabajado { border: 0; background: var(--mt-cafe); color: #fff; cursor: pointer; transition: transform 0.12s; }
 .mt-tarjeta__dia.trabajado:hover { background: #5A2D0C; }
+.mt-tarjeta__dia.pagado { background: var(--mt-verde); }
+.mt-tarjeta__dia.pagado:hover { background: #17573D; }
 .mt-tarjeta__dia.hoy { box-shadow: 0 0 0 2px var(--mt-canela); }
 .mt-tarjeta__dia.marcado { background: var(--mt-canela); }
 .mt-tarjeta__multa { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--mt-rojo); box-shadow: 0 0 0 1.5px var(--mt-papel); }
-.mt-tarjeta__leyenda { display: flex; gap: 16px; margin: 12px 0 0; font-size: 0.78rem; color: var(--text-muted, #6B4A36); }
+.mt-tarjeta__leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: 0.78rem; color: var(--text-muted, #6B4A36); }
 .mt-tarjeta__leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .mt-tarjeta__leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--mt-cafe); }
+.mt-tarjeta__leyenda i.pagado { background: var(--mt-verde); }
 .mt-tarjeta__leyenda i.multa { width: 8px; height: 8px; border-radius: 50%; background: var(--mt-rojo); }
 
 /* Bloques: listas sobrias con un filete arriba, sin tarjetas con sombra */
@@ -70,8 +82,9 @@
 /* Pantallas anchas: la tarjeta a la izquierda y las listas a la derecha */
 @media (min-width: 900px) {
   .mt { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 0 32px; align-items: start; }
-  .mt__cab, .mt > .mt__skel, .mt > .error-state { grid-column: 1 / -1; }
-  .mt-tarjeta { grid-row: 2 / span 2; position: sticky; top: calc(var(--header-h, 64px) + 16px); }
+  .mt__cab, .mt > .mt__skel, .mt > .error-state, .mt-semana { grid-column: 1 / -1; }
+  .mt-semana { grid-row: 2; }
+  .mt-tarjeta { grid-row: 3 / span 2; position: sticky; top: calc(var(--header-h, 64px) + 16px); }
   .mt-bloque { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .mt__skel { animation: none; } .mt-tabla td { transition: none; } }
