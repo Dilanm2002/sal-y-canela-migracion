@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, BellOff, ChevronRight, CircleAlert, Info, WalletCards } from 'lucide-react';
 import { Avisos } from '../../api/client';
@@ -70,7 +70,26 @@ export default function CampanaAvisos() {
   const [nuevasAlAbrir, setNuevasAlAbrir] = useState(() => new Set());
   const ref = useRef(null);
   const btnRef = useRef(null);
+  const panelRef = useRef(null);
   const panelId = useId();
+  // Pico que une el panel con la campanita (como el menú de la cuenta). Se mide porque en el celular el
+  // panel va a lo ancho de la pantalla y la campanita no está en su borde.
+  const [pico, setPico] = useState(null);
+  const medirPico = useCallback(() => {
+    const b = btnRef.current?.getBoundingClientRect();
+    const p = panelRef.current?.getBoundingClientRect();
+    if (b && p) setPico({ left: b.left + b.width / 2 - 7, top: p.top - 6 });
+  }, []);
+  useLayoutEffect(() => {
+    if (!open) { setPico(null); return undefined; }
+    medirPico();
+    window.addEventListener('resize', medirPico);
+    window.addEventListener('scroll', medirPico, true);
+    return () => {
+      window.removeEventListener('resize', medirPico);
+      window.removeEventListener('scroll', medirPico, true);
+    };
+  }, [open, medirPico]);
 
   const cargar = useCallback(() => {
     Avisos.recientes().then((r) => setLista(r ?? [])).catch(() => {});
@@ -141,8 +160,9 @@ export default function CampanaAvisos() {
         <Bell size={20} aria-hidden="true" />
         {sinLeer > 0 && <span className={`campana__n${late ? ' late' : ''}`} onAnimationEnd={() => setLate(false)} aria-hidden="true">{sinLeer > 9 ? '9+' : sinLeer}</span>}
       </button>
+      {open && pico && <span className="campana__pico" style={{ left: pico.left, top: pico.top }} aria-hidden="true" />}
       {open && (
-        <div className="campana__panel" id={panelId} role="region" aria-label="Tus notificaciones">
+        <div className="campana__panel" id={panelId} ref={panelRef} onAnimationEnd={medirPico} role="region" aria-label="Tus notificaciones">
           <div className="campana__head">
             <strong>Notificaciones</strong>
             {nuevas.length > 0 && <span className="campana__cuenta">{nuevas.length} {nuevas.length === 1 ? 'nueva' : 'nuevas'}</span>}

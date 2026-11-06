@@ -387,7 +387,7 @@ export class PedidosService {
         [u.sub, MULTA_SEUDONIMO, `Seudónimo en pedido: «${nombre}» (${donde})`],
       );
       const titulo = `Has sido multado con $${MULTA_SEUDONIMO.toFixed(2)}`;
-      const mensaje = 'Has sido multado por mal uso del sistema al tomar un pedido. Si deseas más información, ve a tu perfil (Mi trabajo) y encuentra el detalle.';
+      const mensaje = `Motivo: en el pedido de ${donde} escribiste «${nombre}» en lugar del nombre del cliente. Pregúntale su nombre y escríbelo. Se descontará de tu pago.`;
       let notifId: string | null = null;
       try {
         const n = await this.db.one<{ notif_id: string }>(

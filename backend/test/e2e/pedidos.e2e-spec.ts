@@ -320,7 +320,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(multa.desc_motivo).toContain('Señora lentes');
     const [aviso] = await avisos();
     expect(aviso.notif_titulo).toBe('Has sido multado con $0.25');
-    expect(aviso.notif_mensaje).toContain('ve a tu perfil (Mi trabajo)');
+    expect(aviso.notif_mensaje).toContain('«Señora lentes»');
 
     // Solo el dueño puede marcar su aviso; leído ya no aparece
     await http(app).post(`/notifications/${aviso.notif_id}/read`).set(bearer(cajero.token));
@@ -340,7 +340,7 @@ describeDb('Pedidos y catálogo (E2E)', () => {
       expect({ s: sin.status, b: sin.body }).toMatchObject({ s: 201 });
       pedidos.push(sin.body.pedId);
       expect(sin.body.multa).toMatchObject({ notif_id: null, notif_titulo: 'Has sido multado con $0.25' });
-      expect(sin.body.multa.notif_mensaje).toContain('mal uso del sistema');
+      expect(sin.body.multa.notif_mensaje).toContain('«Joven»');
       expect(await multas()).toHaveLength(1);
       expect(await avisos()).toEqual([]);
     } finally {
