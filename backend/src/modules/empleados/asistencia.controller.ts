@@ -34,6 +34,13 @@ export class AsistenciaController {
     return this.service.marcar(u.sub);
   }
 
+  @Get('mine')
+  @Scopes(SCOPES.ASISTENCIA_PROPIA)
+  @ApiOperation({ summary: 'Mi trabajo en un período: días con entrada y salida, multas y descuentos, montos a favor' })
+  mio(@CurrentUser() u: AuthUser, @Query() q: RangoFechasQueryDto) {
+    return this.service.miResumen(u.sub, q.desde, q.hasta);
+  }
+
   @Get()
   @Scopes(SCOPES.RRHH_GESTIONAR)
   @ApiOperation({ summary: 'Asistencias de todos en un rango de fechas' })

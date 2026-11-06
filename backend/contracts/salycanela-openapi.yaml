@@ -80,6 +80,33 @@ paths:
       summary: Asistencias de todos en un rango de fechas
       tags:
         - Asistencia
+  /attendance/mine:
+    get:
+      parameters:
+        - name: desde
+          required: true
+          in: query
+          schema:
+            example: '2026-10-01'
+            type: string
+        - name: hasta
+          required: true
+          in: query
+          schema:
+            example: '2026-10-31'
+            type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
+      summary: 'Mi trabajo en un período: días con entrada y salida, multas y descuentos, montos a favor'
+      tags:
+        - Asistencia
   /attendance/today:
     get:
       parameters: []

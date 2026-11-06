@@ -1,0 +1,49 @@
+/* Perfil del empleado › Mi trabajo (MiTrabajo.jsx). Primero el celular: tablas de 3-4 columnas que
+   caben en 360 px, sin desplazamiento horizontal. */
+.mt { margin-top: 20px; }
+.mt__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.mt__head h2 { margin: 0; font-family: var(--font-brand); font-size: 1.7rem; color: var(--brown-dark); }
+.mt__mes { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--border); }
+.mt__mes span { min-width: 140px; text-align: center; font-weight: 700; color: var(--brown-dark); font-size: 0.95rem; }
+.mt__mes button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--brown-dark); cursor: pointer; }
+.mt__mes button:hover:not(:disabled) { background: var(--cream, #F6EDE3); }
+.mt__mes button:disabled { opacity: 0.35; cursor: not-allowed; }
+.mt__mes button:focus-visible { outline: 3px solid rgba(169, 72, 26, 0.45); outline-offset: 1px; }
+
+.mt__kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.mt__kpi { margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(59, 26, 8, 0.05); }
+.mt__kpi dt { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted, #6B4A36); }
+.mt__kpi dt svg { flex: none; color: var(--primary); }
+.mt__kpi dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 800; color: var(--brown-dark); font-variant-numeric: tabular-nums; }
+.mt__kpi--neg dd { color: #B42318; }
+.mt__kpi--pos dd { color: #1E6B4C; }
+
+.mt__bloque { margin-bottom: 14px; padding: 14px; border-radius: 16px; background: #fff; border: 1px solid var(--border); }
+.mt__bloque h3 { margin: 0 0 10px; font-size: 1rem; color: var(--brown-dark); }
+.mt__tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.mt__tabla th { padding: 8px 6px; text-align: left; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, #6B4A36); border-bottom: 2px solid var(--border); }
+.mt__tabla td { padding: 10px 6px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); line-height: 1.4; }
+.mt__tabla tr:last-child td { border-bottom: 0; }
+.mt__tabla .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mt__tabla .nowrap { white-space: nowrap; }
+.mt__neg { color: #B42318; font-weight: 700; }
+.mt__pos { color: #1E6B4C; font-weight: 700; }
+.mt__falta { color: #8A4A06; font-weight: 600; }
+.mt__estado { display: block; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #FFF4E0; color: #8A4A06; font-size: 0.72rem; font-weight: 700; }
+.mt__estado.hecho { background: #F1EDE9; color: #5C4A3E; }
+.mt__estado.favor { background: #E7F4EE; color: #1E6B4C; }
+.mt__vacio { margin: 0; color: var(--muted, #6B4A36); font-size: 0.9rem; }
+.mt__skel { height: 320px; border-radius: 16px; background: linear-gradient(90deg, #F3EAE1, #FBF6F1, #F3EAE1); background-size: 200% 100%; animation: mt-brillo 1.4s infinite; }
+@keyframes mt-brillo { to { background-position: -200% 0; } }
+
+@media (min-width: 760px) {
+  .mt__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mt__bloque { padding: 18px 20px; }
+  .mt__tabla { font-size: 0.92rem; }
+}
+/* Pantallas anchas: multas y montos a favor lado a lado */
+@media (min-width: 960px) {
+  .mt__dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .mt__dos .mt__bloque { margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .mt__skel { animation: none; } }

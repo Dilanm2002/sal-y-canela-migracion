@@ -389,6 +389,8 @@ export const Asistencia = {
   /** → { tipo: 'entrada'|'salida'|'completa', entrada, salida } */
   marcar: () => api('/attendance', { method: 'POST' }),
   list: (desde, hasta) => api(`/attendance${qs({ desde, hasta })}`),
+  /** Mi trabajo del período: { asistencias, descuentos, aFavor } (sin pago ni ganancias) */
+  mia: (desde, hasta) => api(`/attendance/mine${qs({ desde, hasta })}`),
 };
 
 /** Recursos humanos y nómina (rrhh:gestionar). `usuId` = usu_id del empleado. */

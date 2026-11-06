@@ -38,6 +38,34 @@ export class RrhhService {
     if (!rangoValido(desde, hasta)) throw new BadRequestException(MSG_RANGO_FECHAS);
   }
 
+  /**
+   * GET /attendance/mine: lo que el propio empleado puede ver de su trabajo en un período: días con
+   * entrada y salida, multas y descuentos con su motivo, y montos a favor (los pendientes de cualquier
+   * fecha y los del período). Nunca su pago por día ni cuánto gana: eso es solo del administrador.
+   */
+  async miResumen(usuId: string, desde: string, hasta: string) {
+    this.validarRango(desde, hasta);
+    const [asistencias, descuentos, aFavor] = await Promise.all([
+      this.db.query(
+        `SELECT asis_fecha AS fecha, asis_entrada AS entrada, asis_salida AS salida FROM asistencias
+          WHERE usu_id = $1 AND asis_fecha BETWEEN $2 AND $3 AND asis_entrada IS NOT NULL ORDER BY asis_fecha DESC`,
+        [usuId, desde, hasta],
+      ),
+      this.db.query(
+        `SELECT desc_id AS id, desc_fecha AS fecha, desc_motivo AS motivo, desc_monto AS monto, desc_aplicado AS descontado
+           FROM descuentos_empleado WHERE usu_id = $1 AND desc_fecha BETWEEN $2 AND $3 ORDER BY desc_fecha DESC, created_at DESC`,
+        [usuId, desde, hasta],
+      ),
+      this.db.query(
+        `SELECT sp_id AS id, sp_fecha AS fecha, sp_motivo AS motivo, sp_monto AS monto, (sp_monto - sp_pagado) AS pendiente
+           FROM saldos_pendientes_empleado
+          WHERE usu_id = $1 AND (sp_monto > sp_pagado OR sp_fecha BETWEEN $2 AND $3) ORDER BY sp_fecha DESC, created_at DESC`,
+        [usuId, desde, hasta],
+      ),
+    ]);
+    return { desde, hasta, asistencias, descuentos, aFavor };
+  }
+
   /** 404 si el usuario no tiene ficha de empleado. */
   private async exigirEmpleado(usuId: string, sql: Sql = this.db) {
     const e = await sql.one('SELECT 1 FROM empleados e JOIN usuarios u ON u.usu_id = e.usu_id WHERE u.usu_id = $1', [usuId]);

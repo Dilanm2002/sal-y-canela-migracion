@@ -13,6 +13,7 @@ import { dinero, fmtDate, fmtHora, initials, num, round2, textoMesa } from '../u
 import { lineIdDe } from '../utils/reglas-pedido';
 import { LIMITES, limpiar, password as validarPassword, PASSWORD_MIN } from '../utils/validation';
 import '../components/publico/publico.css';
+import MiTrabajo from '../components/staff/MiTrabajo';
 
 /** Línea de la API (03 §17.7) → opciones en camelCase del carrito. */
 const opcionesDe = (item) => (item.opciones ?? []).map((o) => ({
@@ -250,6 +251,9 @@ export default function MiCuenta() {
             </dl>
           )}
         </header>
+
+        {/* El personal ve su asistencia, multas y montos a favor (no su pago) */}
+        {!esCliente && <MiTrabajo />}
 
         {!sinPedidos && (
         <div>
