@@ -14,7 +14,7 @@ import { LIMITES } from '../utils/validation';
 import { useAdmin } from './AdminLayout';
 import CategoriaModal from './negocio/CategoriaModal';
 import PlatoModal from './negocio/PlatoModal';
-import { SIN_CATEGORIA, agruparPorCategoria, colorDeCategoria, esNuevo, estaAgotado, estaOculto, ordenarCategorias, sinAcentos, stockBajo } from './negocio/comun';
+import { SIN_CATEGORIA, agruparPorCategoria, relevanciaPlato, colorDeCategoria, esNuevo, estaAgotado, estaOculto, ordenarCategorias, sinAcentos, stockBajo } from './negocio/comun';
 import './negocio/negocio.css';
 import { ResumenModulo } from './kit';
 
@@ -155,17 +155,26 @@ export default function ProductosAdmin({ onAjustarStock }) {
   };
 
   const filtrados = useMemo(() => {
-    const t = sinAcentos(dq);
+    const t = sinAcentos(dq).trim();
     return lista.filter((p) =>
       (!cat || (p.cat_nombre || SIN_CATEGORIA) === cat) &&
       (filtro === 'todos' ||
         (filtro === 'visibles' && !estaOculto(p)) ||
         (filtro === 'ocultos' && estaOculto(p)) ||
         (filtro === 'agotados' && !estaOculto(p) && estaAgotado(p))) &&
-      (!t || sinAcentos(p.plat_nombre).includes(t) || sinAcentos(p.plat_tag).includes(t) || sinAcentos(p.plat_descripcion).includes(t)),
+      (!t || relevanciaPlato(p, t) > 0),
     );
   }, [lista, dq, cat, filtro]);
-  const grupos = useMemo(() => agruparPorCategoria(filtrados), [filtrados]);
+  // Buscando: primero lo que coincide en el nombre (su categoría arriba y el plato primero en ella);
+  // lo que solo lo menciona en la descripción o los ingredientes, después
+  const grupos = useMemo(() => {
+    const g = agruparPorCategoria(filtrados);
+    if (!sinAcentos(dq).trim()) return g;
+    const rel = (p) => relevanciaPlato(p, dq);
+    return g
+      .map(([nombre, items]) => [nombre, [...items].sort((a, b) => rel(b) - rel(a))])
+      .sort(([, a], [, b]) => rel(b[0]) - rel(a[0]));
+  }, [filtrados, dq]);
   const nombresCat = useMemo(
     () => ordenarCategorias([...new Set([...categorias.map((c) => c.cat_nombre), ...lista.map((p) => p.cat_nombre || SIN_CATEGORIA)])]),
     [categorias, lista],

@@ -2378,6 +2378,18 @@ components:
           type: array
           items:
             type: string
+        descuentosIngredientes:
+          type: array
+          description: Descuento al quitar cada ingrediente; los que no vienen quedan en 0
+          items:
+            type: object
+            properties:
+              nombre:
+                type: string
+                example: Jugo
+              monto:
+                type: number
+                example: 0.5
         gruposOpciones:
           description: Solo se guardan los grupos con 2 o más opciones
           type: array
@@ -2441,6 +2453,18 @@ components:
           type: array
           items:
             type: string
+        descuentosIngredientes:
+          type: array
+          description: Descuento al quitar cada ingrediente; los que no vienen quedan en 0
+          items:
+            type: object
+            properties:
+              nombre:
+                type: string
+                example: Jugo
+              monto:
+                type: number
+                example: 0.5
         gruposOpciones:
           description: Solo se guardan los grupos con 2 o más opciones
           type: array

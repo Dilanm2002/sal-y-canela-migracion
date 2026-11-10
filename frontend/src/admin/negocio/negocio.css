@@ -193,6 +193,15 @@
 .fform-foto__quitar { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1.5px solid #F2C4BE; border-radius: 10px; background: #fff; color: #B42318; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
 .fform-foto__quitar:hover { background: #FDF0EE; }
 .fform-ing { display: flex; gap: 8px; }
+/* Descuento por ingrediente quitado */
+.fform-desc { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: #FBF6F0; }
+.fform-desc legend { padding: 0 4px; font-weight: 700; font-size: 0.9rem; color: var(--brown-dark); }
+.fform-desc__ayuda { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-muted); }
+.fform-desc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fform-desc li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fform-desc label { font-size: 0.9rem; }
+.fform-desc__monto { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #1E6B4C; }
+.fform-desc__monto .input { width: 92px; text-align: right; }
 .fform-ing .input { flex: 1; min-width: 0; }
 .fform-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .fform-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1.5px solid #F0D9BF; border-radius: 999px; background: #FFF4E8; font-size: 0.9rem; font-weight: 600; color: var(--brown-dark); }

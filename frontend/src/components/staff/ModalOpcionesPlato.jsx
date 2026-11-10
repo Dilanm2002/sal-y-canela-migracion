@@ -22,7 +22,7 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
   });
   const [paraLlevar, setParaLlevar] = useState(!!inicial?.paraLlevar);
 
-  const exclusiones = ingredientes.filter((i) => excluidos.has(i.ing_id)).map((i) => ({ id: i.ing_id, nombre: i.ing_nombre }));
+  const exclusiones = ingredientes.filter((i) => excluidos.has(i.ing_id)).map((i) => ({ id: i.ing_id, nombre: i.ing_nombre, descuento: num(i.pi_descuento) }));
   const opciones = grupos
     .map((g) => {
       const op = (g.opciones ?? []).find((o) => o.opcion_id === elegidas[g.grupo_id]);
@@ -30,7 +30,7 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
     })
     .filter(Boolean);
   // Con el envase si es un almuerzo para llevar (esta línea o todo el pedido)
-  const precio = precioLinea({ precio: num(plato.plat_precio), categoria: plato.cat_nombre }, exclusiones, (mostrarParaLlevar && paraLlevar) || pedidoParaLlevar);
+  const precio = precioLinea({ precio: num(plato.plat_precio), categoria: plato.cat_nombre, ingredientes: plato.ingredientes }, exclusiones, (mostrarParaLlevar && paraLlevar) || pedidoParaLlevar);
   const esAlmuerzo = plato.cat_nombre === CATEGORIA_ALMUERZOS;
 
   const toggle = (id) =>
@@ -105,6 +105,7 @@ export default function ModalOpcionesPlato({ plato, inicial, onClose, onConfirm,
                     <span className="opc-ing__nombre">{i.ing_nombre}</span>
                     {!incluido && <span className="opc-ing__sin">Sin</span>}
                     {sopa && <span className="opc-ing__nota">Sin sopa −{dinero(DESCUENTO_SOPA_ALMUERZO)} · Individual</span>}
+                    {!sopa && num(i.pi_descuento) > 0 && <span className="opc-ing__nota">Sin {i.ing_nombre.toLowerCase()} −{dinero(num(i.pi_descuento))}</span>}
                   </label>
                 );
               })}

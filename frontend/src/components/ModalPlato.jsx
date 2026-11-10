@@ -5,6 +5,7 @@ import { CategoryIcon } from '../utils/icons';
 import { calcularPrecioConExclusiones, CATEGORIA_ALMUERZOS, DESCUENTO_SOPA_ALMUERZO, esSopa } from '../utils/reglas-pedido';
 import { Alert, useFocusTrap } from './ui';
 import { precioTxt } from './publico/catalogo';
+import { dinero } from '../utils/format';
 import EtiquetaPlato from './publico/EtiquetaPlato';
 import './publico/publico.css';
 
@@ -32,7 +33,9 @@ function DetallePlato({ p, onClose, onAgregar }) {
 
   const puedeExcluir = p.permiteExcluir && p.ingredientes.length > 0;
   const exclusiones = p.ingredientes.filter((i) => excluidos.includes(i.id));
-  const precio = calcularPrecioConExclusiones({ precio: p.precio, categoria: p.categoria }, exclusiones);
+  const precio = calcularPrecioConExclusiones({ precio: p.precio, categoria: p.categoria, ingredientes: p.ingredientes }, exclusiones);
+  // Ahorro por ingredientes quitados con descuento propio (p. ej. sin jugo −$0.50); la sopa tiene su aviso aparte
+  const ahorro = exclusiones.filter((e) => !(p.categoria === CATEGORIA_ALMUERZOS && esSopa(e.nombre)) && e.descuento > 0);
   const esSegundo = p.categoria === CATEGORIA_ALMUERZOS && exclusiones.some((e) => esSopa(e.nombre));
   const opcionesElegidas = p.grupos
     .map((g) => {
@@ -83,7 +86,7 @@ function DetallePlato({ p, onClose, onAgregar }) {
                   return (
                     <label key={i.id} className={`ing-chip ${fuera ? 'excluido' : ''}`}>
                       <input type="checkbox" checked={!fuera} onChange={() => alternar(i.id)} disabled={p.agotado} />
-                      <span>{i.nombre}<span className="sr-only">{fuera ? ' (excluido)' : ''}</span></span>
+                      <span>{i.nombre}{i.descuento > 0 && <small className="ing-chip__desc"> −{dinero(i.descuento)}</small>}<span className="sr-only">{fuera ? ' (excluido)' : ''}{i.descuento > 0 ? `, quitarlo baja ${dinero(i.descuento)}` : ''}</span></span>
                     </label>
                   );
                 })}
@@ -119,6 +122,11 @@ function DetallePlato({ p, onClose, onAgregar }) {
           {esSegundo && (
             <Alert tone="info" title="Se cobra como Segundo (Individual)">
               Sin la sopa, el almuerzo cuesta ${DESCUENTO_SOPA_ALMUERZO.toFixed(2)} menos.
+            </Alert>
+          )}
+          {ahorro.length > 0 && (
+            <Alert tone="info" title={`Pagas ${dinero(ahorro.reduce((t, e) => t + e.descuento, 0))} menos`}>
+              Sin {ahorro.map((e) => e.nombre.toLowerCase()).join(' ni ')}, el plato cuesta menos.
             </Alert>
           )}
           {p.agotado && <Alert tone="warning">Este plato está agotado por hoy.</Alert>}

@@ -60,6 +60,23 @@ export const ordenarPlatosDeCategoria = (cat, lista) => {
   });
 };
 
+/**
+ * Relevancia de un plato para una búsqueda (0 = no coincide). Cada palabra se busca por separado, en
+ * cualquier orden y sin tildes ni mayúsculas («cafe leche» encuentra «Café con Leche»):
+ * 4 = el nombre contiene la frase completa · 3 = todas las palabras están en el nombre ·
+ * 1 = están entre nombre, etiqueta, categoría, ingredientes y descripción.
+ */
+export function relevanciaPlato(p, consulta) {
+  const frase = sinAcentos(consulta).trim().replace(/\s+/g, ' ');
+  if (!frase) return 1;
+  const palabras = frase.split(' ');
+  const nombre = sinAcentos(p.plat_nombre);
+  if (nombre.includes(frase)) return 4;
+  if (palabras.every((w) => nombre.includes(w))) return 3;
+  const todo = sinAcentos([p.plat_nombre, p.plat_tag, p.cat_nombre, p.plat_descripcion, ...(p.ingredientes ?? []).map((i) => i.ing_nombre ?? i.nombre)].filter(Boolean).join(' '));
+  return palabras.every((w) => todo.includes(w)) ? 1 : 0;
+}
+
 /** Agrupa platos por categoría respetando el orden del negocio → [[categoria, platos[]], …]. */
 export const agruparPorCategoria = (platos) => {
   const mapa = new Map();

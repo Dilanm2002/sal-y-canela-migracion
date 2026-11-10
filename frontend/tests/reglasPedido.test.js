@@ -40,3 +40,16 @@ test('almuerzo para llevar = +$0.25 de envase (solo Almuerzos, igual que el serv
   assert.equal(precioLinea(almuerzo, ['Sopa del día'], true), 3.25);
   assert.equal(precioLinea({ precio: 1.5, categoria: 'Bebidas' }, [], true), 1.5);
 });
+
+test('descuento por ingrediente: Desayuno Continental sin jugo −$0.50 (igual que el backend)', async () => {
+  const { calcularPrecioConExclusiones, precioLinea } = await import('../src/utils/reglas-pedido.js');
+  const desayuno = { precio: 3.5, categoria: 'Desayunos', ingredientes: [{ id: 'j', nombre: 'Jugo', descuento: 0.5 }, { id: 'p', nombre: 'Pan', descuento: 0 }] };
+  assert.equal(calcularPrecioConExclusiones(desayuno, [{ id: 'j', nombre: 'Jugo' }]), 3);
+  assert.equal(calcularPrecioConExclusiones(desayuno, ['jugo']), 3);
+  assert.equal(calcularPrecioConExclusiones(desayuno, [{ id: 'p', nombre: 'Pan' }]), 3.5);
+  // Forma de la API (mesero): pi_descuento como texto
+  assert.equal(precioLinea({ precio: 3.5, categoria: 'Desayunos', ingredientes: [{ ing_id: 'j', ing_nombre: 'Jugo', pi_descuento: '0.50' }] }, [{ id: 'j', nombre: 'Jugo' }]), 3);
+  // La sopa del almuerzo no se descuenta dos veces
+  const almuerzo = { precio: 3.5, categoria: 'Almuerzos', ingredientes: [{ id: 's', nombre: 'Sopa', descuento: 0.5 }] };
+  assert.equal(calcularPrecioConExclusiones(almuerzo, [{ id: 's', nombre: 'Sopa' }]), 3);
+});

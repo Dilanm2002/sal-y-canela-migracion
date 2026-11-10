@@ -55,6 +55,19 @@ export class PlatosQueryDto {
   todos?: boolean;
 }
 
+/** Cuánto baja el precio del plato si el cliente quita este ingrediente (p. ej. el jugo: 0.50). */
+export class DescuentoIngredienteDto {
+  @ApiProperty({ example: 'Jugo' })
+  @Transform(trim) @IsString({ message: 'nombre del ingrediente debe ser texto' })
+  @MaxLength(60, { message: 'nombre del ingrediente: hasta 60 caracteres' })
+  nombre!: string;
+
+  @ApiProperty({ example: 0.5 })
+  @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }, { message: 'el descuento debe ser un número con hasta 2 decimales' })
+  @Min(0, { message: 'el descuento no puede ser negativo' }) @Max(50, { message: 'el descuento no puede superar $50' })
+  monto!: number;
+}
+
 export class GrupoOpcionesDto {
   @ApiProperty({ example: 'Bebida' })
   @Transform(trim) @IsString({ message: 'nombre del grupo es obligatorio' })
@@ -125,6 +138,12 @@ export class CrearPlatoDto {
   @IsString({ each: true, message: 'ingredientes debe contener solo textos' })
   @MaxLength(60, { each: true, message: 'ingredientes: cada nombre puede tener hasta 60 caracteres' })
   ingredientes?: string[];
+
+  @ApiPropertyOptional({ type: [DescuentoIngredienteDto], description: 'Descuento al quitar cada ingrediente; los que no vienen quedan en 0' })
+  @IsOptional() @IsArray({ message: 'descuentosIngredientes debe ser una lista' })
+  @ArrayMaxSize(50, { message: 'descuentosIngredientes admite como máximo 50 elementos' })
+  @ValidateNested({ each: true }) @Type(() => DescuentoIngredienteDto)
+  descuentosIngredientes?: DescuentoIngredienteDto[];
 
   @ApiPropertyOptional({ type: [GrupoOpcionesDto], description: 'Solo se guardan los grupos con 2 o más opciones' })
   @IsOptional() @IsArray({ message: 'gruposOpciones debe ser una lista' })

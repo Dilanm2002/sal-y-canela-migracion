@@ -67,7 +67,7 @@ export function lineaDesdePlato(plato, { exclusiones = [], opciones = [], paraLl
     plat_nombre: plato.plat_nombre,
     cat_nombre: plato.cat_nombre,
     cantidad: 1,
-    precio_unit: precioLinea({ precio: num(plato.plat_precio), categoria: plato.cat_nombre }, exclusiones, paraLlevar || pedidoParaLlevar),
+    precio_unit: precioLinea({ precio: num(plato.plat_precio), categoria: plato.cat_nombre, ingredientes: plato.ingredientes }, exclusiones, paraLlevar || pedidoParaLlevar),
     para_llevar: !!paraLlevar,
     exclusiones,
     opciones,

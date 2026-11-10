@@ -7,13 +7,19 @@
  * Regla fija del negocio: un almuerzo (sopa + segundo) vale $0.50 menos si se pide SIN la sopa
  * ("Individual" / "Segundo"). Aplica solo a platos de la categoría exacta 'Almuerzos' y a
  * ingredientes excluidos cuyo nombre contenga "sopa" (sin importar mayúsculas ni acentos).
- * NO usa plato_ingredientes.pi_descuento.
+ *
+ * Además, cada ingrediente de un plato puede tener su propio descuento si el cliente lo quita
+ * (plato_ingredientes.pi_descuento, p. ej. Desayuno Continental sin jugo: −$0.50). Se suma una vez por
+ * ingrediente quitado; la sopa de un almuerzo usa solo la regla fija de arriba (no se descuenta dos veces).
  */
 export const DESCUENTO_SOPA_ALMUERZO = 0.5;
 export const CATEGORIA_ALMUERZOS = 'Almuerzos';
 
 /** Exclusión tal como llega: nombre suelto o `{ id?, nombre }` (ambas formas conviven). */
-export type Exclusion = string | { id?: string; nombre?: string | null } | null | undefined;
+export type Exclusion = string | { id?: string; nombre?: string | null; descuento?: number | string | null } | null | undefined;
+/** Ingrediente del plato con su descuento al quitarlo (forma de la API o normalizada). */
+export interface IngredientePrecio { ing_id?: string; id?: string; ing_nombre?: string; nombre?: string; pi_descuento?: number | string | null; descuento?: number | string | null }
+type ProductoPrecio = { precio: number; categoria?: string | null; ingredientes?: IngredientePrecio[] | null };
 
 export type TipoLinea = 'Almuerzo' | 'Segundo' | null;
 
@@ -31,11 +37,31 @@ export function formatoExclusiones(exclusiones: Exclusion[] = []): { individual:
   return { individual, resto };
 }
 
-/** Precio final con exclusiones (literal del estático). `producto = { precio, categoria }`. */
-export function calcularPrecioConExclusiones(producto: { precio: number; categoria?: string | null }, exclusiones: Exclusion[] = []): number {
+const minus = (t: string | null | undefined) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+/** Descuento por quitar un ingrediente: el que trae la exclusión o el del plato (por id o nombre). */
+function descuentoDe(producto: ProductoPrecio, excl: Exclusion): number {
+  if (excl && typeof excl === 'object' && excl.descuento != null) return Number(excl.descuento) || 0;
+  const id = typeof excl === 'object' ? excl?.id : undefined;
+  const nombre = minus(nombreDe(excl));
+  const ing = (producto.ingredientes ?? []).find((i) => (id && (i.ing_id ?? i.id) === id) || (nombre && minus(i.ing_nombre ?? i.nombre) === nombre));
+  return Number(ing?.pi_descuento ?? ing?.descuento ?? 0) || 0;
+}
+
+/** Precio final con exclusiones: regla de la sopa + descuento propio de cada ingrediente quitado. */
+export function calcularPrecioConExclusiones(producto: ProductoPrecio, exclusiones: Exclusion[] = []): number {
   const esAlmuerzo = producto?.categoria === CATEGORIA_ALMUERZOS;
+  const lista = (exclusiones || []).filter(Boolean);
   // Una sola vez por línea aunque se excluyan dos ingredientes con «sopa» en el nombre
-  const descuento = esAlmuerzo && (exclusiones || []).some((excl) => esSopa(nombreDe(excl))) ? DESCUENTO_SOPA_ALMUERZO : 0;
+  let descuento = esAlmuerzo && lista.some((excl) => esSopa(nombreDe(excl))) ? DESCUENTO_SOPA_ALMUERZO : 0;
+  const vistos = new Set<string>();
+  for (const excl of lista) {
+    const clave = (typeof excl === 'object' && excl?.id) || minus(nombreDe(excl));
+    if (!clave || vistos.has(clave)) continue;
+    vistos.add(clave);
+    if (esAlmuerzo && esSopa(nombreDe(excl))) continue;
+    descuento += descuentoDe(producto, excl);
+  }
   return Math.max(0, Math.round((producto.precio - descuento) * 100) / 100);
 }
 
@@ -48,7 +74,7 @@ export const recargoParaLlevar = (categoria: string | null | undefined, paraLlev
   paraLlevar && categoria === CATEGORIA_ALMUERZOS ? RECARGO_PARA_LLEVAR : 0;
 
 /** Precio unitario final de una línea: regla de la sopa + recargo por envase si va para llevar. */
-export function precioLinea(producto: { precio: number; categoria?: string | null }, exclusiones: Exclusion[] = [], paraLlevar = false): number {
+export function precioLinea(producto: ProductoPrecio, exclusiones: Exclusion[] = [], paraLlevar = false): number {
   return Math.round((calcularPrecioConExclusiones(producto, exclusiones) + recargoParaLlevar(producto.categoria, paraLlevar)) * 100) / 100;
 }
 

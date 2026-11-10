@@ -279,9 +279,10 @@ export function Footer() {
 const SIN_FOOTER = /^\/(caja|mesero|cocina|login|registro)(\/|$)/;
 
 export default function PublicLayout() {
-  const { pathname, hash, key } = useLocation();
+  const { pathname, hash, key, search } = useLocation();
   const mainRef = useRef(null);
   const first = useRef(true);
+  const previa = useRef({ pathname, hash, search });
   // Al navegar: arriba del todo y foco en <main> para que el lector anuncie la vista nueva.
   // En la carga inicial no se mueve el foco (el navegador ya empieza en el documento).
   // Con #ancla (p. ej. /#menu-del-dia o /?q=…#menu) React Router no desplaza: se busca el id
@@ -290,6 +291,11 @@ export default function PublicLayout() {
   useEffect(() => {
     const inicial = first.current;
     first.current = false;
+    // Solo cambió la búsqueda (el buscador escribe ?q= mientras se teclea): no es otra vista, así que
+    // ni se mueve el foco (si no, se perdía en cada letra) ni se sube la página
+    const antes = previa.current;
+    previa.current = { pathname, hash, search };
+    if (!inicial && antes.pathname === pathname && antes.hash === hash && antes.search !== search) return undefined;
     if (!inicial) mainRef.current?.focus({ preventScroll: true });
     if (!hash) {
       window.scrollTo(0, 0);
@@ -320,7 +326,7 @@ export default function PublicLayout() {
       window.removeEventListener('touchstart', cancelar, opts);
       window.removeEventListener('keydown', cancelar);
     };
-  }, [pathname, hash, key]);
+  }, [pathname, hash, key, search]);
   return (
     <div className="site-shell">
       <a href="#main" className="skip-link">Saltar al contenido</a>

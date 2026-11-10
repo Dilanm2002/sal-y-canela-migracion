@@ -237,6 +237,41 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     expect(p.items.find((i) => Number(i.precio_unit) === 3.25)!.exclusiones[0].nombre).toMatch(/sopa/i);
   });
 
+  it('descuento por ingrediente: Desayuno sin jugo cuesta $0.50 menos (lo fija el admin en el plato)', async () => {
+    const crear = await http(app).post('/platos').set(bearer(admin.token)).send({
+      categoria: 'Desayunos', nombre: `qa desayuno e2e ${randomBytes(3).toString('hex')}`, precio: 3.5, stockInicial: 5,
+      ingredientes: ['Jugo', 'Pan'], descuentosIngredientes: [{ nombre: 'jugo', monto: 0.5 }],
+    });
+    expect({ s: crear.status, b: crear.body }).toMatchObject({ s: 201 });
+    const desayunoId = crear.body.plat_id as string;
+    const ings = crear.body.ingredientes as { ing_id: string; ing_nombre: string; pi_descuento: string }[];
+    const jugo = ings.find((i) => i.ing_nombre === 'Jugo')!;
+    const pan = ings.find((i) => i.ing_nombre === 'Pan')!;
+    expect(Number(jugo.pi_descuento)).toBe(0.5);
+    expect(Number(pan.pi_descuento)).toBe(0);
+    const desayunoPedidos: string[] = [];
+    try {
+      const pedir = async (exclusiones: string[]) => {
+        const r = await http(app).post('/pedidos').set(bearer(mesero.token)).send({ paraLlevar: true, nombre: 'María José', items: [{ plat_id: desayunoId, cantidad: 1, exclusiones }] });
+        expect({ s: r.status, b: r.body }).toMatchObject({ s: 201 });
+        desayunoPedidos.push(r.body.pedId);
+        return Number(r.body.total ?? r.body.ped_total);
+      };
+      expect(await pedir([jugo.ing_id])).toBe(3); // sin jugo
+      expect(await pedir([pan.ing_id])).toBe(3.5); // quitar el pan no cambia el precio
+      // Al editar el plato sin el descuento, el jugo deja de bajar el precio
+      expect((await http(app).patch(`/platos/${desayunoId}`).set(bearer(admin.token)).send({ descuentosIngredientes: [] })).status).toBe(200);
+      expect(await pedir([jugo.ing_id])).toBe(3.5);
+    } finally {
+      await borrarPedidos(app, desayunoPedidos);
+      await db(app).tx(async (tx) => {
+        await tx.exec('DELETE FROM plato_ingredientes WHERE plat_id = $1', [desayunoId]);
+        await tx.exec('DELETE FROM productos WHERE plat_id = $1', [desayunoId]);
+        await tx.exec('DELETE FROM platos WHERE plat_id = $1', [desayunoId]);
+      });
+    }
+  });
+
   it('stock insuficiente → 409 con el mensaje del estático; plato inexistente → 400', async () => {
     const r = await http(app).post('/pedidos').set(bearer(cajero.token)).send({ paraLlevar: true, nombre: 'QA', items: [{ plat_id: platId, cantidad: 50 }] });
     expect({ s: r.status, b: r.body }).toMatchObject({ s: 409 });

@@ -82,3 +82,36 @@ describe('recargo por envase (almuerzo para llevar +$0.25)', () => {
     expect(recargoParaLlevar(null, true)).toBe(0);
   });
 });
+
+describe('descuento por ingrediente quitado (plato_ingredientes.pi_descuento)', () => {
+  const desayuno = {
+    precio: 3.5,
+    categoria: 'Desayunos',
+    ingredientes: [
+      { ing_id: 'ing1', ing_nombre: 'Jugo', pi_descuento: '0.50' },
+      { ing_id: 'ing2', ing_nombre: 'Pan', pi_descuento: '0.00' },
+    ],
+  };
+
+  it('Desayuno Continental sin jugo cuesta $0.50 menos (por id, nombre o el descuento que trae la exclusión)', () => {
+    expect(calcularPrecioConExclusiones(desayuno, [{ id: 'ing1', nombre: 'Jugo' }])).toBe(3);
+    expect(calcularPrecioConExclusiones(desayuno, ['jugo'])).toBe(3);
+    expect(calcularPrecioConExclusiones({ precio: 3.5, categoria: 'Desayunos' }, [{ id: 'ing1', nombre: 'Jugo', descuento: 0.5 }])).toBe(3);
+  });
+
+  it('quitar un ingrediente sin descuento no cambia el precio; el mismo ingrediente no cuenta dos veces', () => {
+    expect(calcularPrecioConExclusiones(desayuno, [{ id: 'ing2', nombre: 'Pan' }])).toBe(3.5);
+    expect(calcularPrecioConExclusiones(desayuno, [{ id: 'ing1', nombre: 'Jugo' }, { id: 'ing1', nombre: 'Jugo' }])).toBe(3);
+  });
+
+  it('la sopa del almuerzo usa solo la regla fija (no se descuenta dos veces)', () => {
+    const almuerzo = { precio: 3.5, categoria: 'Almuerzos', ingredientes: [{ ing_id: 's', ing_nombre: 'Sopa del día', pi_descuento: 0.5 }, { ing_id: 'j', ing_nombre: 'Jugo', pi_descuento: 0.25 }] };
+    expect(calcularPrecioConExclusiones(almuerzo, [{ id: 's', nombre: 'Sopa del día' }])).toBe(3);
+    expect(calcularPrecioConExclusiones(almuerzo, [{ id: 's', nombre: 'Sopa del día' }, { id: 'j', nombre: 'Jugo' }])).toBe(2.75);
+  });
+
+  it('nunca queda negativo y el envase se suma aparte', () => {
+    expect(calcularPrecioConExclusiones({ precio: 0.3, ingredientes: [{ ing_id: 'x', ing_nombre: 'Jugo', pi_descuento: 0.5 }] }, ['Jugo'])).toBe(0);
+    expect(precioLinea(desayuno, ['Jugo'], true)).toBe(3); // el envase solo aplica a almuerzos
+  });
+});

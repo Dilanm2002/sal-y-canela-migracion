@@ -164,6 +164,7 @@ export class CatalogoService {
       const stock = dto.stockInicial ?? STOCK_INICIAL_DEFAULT;
       await tx.exec('INSERT INTO productos (plat_id, prod_stock, prod_disponible) VALUES ($1, $2, $3)', [platId, stock, stock > 0]);
       if (dto.ingredientes) await this.reemplazarIngredientes(tx, platId, dto.ingredientes);
+      if (dto.descuentosIngredientes) await this.fijarDescuentos(tx, platId, dto.descuentosIngredientes);
       if (dto.gruposOpciones) await this.reemplazarGrupos(tx, platId, dto.gruposOpciones);
       return (await tx.one<PlatoCatalogo>(SQL_PLATO, [platId]))!;
     });
@@ -214,9 +215,10 @@ export class CatalogoService {
         stockCambio = true;
       }
       if (dto.ingredientes !== undefined) await this.reemplazarIngredientes(tx, platId, dto.ingredientes);
+      if (dto.descuentosIngredientes !== undefined) await this.fijarDescuentos(tx, platId, dto.descuentosIngredientes);
       if (dto.gruposOpciones !== undefined) await this.reemplazarGrupos(tx, platId, dto.gruposOpciones);
 
-      const huboCambios = sets.length > 0 || stockCambio || dto.ingredientes !== undefined || dto.gruposOpciones !== undefined;
+      const huboCambios = sets.length > 0 || stockCambio || dto.ingredientes !== undefined || dto.descuentosIngredientes !== undefined || dto.gruposOpciones !== undefined;
       return { plato: (await tx.one<PlatoCatalogo>(SQL_PLATO, [platId]))!, huboCambios, stockCambio };
     });
     if (r.huboCambios) this.rt.difundir('products:changed', { platId, tipo: 'actualizado' });
@@ -311,6 +313,19 @@ export class CatalogoService {
         [platId, ids],
       );
     }
+  }
+
+  /** Descuento al quitar cada ingrediente (por nombre, sin importar mayúsculas); los demás quedan en 0. */
+  private async fijarDescuentos(tx: Sql, platId: string, lista: { nombre: string; monto: number }[]) {
+    await tx.exec('UPDATE plato_ingredientes SET pi_descuento = 0 WHERE plat_id = $1', [platId]);
+    const conMonto = lista.filter((d) => d.nombre?.trim() && Number(d.monto) > 0);
+    if (!conMonto.length) return;
+    await tx.exec(
+      `UPDATE plato_ingredientes pi SET pi_descuento = x.monto
+         FROM ingredientes i, unnest($2::text[], $3::numeric[]) AS x(nombre, monto)
+        WHERE pi.plat_id = $1 AND i.ing_id = pi.ing_id AND lower(i.ing_nombre) = lower(trim(x.nombre))`,
+      [platId, conMonto.map((d) => d.nombre), conMonto.map((d) => Number(d.monto))],
+    );
   }
 
   /** Grupos "elige 1 de N": se borran (cascada a `grupo_opciones`) y se reinsertan en orden. */

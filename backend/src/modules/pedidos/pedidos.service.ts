@@ -156,6 +156,7 @@ interface PlatoCatalogo {
 interface Catalogo {
   platos: Map<string, PlatoCatalogo>;
   ingredientes: Map<string, string>; // ing_id → ing_nombre
+  descuentos: Map<string, number>; // `${plat_id}|${ing_id}` → descuento al quitarlo
 }
 
 interface PedidoBloqueado {
@@ -775,6 +776,7 @@ export class PedidosService {
 
     const ingIds = [...new Set(items.flatMap((i) => i.exclusiones ?? []))];
     const ingredientes = new Map<string, string>();
+    const descuentos = new Map<string, number>();
     if (ingIds.length) {
       const ings = await tx.query<{ ing_id: string; ing_nombre: string }>(
         'SELECT ing_id, ing_nombre FROM ingredientes WHERE ing_id = ANY($1::text[])',
@@ -784,11 +786,12 @@ export class PedidosService {
       const sinIng = ingIds.find((iid) => !ingredientes.has(iid));
       if (sinIng) throw new BadRequestException(`El ingrediente ${sinIng} no existe.`);
       // Solo se puede quitar lo que el plato lleva (si no, se podría pedir «sin sopa» en cualquier plato y bajar su precio)
-      const propios = await tx.query<{ plat_id: string; ing_id: string }>(
-        'SELECT plat_id, ing_id FROM plato_ingredientes WHERE plat_id = ANY($1::text[]) AND ing_id = ANY($2::text[])',
+      const propios = await tx.query<{ plat_id: string; ing_id: string; pi_descuento: string | null }>(
+        'SELECT plat_id, ing_id, pi_descuento FROM plato_ingredientes WHERE plat_id = ANY($1::text[]) AND ing_id = ANY($2::text[])',
         [platIds, ingIds],
       );
       const pares = new Set(propios.map((r) => `${r.plat_id}|${r.ing_id}`));
+      for (const r of propios) descuentos.set(`${r.plat_id}|${r.ing_id}`, Number(r.pi_descuento) || 0);
       for (const item of items) {
         const ajeno = (item.exclusiones ?? []).find((iid) => !pares.has(`${item.plat_id}|${iid}`));
         if (ajeno) {
@@ -798,7 +801,7 @@ export class PedidosService {
         }
       }
     }
-    return { platos, ingredientes };
+    return { platos, ingredientes, descuentos };
   }
 
   /** Bloquea en orden de plat_id los productos de `platIds` y de las líneas de `pedIds` (ver SQL_BLOQUEAR_PRODUCTOS). */
@@ -824,7 +827,7 @@ export class PedidosService {
     }
   }
 
-  /** Inserta las líneas con precio del servidor (regla de la sopa) y sus exclusiones/opciones. */
+  /** Inserta las líneas con precio del servidor (regla de la sopa y descuento por ingrediente quitado) y sus exclusiones/opciones. */
   private async insertarLineas(tx: Sql, pedId: string, items: ItemPedidoDto[], paraLlevarPedido: boolean, cat: Catalogo): Promise<void> {
     for (const item of items) {
       const plato = cat.platos.get(item.plat_id)!;
@@ -832,7 +835,7 @@ export class PedidosService {
       const paraLlevar = paraLlevarPedido || !!item.para_llevar;
       const precio = precioLinea(
         { precio: Number(plato.plat_precio), categoria: plato.cat_nombre },
-        exclIds.map((iid) => cat.ingredientes.get(iid)),
+        exclIds.map((iid) => ({ id: iid, nombre: cat.ingredientes.get(iid), descuento: cat.descuentos.get(`${item.plat_id}|${iid}`) ?? 0 })),
         paraLlevar,
       );
       const detpedId = await genId(tx, 'seq_detped', 'detped');

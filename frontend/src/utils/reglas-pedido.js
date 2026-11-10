@@ -6,7 +6,10 @@
  * Regla fija del negocio: un almuerzo (sopa + segundo) vale $0.50 menos si se pide SIN la sopa
  * ("Individual" / "Segundo"). Aplica solo a platos de la categoría exacta 'Almuerzos' y a
  * ingredientes excluidos cuyo nombre contenga "sopa" (sin importar mayúsculas ni acentos).
- * NO usa plato_ingredientes.pi_descuento.
+ *
+ * Además, cada ingrediente de un plato puede tener su propio descuento si el cliente lo quita
+ * (plato_ingredientes.pi_descuento, p. ej. Desayuno Continental sin jugo: −$0.50). Se suma una vez por
+ * ingrediente quitado; la sopa de un almuerzo usa solo la regla fija (no se descuenta dos veces).
  */
 export const DESCUENTO_SOPA_ALMUERZO = 0.5;
 export const CATEGORIA_ALMUERZOS = 'Almuerzos';
@@ -28,11 +31,35 @@ export function formatoExclusiones(exclusiones = []) {
   return { individual, resto };
 }
 
-/** producto: { precio: number, categoria: string } → precio final (nunca negativo, 2 decimales). */
+const minus = (t) => sinAcentos(t).trim().toLowerCase();
+const nombreDe = (e) => (typeof e === 'string' ? e : e?.nombre);
+
+/** Descuento por quitar un ingrediente: el que trae la exclusión o el del plato (por id o nombre). */
+export function descuentoIngrediente(producto, excl) {
+  if (excl && typeof excl === 'object' && excl.descuento != null) return Number(excl.descuento) || 0;
+  const id = typeof excl === 'object' ? excl?.id : undefined;
+  const nombre = minus(nombreDe(excl));
+  const ing = (producto?.ingredientes ?? []).find((i) => (id && (i.ing_id ?? i.id) === id) || (nombre && minus(i.ing_nombre ?? i.nombre) === nombre));
+  return Number(ing?.pi_descuento ?? ing?.descuento ?? 0) || 0;
+}
+
+/**
+ * producto: { precio, categoria, ingredientes? } → precio final (nunca negativo, 2 decimales):
+ * regla de la sopa + descuento propio de cada ingrediente quitado (igual que el backend).
+ */
 export function calcularPrecioConExclusiones(producto, exclusiones = []) {
   const esAlmuerzo = producto?.categoria === CATEGORIA_ALMUERZOS;
-  // Una sola vez por línea aunque se excluyan dos ingredientes con «sopa» en el nombre (igual que el backend)
-  const descuento = esAlmuerzo && (exclusiones || []).some((excl) => esSopa(typeof excl === 'string' ? excl : excl?.nombre)) ? DESCUENTO_SOPA_ALMUERZO : 0;
+  const lista = (exclusiones || []).filter(Boolean);
+  // Una sola vez por línea aunque se excluyan dos ingredientes con «sopa» en el nombre
+  let descuento = esAlmuerzo && lista.some((excl) => esSopa(nombreDe(excl))) ? DESCUENTO_SOPA_ALMUERZO : 0;
+  const vistos = new Set();
+  for (const excl of lista) {
+    const clave = (typeof excl === 'object' && excl?.id) || minus(nombreDe(excl));
+    if (!clave || vistos.has(clave)) continue;
+    vistos.add(clave);
+    if (esAlmuerzo && esSopa(nombreDe(excl))) continue;
+    descuento += descuentoIngrediente(producto, excl);
+  }
   return Math.max(0, Math.round((Number(producto?.precio ?? 0) - descuento) * 100) / 100);
 }
 /**

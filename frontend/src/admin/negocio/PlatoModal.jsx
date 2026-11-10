@@ -36,7 +36,9 @@ function formDesde(plato) {
     activo: plato.plat_activo !== false,
     // Al editar, el campo muestra el stock actual y se puede cambiar aquí mismo
     stockInicial: String(num(plato.stock ?? 0)),
-    ingredientes: (plato.ingredientes ?? []).map((i) => ({ key: clave(), nombre: i.ing_nombre ?? '' })).filter((i) => i.nombre),
+    ingredientes: (plato.ingredientes ?? [])
+      .map((i) => ({ key: clave(), nombre: i.ing_nombre ?? '', descuento: num(i.pi_descuento) > 0 ? num(i.pi_descuento).toFixed(2) : '' }))
+      .filter((i) => i.nombre),
     grupos: (plato.grupos_opciones ?? []).map((g) => ({
       key: g.grupo_id ?? clave(),
       nombre: g.grupo_nombre ?? '',
@@ -217,6 +219,10 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
         permiteExcluir: f.permiteExcluir,
         activo: f.activo,
         ingredientes: ingredientesDe(f.ingredientes),
+        // Cuánto baja el precio si el cliente quita cada ingrediente (los vacíos quedan en 0)
+        descuentosIngredientes: f.permiteExcluir
+          ? f.ingredientes.filter((i) => i.nombre.trim() && Number(i.descuento) > 0).map((i) => ({ nombre: i.nombre.trim(), monto: Number(Number(i.descuento).toFixed(2)) }))
+          : [],
         gruposOpciones: f.grupos
           .map((g) => ({ nombre: g.nombre.trim(), opciones: opcionesDe(g.opciones) }))
           .filter((g) => g.nombre && g.opciones.length >= 2),
@@ -375,6 +381,36 @@ export default function PlatoModal({ plato, platos = [], categorias = [], onClos
             <div className="fform-switch">
               <Switch checked={f.permiteExcluir} onChange={(v) => set('permiteExcluir', v)} label="El cliente puede quitar ingredientes al pedir (ej. «sin cebolla»)" />
             </div>
+            {f.permiteExcluir && listaIng.length > 0 && (
+              <fieldset className="fform-desc">
+                <legend>Si el cliente lo quita, el plato baja</legend>
+                <p className="fform-desc__ayuda">Déjalo vacío si el precio no cambia. Ej.: Desayuno Continental sin jugo, 0.50.</p>
+                <ul>
+                  {listaIng.map((ing) => (
+                    <li key={ing.key}>
+                      <label htmlFor={`${uid}-desc-${ing.key}`}>{ing.nombre}</label>
+                      <span className="fform-desc__monto">
+                        <span aria-hidden="true">−$</span>
+                        <input
+                          id={`${uid}-desc-${ing.key}`}
+                          className="input"
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          max={f.precio || undefined}
+                          step="0.05"
+                          placeholder="0.00"
+                          value={ing.descuento ?? ''}
+                          onChange={(e) => set('ingredientes', f.ingredientes.map((x) => (x.key === ing.key ? { ...x, descuento: e.target.value } : x)))}
+                          aria-describedby={`${uid}-desc-ayuda`}
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <span id={`${uid}-desc-ayuda`} className="sr-only">Descuento en dólares al quitar este ingrediente</span>
+              </fieldset>
+            )}
           </Seccion>
 
           {/* Grupos de opciones: el cliente elige UNA opción de cada grupo */}

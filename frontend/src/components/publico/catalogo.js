@@ -48,7 +48,7 @@ export function normalizarPlato(p) {
     agotado: !disponible || stock <= 0,
     nuevo: !!creado && Date.now() - new Date(creado).getTime() < DIAS_NUEVO * 86400000,
     ingredientes: (p.ingredientes ?? [])
-      .map((i) => ({ id: i.ing_id ?? i.id, nombre: i.ing_nombre ?? i.nombre }))
+      .map((i) => ({ id: i.ing_id ?? i.id, nombre: i.ing_nombre ?? i.nombre, descuento: Number(i.pi_descuento ?? i.descuento ?? 0) || 0 }))
       .filter((i) => i.id && i.nombre),
     grupos: (p.grupos_opciones ?? p.gruposOpciones ?? [])
       .map((g) => ({
