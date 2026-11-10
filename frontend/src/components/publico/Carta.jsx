@@ -7,6 +7,7 @@ import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { CardSkeleton, EmptyState, ErrorState, useAsync } from '../ui';
 import { LIMITES } from '../../utils/validation';
+import { esCategoriaInterna } from '../../utils/reglas-pedido';
 import ModalPlato from '../ModalPlato';
 import PlatoCard from '../PlatoCard';
 import { DESTACADOS, TODOS, necesitaPersonalizar, normalizarPlato, sinAcentos } from './catalogo';
@@ -16,7 +17,11 @@ import AvisoCerrado from './AvisoCerrado';
 export function useCatalogo() {
   const q = useAsync(async () => {
     const [platos, categorias] = await Promise.all([Catalogo.platos(), Catalogo.categorias().catch(() => [])]);
-    return { platos: (platos ?? []).map(normalizarPlato), categorias: categorias ?? [] };
+    // Las categorías internas («Extra») son solo para el personal: nunca salen en la carta pública
+    return {
+      platos: (platos ?? []).filter((p) => !esCategoriaInterna(p.cat_nombre)).map(normalizarPlato),
+      categorias: (categorias ?? []).filter((c) => !esCategoriaInterna(c.cat_nombre)),
+    };
   }, [], { clave: 'catalogo:publico' });
   // Stock y productos en vivo (el socket solo está abierto para el personal; el resto ve la carga inicial)
   useCanal('stock:changed', () => q.reload());

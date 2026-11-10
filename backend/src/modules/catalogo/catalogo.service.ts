@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthUser, SCOPES } from '../../common/auth/scopes';
+import { esCategoriaInterna } from '../pedidos/reglas/reglas-pedido';
 import { DbService, HOY_EC, Params, Sql } from '../../common/db/db.service';
 import { titleCase } from '../../common/utils/transform';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -120,12 +121,17 @@ export class CatalogoService {
 
   // ── Platos ──────────────────────────────────────────────────────────────
 
-  /** `?todos=true` (incluye inactivos) solo para quien tiene catalogo:escribir. */
-  platos(todos: boolean | undefined, user?: AuthUser) {
+  /**
+   * `?todos=true` (incluye inactivos) solo para quien tiene catalogo:escribir. Las categorías internas
+   * («Extra») solo le llegan al personal (pedidos:leer); clientes y visitantes no las ven.
+   */
+  async platos(todos: boolean | undefined, user?: AuthUser) {
     if (todos && !user?.scope.includes(SCOPES.CATALOGO_ESCRIBIR)) {
       throw new ForbiddenException(`No tienes permisos suficientes (requiere: ${SCOPES.CATALOGO_ESCRIBIR}).`);
     }
-    return this.db.query<PlatoCatalogo>(SQL_PLATOS, [!!todos]);
+    const filas = await this.db.query<PlatoCatalogo>(SQL_PLATOS, [!!todos]);
+    const personal = !!user?.scope.includes(SCOPES.PEDIDOS_LEER);
+    return personal ? filas : filas.filter((p) => !esCategoriaInterna(p.cat_nombre as string | null));
   }
 
   ingredientesDePlato(platId: string) {

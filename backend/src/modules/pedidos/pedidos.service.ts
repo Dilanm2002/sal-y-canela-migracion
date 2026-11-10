@@ -33,7 +33,7 @@ import {
   sumaNetaPagos,
 } from './pedido.calculos';
 import { aPedido, aPedidos, esParaLlevar, Pedido, PedidoFila } from './pedido.mapper';
-import { precioLinea, subtotalLinea } from './reglas/reglas-pedido';
+import { esCategoriaInterna, precioLinea, subtotalLinea } from './reglas/reglas-pedido';
 import { esSeudonimo, MULTA_SEUDONIMO } from './reglas/seudonimos';
 
 /** Espera antes de avisarle al mesero de una multa (el pedido ya le mostró que salió bien). */
@@ -330,7 +330,7 @@ export class PedidosService {
       if (reemplazados.length) await this.eliminarPedidos(tx, reemplazados);
 
       // 4–5. Precios y stock (valida y descuenta, D4)
-      const catalogo = await this.cargarCatalogo(tx, dto.items);
+      const catalogo = await this.cargarCatalogo(tx, dto.items, esPersonal);
       await this.validarYDescontarStock(tx, dto.items, catalogo);
 
       // 6. Cabecera
@@ -431,7 +431,7 @@ export class PedidosService {
       );
       await this.bloquearProductos(tx, dto.items.map((i) => i.plat_id), [id]);
       await tx.exec(SQL_REPONER_STOCK, [[id]]);
-      const catalogo = await this.cargarCatalogo(tx, dto.items);
+      const catalogo = await this.cargarCatalogo(tx, dto.items, tieneScope(u, SCOPES.PEDIDOS_LEER));
       await this.validarYDescontarStock(tx, dto.items, catalogo);
       await this.insertarLineas(tx, id, dto.items, esParaLlevar(ped), catalogo);
       await this.borrarLineas(tx, previas);
@@ -762,7 +762,7 @@ export class PedidosService {
   }
 
   /** Precios y categorías de los platos (activos) y nombres de las exclusiones. 400 si falta algo. */
-  private async cargarCatalogo(tx: Sql, items: ItemPedidoDto[]): Promise<Catalogo> {
+  private async cargarCatalogo(tx: Sql, items: ItemPedidoDto[], personal: boolean): Promise<Catalogo> {
     const platIds = [...new Set(items.map((i) => i.plat_id))];
     const filas = await tx.query<PlatoCatalogo>(
       `SELECT p.plat_id, p.plat_nombre, p.plat_precio, c.cat_nombre
@@ -771,7 +771,8 @@ export class PedidosService {
       [platIds],
     );
     const platos = new Map(filas.map((f) => [f.plat_id, f]));
-    const faltante = platIds.find((pid) => !platos.has(pid));
+    // Las categorías internas («Extra») son solo del personal: para un cliente es como si no existieran
+    const faltante = platIds.find((pid) => !platos.has(pid) || (!personal && esCategoriaInterna(platos.get(pid)!.cat_nombre)));
     if (faltante) throw new BadRequestException(`El plato ${faltante} no existe o está inactivo.`);
 
     const ingIds = [...new Set(items.flatMap((i) => i.exclusiones ?? []))];

@@ -12,6 +12,11 @@
  * ingrediente quitado; la sopa de un almuerzo usa solo la regla fija (no se descuenta dos veces).
  */
 export const DESCUENTO_SOPA_ALMUERZO = 0.5;
+
+/** Categorías internas: solo para el personal (p. ej. «Extra»); igual que el backend. */
+export const CATEGORIAS_INTERNAS = ['extra', 'extras'];
+export const esCategoriaInterna = (nombre) =>
+  CATEGORIAS_INTERNAS.includes(String(nombre ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase());
 export const CATEGORIA_ALMUERZOS = 'Almuerzos';
 
 const sinAcentos = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');

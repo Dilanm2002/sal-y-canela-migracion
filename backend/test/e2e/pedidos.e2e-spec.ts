@@ -272,6 +272,34 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     }
   });
 
+  it('categoría interna «Extra»: solo el personal la ve y la pide; clientes y visitantes no', async () => {
+    const crear = await http(app).post('/platos').set(bearer(admin.token)).send({ categoria: 'Extra', nombre: `qa porcion e2e ${randomBytes(3).toString('hex')}`, precio: 1, stockInicial: 5 });
+    expect({ s: crear.status, b: crear.body }).toMatchObject({ s: 201 });
+    const extraId = crear.body.plat_id as string;
+    const extraPedidos: string[] = [];
+    try {
+      const ids = async (token?: string) => {
+        const req = http(app).get('/platos');
+        return ((await (token ? req.set(bearer(token)) : req)).body as { plat_id: string }[]).map((p) => p.plat_id);
+      };
+      expect(await ids()).not.toContain(extraId); // visitante (carta pública)
+      expect(await ids(cliente.token)).not.toContain(extraId);
+      expect(await ids(mesero.token)).toContain(extraId);
+      const item = { plat_id: extraId, cantidad: 1 };
+      const delCliente = await http(app).post('/pedidos').set(bearer(cliente.token)).send({ paraLlevar: true, items: [item] });
+      expect(delCliente.status).toBe(400);
+      const delMesero = await http(app).post('/pedidos').set(bearer(mesero.token)).send({ paraLlevar: true, nombre: 'María José', items: [item] });
+      expect({ s: delMesero.status, b: delMesero.body }).toMatchObject({ s: 201 });
+      extraPedidos.push(delMesero.body.pedId);
+    } finally {
+      await borrarPedidos(app, extraPedidos);
+      await db(app).tx(async (tx) => {
+        await tx.exec('DELETE FROM productos WHERE plat_id = $1', [extraId]);
+        await tx.exec('DELETE FROM platos WHERE plat_id = $1', [extraId]);
+      });
+    }
+  });
+
   it('stock insuficiente → 409 con el mensaje del estático; plato inexistente → 400', async () => {
     const r = await http(app).post('/pedidos').set(bearer(cajero.token)).send({ paraLlevar: true, nombre: 'QA', items: [{ plat_id: platId, cantidad: 50 }] });
     expect({ s: r.status, b: r.body }).toMatchObject({ s: 409 });

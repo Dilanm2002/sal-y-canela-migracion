@@ -13,6 +13,14 @@
  * ingrediente quitado; la sopa de un almuerzo usa solo la regla fija de arriba (no se descuenta dos veces).
  */
 export const DESCUENTO_SOPA_ALMUERZO = 0.5;
+
+/**
+ * Categorías internas: solo las ve y las pide el personal (p. ej. «Extra»: porción de arroz, huevos,
+ * proteína adicional). No salen en la carta pública y un cliente no puede pedirlas.
+ */
+export const CATEGORIAS_INTERNAS = ['extra', 'extras'];
+export const esCategoriaInterna = (nombre: string | null | undefined): boolean =>
+  CATEGORIAS_INTERNAS.includes((nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase());
 export const CATEGORIA_ALMUERZOS = 'Almuerzos';
 
 /** Exclusión tal como llega: nombre suelto o `{ id?, nombre }` (ambas formas conviven). */
