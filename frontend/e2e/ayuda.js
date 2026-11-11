@@ -2,7 +2,9 @@ import { expect } from '@playwright/test';
 
 /** Funciones comunes de las pruebas en el navegador (cuentas creadas por backend/scripts/e2e-servidor.mjs). */
 export const API = 'http://127.0.0.1:3101/api/v1';
-export const PASSWORD = process.env.E2E_PASSWORD ?? 'Quinoa7mesa-e2e';
+/** Contraseña de las cuentas de prueba: la genera playwright.config.js en cada ejecución (no está en el código). */
+export const PASSWORD = process.env.E2E_PASSWORD;
+if (!PASSWORD) throw new Error('Falta E2E_PASSWORD: ejecuta las pruebas con «npx playwright test».');
 
 /** Login por el formulario, como una persona. */
 export async function entrar(page, usuario) {

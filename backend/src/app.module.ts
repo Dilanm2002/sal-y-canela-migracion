@@ -7,6 +7,7 @@ import { CommonModule } from './common/common.module';
 import { ThrottlerUsuarioGuard } from './common/guards/throttler-usuario.guard';
 import { validateEnv } from './config/env.validation';
 import { MigracionesService } from './database/migraciones.service';
+import { PrivilegiosDbService } from './database/privilegios';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { SistemaModule } from './modules/sistema/sistema.module';
 // MÓDULOS DE DOMINIO: los importa el integrador (ver _specs/10-backend-convenciones.md)
@@ -56,6 +57,6 @@ import { PushModule } from './modules/push/push.module';
     AvisosModule,
   ],
   controllers: [],
-  providers: [MigracionesService, { provide: APP_GUARD, useClass: ThrottlerUsuarioGuard }],
+  providers: [MigracionesService, PrivilegiosDbService, { provide: APP_GUARD, useClass: ThrottlerUsuarioGuard }],
 })
 export class AppModule {}

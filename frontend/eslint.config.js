@@ -27,7 +27,7 @@ export default [
     },
   },
   {
-    files: ['vite.config.js', 'eslint.config.js', 'playwright.config.js', 'tests/**/*.js', 'e2e/**/*.js'],
+    files: ['vite.config.js', 'vite-variables-publicas.js', 'eslint.config.js', 'playwright.config.js', 'tests/**/*.js', 'e2e/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

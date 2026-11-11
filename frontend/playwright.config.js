@@ -1,4 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
+
+// Contraseña de las cuentas de prueba: aleatoria en cada ejecución (nunca escrita en el código).
+// La heredan el servidor de pruebas (webServer) y las pruebas; se puede fijar con E2E_PASSWORD.
+process.env.E2E_PASSWORD ||= `Qa-${randomBytes(12).toString('base64url')}-7x`;
 
 /**
  * Pruebas en el navegador (`npm run test:e2e`): la web compilada contra la API real sobre un

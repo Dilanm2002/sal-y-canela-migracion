@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node --test tests/reglasPedido.test.js tests/format.test.js tests/validation.test.js tests/notaVenta.test.js tests/horario.test.js tests/multasMenu.test.js",
+    "test": "node --test tests/reglasPedido.test.js tests/format.test.js tests/validation.test.js tests/notaVenta.test.js tests/horario.test.js tests/multasMenu.test.js tests/variablesPublicas.test.js",
     "test:e2e": "playwright test"
   },
   "dependencies": {

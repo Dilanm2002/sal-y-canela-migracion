@@ -17,7 +17,11 @@ import pg from 'pg';
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUERTO_DB = Number(process.env.PGLITE_PORT ?? 5434);
 const PUERTO_API = Number(process.env.E2E_API_PORT ?? 3101);
-const PASSWORD = process.env.E2E_PASSWORD ?? 'Quinoa7mesa-e2e';
+const PASSWORD = process.env.E2E_PASSWORD;
+if (!PASSWORD) {
+  console.error('Falta E2E_PASSWORD (la genera frontend/playwright.config.js en cada ejecución).');
+  process.exit(1);
+}
 const url = `postgresql://postgres:postgres@127.0.0.1:${PUERTO_DB}/postgres`;
 
 const db = await PGlite.create({ extensions: { pgcrypto } });
