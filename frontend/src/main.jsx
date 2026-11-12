@@ -20,6 +20,13 @@ import './styles/public.css';
 // Si un archivo de una versión anterior ya no existe, recargar con la nueva (no pantalla en blanco)
 window.addEventListener('vite:preloadError', (e) => { if (recargarPorVersion()) e.preventDefault(); });
 
+// Quita el ?v=… que dejó la recarga por versión nueva (solo servía para saltar la caché de la red)
+if (new URLSearchParams(window.location.search).has('v')) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('v');
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+}
+
 protegerCamposDelTeclado();
 
 precargarRuta(window.location.pathname);

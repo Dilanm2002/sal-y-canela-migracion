@@ -9,6 +9,8 @@ import { lazy } from 'react';
 const CLAVE = 'recarga-por-version';
 
 export function recargarPorVersion() {
+  // public/recuperar-version.js: recarga con ?v=… para saltar la página vieja guardada en la red
+  if (typeof window.__scRecargarVersion === 'function') return window.__scRecargarVersion();
   try {
     if (Date.now() - (Number(sessionStorage.getItem(CLAVE)) || 0) < 30_000) return false;
     sessionStorage.setItem(CLAVE, String(Date.now()));
