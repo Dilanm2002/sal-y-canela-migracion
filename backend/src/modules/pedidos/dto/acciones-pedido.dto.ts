@@ -49,6 +49,15 @@ export class DespachadoDto {
   despachado: boolean;
 }
 
+export class SopasDto {
+  @ApiProperty({ example: 3, description: 'Cuántas sopas del pedido ya salieron (0 para deshacer)' })
+  @Type(() => Number)
+  @IsInt({ message: 'despachadas debe ser un número entero' })
+  @Min(0, { message: 'despachadas no puede ser negativo' })
+  @Max(999, { message: 'despachadas no puede superar 999' })
+  despachadas: number;
+}
+
 export class CambiarMesaDto {
   @ApiProperty({ example: 4 })
   @Type(() => Number)

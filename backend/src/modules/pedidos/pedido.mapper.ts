@@ -42,6 +42,9 @@ export interface PedidoFila {
   ped_subtotal: string;
   ped_total: string;
   ped_despachado: boolean;
+  /** Cocina: sopas del pedido que ya salieron (0 si no se marcó o falta la migración 004). */
+  ped_sopas_despachadas?: number;
+  ped_sopas_en?: Date | string | null;
   ped_prioridad: boolean;
   ped_cobrado_en: Date | string | null;
   ped_anulado_en: Date | string | null;

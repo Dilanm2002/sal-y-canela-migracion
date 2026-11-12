@@ -32,8 +32,9 @@ import {
   numeroNota,
   sumaNetaPagos,
 } from './pedido.calculos';
-import { aPedido, aPedidos, esParaLlevar, Pedido, PedidoFila } from './pedido.mapper';
-import { esCategoriaInterna, precioLinea, subtotalLinea } from './reglas/reglas-pedido';
+import { aPedido, aPedidos, esParaLlevar, ItemPedidoFila, Pedido, PedidoFila } from './pedido.mapper';
+import { esErrorPg } from '../../common/filters/problem-details.filter';
+import { esCategoriaInterna, precioLinea, sopasDeLineas, subtotalLinea } from './reglas/reglas-pedido';
 import { esSeudonimo, MULTA_SEUDONIMO } from './reglas/seudonimos';
 
 /** Espera antes de avisarle al mesero de una multa (el pedido ya le mostró que salió bien). */
@@ -59,6 +60,8 @@ SELECT p.ped_id, p.mes_id, m.mes_numero, p.usu_id, u.usu_nombre AS nombre_usuari
        COALESCE(p.ped_creado_rol, CASE WHEN p.usu_id IS NULL THEN 'invitado' ELSE 'usuario' END) AS rol,
        p.ped_estado, p.ped_fecha, p.ped_hora, p.ped_created_at, p.ped_subtotal, p.ped_total,
        p.ped_despachado, p.ped_prioridad, p.ped_cobrado_en, p.ped_anulado_en, p.ped_motivo_anulacion,
+       COALESCE((to_jsonb(p)->>'ped_sopas_despachadas')::int, 0) AS ped_sopas_despachadas,
+       (to_jsonb(p)->>'ped_sopas_en')::timestamptz AS ped_sopas_en,
        COALESCE((SELECT jsonb_agg(jsonb_build_object(
            'detped_id', d.detped_id, 'plat_id', d.plat_id, 'plat_nombre', COALESCE(pl.plat_nombre,'Ítem'), 'plat_imagen', pl.plat_imagen,
            'cat_nombre', c.cat_nombre, 'cantidad', d.detped_cantidad, 'precio_unit', d.detped_precio_unit, 'subtotal', d.detped_subtotal,
@@ -520,6 +523,32 @@ export class PedidosService {
       return ped.usu_id;
     });
     this.rt.difundir('orders:changed', { pedId: id, tipo: 'editado' }, dueno);
+    return this.obtener(id);
+  }
+
+  /**
+   * Cocina: cuántas sopas del pedido ya salieron. `despachadas` es el total que salió (normalmente
+   * todas las del pedido; 0 o el valor anterior para deshacer). No puede pasar de las que lleva.
+   */
+  async sopas(id: string, despachadas: number): Promise<Pedido> {
+    const dueno = await this.db.tx(async (tx) => {
+      const ped = await this.bloquear(tx, id);
+      if (!ACTIVOS.includes(ped.ped_estado)) throw new ConflictException('El pedido ya fue cobrado o anulado.');
+      const fila = await tx.one<{ items: ItemPedidoFila[] }>(`SELECT items FROM (${SELECT_PEDIDO} WHERE p.ped_id = $1) x`, [id]);
+      const total = sopasDeLineas(fila?.items ?? []);
+      if (despachadas > total) throw new BadRequestException(`Este pedido lleva ${total} ${total === 1 ? 'sopa' : 'sopas'}.`);
+      try {
+        await tx.exec(
+          'UPDATE pedidos SET ped_sopas_despachadas = $1, ped_sopas_en = CASE WHEN $1 > 0 THEN now() ELSE NULL END WHERE ped_id = $2',
+          [despachadas, id],
+        );
+      } catch (e) {
+        if (esErrorPg(e) && e.code === '42703') throw new ConflictException('Falta aplicar la migración 004 (sopas despachadas) en la base.');
+        throw e;
+      }
+      return ped.usu_id;
+    });
+    this.rt.difundir('orders:changed', { pedId: id, tipo: 'estado' }, dueno);
     return this.obtener(id);
   }
 

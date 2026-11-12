@@ -323,6 +323,8 @@ export const Pedidos = {
   cambiarMesa: (pedId, numero) => api(`/pedidos/${pedId}/mesa`, { method: 'PATCH', body: { numero } }),
   /** estado: 'pendiente' | 'en_proceso' (pedidos:gestionar) */
   estado: (pedId, estado) => api(`/pedidos/${pedId}/estado`, { method: 'PATCH', body: { estado } }),
+  /** Cocina: cuántas sopas del pedido ya salieron (0 o el valor anterior para deshacer). */
+  sopas: (pedId, despachadas) => api(`/pedidos/${pedId}/sopas`, { method: 'PATCH', body: { despachadas } }),
   /** Idempotency-Key obligatoria. Simple: { metodoId, monto?, cambio?, email? }; mixto: { pagos: [{ metodo_id, monto, cambio? }], email? } → { factId, factNumero, cobradoEn } */
   cobrar: (pedId, data, idem) => api(`/pedidos/${pedId}/cobrar`, { method: 'POST', body: data, idempotencyKey: idem }),
   /** Idempotency-Key obligatoria. items: [{ detpedId, cantidad }] que pasan al pedido hijo → { pedIdOriginal, pedIdNuevo } */

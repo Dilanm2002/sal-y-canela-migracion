@@ -91,6 +91,20 @@ export function precioConExclusiones(precioCatalogo: number | string, categoria:
   return calcularPrecioConExclusiones({ precio: Number(precioCatalogo), categoria }, exclusiones);
 }
 
+export const CATEGORIA_SOPAS = 'Sopas';
+
+/**
+ * Sopas que salen de cocina en un pedido: cada almuerzo completo (sin «sin sopa») lleva una, y cada
+ * plato de la categoría Sopas es una. Los Segundos (almuerzo sin sopa) no cuentan.
+ */
+export function sopasDeLineas(items: { cat_nombre?: string | null; cantidad: number | string; exclusiones?: Exclusion[] }[] = []): number {
+  return (items || []).reduce((t, i) => {
+    const cat = i.cat_nombre ?? null;
+    const lleva = cat === CATEGORIA_SOPAS || (cat === CATEGORIA_ALMUERZOS && !formatoExclusiones(i.exclusiones ?? []).individual);
+    return t + (lleva ? Number(i.cantidad) || 0 : 0);
+  }, 0);
+}
+
 /** Un "Segundo" es un plato de 'Almuerzos' pedido sin la sopa. */
 export const esSegundo = (categoria: string | null | undefined, exclusiones: Exclusion[] = []): boolean =>
   categoria === CATEGORIA_ALMUERZOS && formatoExclusiones(exclusiones).individual;

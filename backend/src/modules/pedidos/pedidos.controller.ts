@@ -27,6 +27,7 @@ import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
 import {
   AnularDto,
   CambiarEstadoDto,
+  SopasDto,
   CambiarMesaDto,
   CobrarDto,
   DespachadoDto,
@@ -131,6 +132,13 @@ export class PedidosController {
   @ApiOperation({ summary: 'Cambiar el número de mesa de un pedido pendiente' })
   cambiarMesa(@Param('id', ParseIdPipe) id: string, @Body() dto: CambiarMesaDto, @CurrentUser() u: AuthUser) {
     return this.service.cambiarMesa(id, dto.numero, u);
+  }
+
+  @Patch(':id/sopas')
+  @Scopes(SCOPES.PEDIDOS_GESTIONAR)
+  @ApiOperation({ summary: 'Cocina: marcar cuántas sopas del pedido ya salieron (o deshacerlo)' })
+  sopas(@Param('id', ParseIdPipe) id: string, @Body() dto: SopasDto) {
+    return this.service.sopas(id, dto.despachadas);
   }
 
   @Patch(':id/estado')

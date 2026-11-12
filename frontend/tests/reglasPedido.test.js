@@ -53,3 +53,13 @@ test('descuento por ingrediente: Desayuno Continental sin jugo −$0.50 (igual q
   const almuerzo = { precio: 3.5, categoria: 'Almuerzos', ingredientes: [{ id: 's', nombre: 'Sopa', descuento: 0.5 }] };
   assert.equal(calcularPrecioConExclusiones(almuerzo, [{ id: 's', nombre: 'Sopa' }]), 3);
 });
+
+test('sopas de la comanda: almuerzos completos y Sopas (igual que el backend)', async () => {
+  const { sopasDeLineas } = await import('../src/utils/reglas-pedido.js');
+  assert.equal(sopasDeLineas([
+    { cat_nombre: 'Almuerzos', cantidad: 2, exclusiones: [] },
+    { cat_nombre: 'Almuerzos', cantidad: 1, exclusiones: [{ id: 's', nombre: 'Sopa' }] },
+    { cat_nombre: 'Sopas', cantidad: 1 },
+    { cat_nombre: 'Desayunos', cantidad: 4 },
+  ]), 3);
+});

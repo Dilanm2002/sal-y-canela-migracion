@@ -300,6 +300,52 @@ describeDb('Pedidos y catálogo (E2E)', () => {
     }
   });
 
+  it('cocina: marca las sopas que salieron; solo el cocinero; si se agregan almuerzos, faltan las nuevas', async () => {
+    // Plato propio (no gasta el stock del almuerzo que usan las demás pruebas)
+    const crear = await http(app).post('/platos').set(bearer(admin.token)).send({
+      categoria: 'Almuerzos', nombre: `qa sopas e2e ${randomBytes(3).toString('hex')}`, precio: 3.5, stockInicial: 20, ingredientes: ['Sopa del día', 'Arroz'],
+    });
+    expect({ s: crear.status, b: crear.body }).toMatchObject({ s: 201 });
+    const almuerzo = crear.body.plat_id as string;
+    const sopa = (crear.body.ingredientes as { ing_id: string; ing_nombre: string }[]).find((i) => /sopa/i.test(i.ing_nombre))!.ing_id;
+    const propios: string[] = [];
+    try {
+      // 2 almuerzos completos + 1 Segundo (sin sopa) = 2 sopas
+      const r = await http(app).post('/pedidos').set(bearer(mesero.token)).send({
+        paraLlevar: true, nombre: 'María José',
+        items: [{ plat_id: almuerzo, cantidad: 2 }, { plat_id: almuerzo, cantidad: 1, exclusiones: [sopa] }],
+      });
+      expect({ s: r.status, b: r.body }).toMatchObject({ s: 201 });
+      const id = r.body.pedId as string;
+      propios.push(id);
+      const sopas = (token: string, despachadas: number) => http(app).patch(`/pedidos/${id}/sopas`).set(bearer(token)).send({ despachadas });
+
+      expect((await sopas(mesero.token, 2)).status).toBe(403); // el mesero no marca sopas
+      expect((await sopas(cocinero.token, 3)).status).toBe(400); // no puede pasar de las que lleva
+      const ok = await sopas(cocinero.token, 2);
+      expect({ s: ok.status, n: ok.body.ped_sopas_despachadas }).toEqual({ s: 200, n: 2 });
+      expect(ok.body.ped_sopas_en).toBeTruthy();
+
+      // El mesero agrega otro almuerzo: el pedido lleva 3 sopas y siguen marcadas 2 (falta 1)
+      const items = [{ plat_id: almuerzo, cantidad: 3 }, { plat_id: almuerzo, cantidad: 1, exclusiones: [sopa] }];
+      expect((await http(app).put(`/pedidos/${id}/items`).set(bearer(mesero.token)).send({ items })).status).toBe(200);
+      const despues = await http(app).get('/pedidos/activos').set(bearer(cocinero.token));
+      const ped = (despues.body as { ped_id: string; ped_sopas_despachadas: number }[]).find((p) => p.ped_id === id)!;
+      expect(ped.ped_sopas_despachadas).toBe(2);
+
+      // Deshacer
+      const des = await sopas(cocinero.token, 0);
+      expect({ s: des.status, n: des.body.ped_sopas_despachadas, en: des.body.ped_sopas_en }).toEqual({ s: 200, n: 0, en: null });
+    } finally {
+      await borrarPedidos(app, propios);
+      await db(app).tx(async (tx) => {
+        await tx.exec('DELETE FROM plato_ingredientes WHERE plat_id = $1', [almuerzo]);
+        await tx.exec('DELETE FROM productos WHERE plat_id = $1', [almuerzo]);
+        await tx.exec('DELETE FROM platos WHERE plat_id = $1', [almuerzo]);
+      });
+    }
+  });
+
   it('stock insuficiente → 409 con el mensaje del estático; plato inexistente → 400', async () => {
     const r = await http(app).post('/pedidos').set(bearer(cajero.token)).send({ paraLlevar: true, nombre: 'QA', items: [{ plat_id: platId, cantidad: 50 }] });
     expect({ s: r.status, b: r.body }).toMatchObject({ s: 409 });

@@ -556,6 +556,14 @@
 .comanda__espera strong { font-size: 1.45rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .comanda__espera small { margin-top: 2px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .comanda__body { padding: 6px 16px 10px; }
+/* Sopas de la comanda: cuántas salen y el botón para confirmarlo (o la franja verde cuando ya salieron) */
+.comanda__sopas { display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding: 10px 12px; border-radius: 12px; background: #FDF2E4; border: 1px solid #F1D3B0; color: #7A3E12; font-size: 0.95rem; }
+.comanda__sopas > svg { flex: none; }
+.comanda__sopas strong { font-size: 1.2rem; font-weight: 800; color: #5C2B0A; font-variant-numeric: tabular-nums; }
+.comanda__sopas > span { flex: 1; min-width: 0; }
+.comanda__sopas-btn { min-height: 44px; padding: 0 16px; gap: 6px; background: #A9481A; border-color: #A9481A; color: #fff; font-weight: 700; }
+.comanda__sopas-btn:hover:not(:disabled) { background: #8A3A12; border-color: #8A3A12; }
+.comanda__sopas.listas { background: #E6F3EB; border-color: #BFDFCB; color: #1E6B4C; font-weight: 700; }
 .cocina .comanda .staff-lineas li { grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; }
 .cocina .comanda .staff-lineas li > span:last-child:empty { display: none; }
 .cocina .comanda .staff-qty { display: grid; place-items: center; min-width: 38px; height: 34px; padding: 0 8px; border-radius: 10px; background: #F7EBDD; color: var(--primary); font-weight: 900; font-size: 1rem; font-variant-numeric: tabular-nums; }

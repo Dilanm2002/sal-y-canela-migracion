@@ -1,6 +1,7 @@
 import {
   calcularPrecioConExclusiones,
   precioLinea,
+  sopasDeLineas,
   recargoParaLlevar,
   clasificarLinea,
   esSegundo,
@@ -113,5 +114,22 @@ describe('descuento por ingrediente quitado (plato_ingredientes.pi_descuento)', 
   it('nunca queda negativo y el envase se suma aparte', () => {
     expect(calcularPrecioConExclusiones({ precio: 0.3, ingredientes: [{ ing_id: 'x', ing_nombre: 'Jugo', pi_descuento: 0.5 }] }, ['Jugo'])).toBe(0);
     expect(precioLinea(desayuno, ['Jugo'], true)).toBe(3); // el envase solo aplica a almuerzos
+  });
+});
+
+describe('sopas que salen de cocina en un pedido', () => {
+  it('almuerzos completos y platos de Sopas cuentan; los Segundos (sin sopa) y otras categorías no', () => {
+    expect(sopasDeLineas([
+      { cat_nombre: 'Almuerzos', cantidad: 2, exclusiones: [] },
+      { cat_nombre: 'Almuerzos', cantidad: 1, exclusiones: [{ nombre: 'Sopa del día' }] }, // Segundo
+      { cat_nombre: 'Sopas', cantidad: 1 },
+      { cat_nombre: 'Desayunos', cantidad: 3 },
+      { cat_nombre: 'Bebidas Frías', cantidad: '2' },
+    ])).toBe(3);
+  });
+
+  it('un pedido sin sopas da 0', () => {
+    expect(sopasDeLineas([{ cat_nombre: 'Desayunos', cantidad: 1 }])).toBe(0);
+    expect(sopasDeLineas([])).toBe(0);
   });
 });

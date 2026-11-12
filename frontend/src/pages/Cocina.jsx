@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChefHat, Clock, Flame, RefreshCw, ShoppingBag, User, UtensilsCrossed } from 'lucide-react';
+import { Check, ChefHat, Clock, Flame, RefreshCw, ShoppingBag, Soup, User, UtensilsCrossed } from 'lucide-react';
 import { Pedidos } from '../api/client';
 import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
-import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
+import { EmptyState, ErrorState, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
+import { useToast } from '../context/ToastContext';
+import { sopasDeLineas } from '../utils/reglas-pedido';
 import LineasPedido from '../components/staff/LineasPedido';
 import LlamarMesero from '../components/staff/LlamarMesero';
 import TomadoPor from '../components/staff/TomadoPor';
@@ -12,7 +14,68 @@ import { timbrePedido } from '../utils/push';
 import '../components/staff/staff.css';
 
 /**
- * Cocina (05 §6, 04 §6.6): comandas pendientes de hoy, SOLO LECTURA.
+ * Sopas de la comanda: cuántas lleva el pedido y, con una sola pregunta, el cocinero confirma que ya
+ * salieron todas. Si después se agregan almuerzos, muestra solo las que faltan. «Deshacer» unos segundos.
+ */
+function SopasComanda({ pedido: p, onCambio }) {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const total = sopasDeLineas(p.items);
+  if (!total) return null;
+  const hechas = Math.min(Number(p.ped_sopas_despachadas) || 0, total);
+  const faltan = total - hechas;
+  const mesa = textoMesa(p);
+
+  if (!faltan) {
+    return (
+      <div className="comanda__sopas listas" role="status">
+        <Check size={18} strokeWidth={3} aria-hidden="true" />
+        <span>{total === 1 ? 'Sopa despachada' : `${total} sopas despachadas`}{p.ped_sopas_en ? ` · ${fmtHora(p.ped_sopas_en)}` : ''}</span>
+      </div>
+    );
+  }
+
+  const marcar = async () => {
+    const ok = await confirm({
+      title: hechas
+        ? `¿Salió ${faltan === 1 ? 'la sopa que faltaba' : `las ${faltan} sopas que faltaban`} de ${mesa}?`
+        : `¿Salieron ${faltan === 1 ? 'la sopa' : `las ${faltan} sopas`} de ${mesa}?`,
+      icono: <Soup size={32} strokeWidth={2.2} aria-hidden="true" />,
+      confirmText: 'Sí, salieron',
+      cancelText: 'Todavía no',
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await Pedidos.sopas(p.ped_id, total);
+      onCambio();
+      toast(`Sopas de ${mesa} despachadas`, 'success', {
+        action: { label: 'Deshacer', onClick: () => Pedidos.sopas(p.ped_id, hechas).then(onCambio).catch((e) => toast(e.message, 'error')) },
+      });
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="comanda__sopas">
+      <Soup size={20} aria-hidden="true" />
+      <span>
+        <strong>{faltan}</strong> {faltan === 1 ? 'sopa' : 'sopas'}{hechas ? ' más por salir' : ''}
+      </span>
+      <button type="button" className="btn btn-sm comanda__sopas-btn" onClick={marcar} disabled={busy}>
+        {busy ? <Spinner /> : <Check size={16} aria-hidden="true" />} Salieron
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Cocina (05 §6, 04 §6.6): comandas pendientes de hoy. Solo lectura, salvo las sopas: el cocinero
+ * confirma cuándo salieron todas las sopas de cada pedido.
  * Orden de llegada y luego prioritarios primero (sort estable). En vivo por WebSocket
  * (`orders:changed`) con polling de respaldo cada 10 s. Botón «Llamar mesero».
  */
@@ -109,6 +172,7 @@ export default function Cocina() {
                 <div className="staff-pedido-body comanda__body">
                   <LineasPedido pedido={p} conPrecio={false} />
                 </div>
+                <SopasComanda pedido={p} onCambio={reload} />
                 {/* Quién lo tomó y para quién: dato secundario, abajo y discreto */}
                 <div className="comanda__pie">
                   <TomadoPor pedido={p} conModificaciones={false} />

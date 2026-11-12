@@ -82,6 +82,19 @@ export const precioLinea = (producto, exclusiones = [], paraLlevar = false) =>
 /** Alias corto. */
 export const precioConExclusiones = calcularPrecioConExclusiones;
 
+export const CATEGORIA_SOPAS = 'Sopas';
+
+/**
+ * Sopas que salen de cocina en un pedido (igual que el backend): cada almuerzo completo lleva una y
+ * cada plato de la categoría Sopas es una. Los Segundos (almuerzo sin sopa) no cuentan.
+ */
+export const sopasDeLineas = (items = []) =>
+  (items || []).reduce((t, i) => {
+    const cat = i?.cat_nombre ?? null;
+    const lleva = cat === CATEGORIA_SOPAS || (cat === CATEGORIA_ALMUERZOS && !formatoExclusiones(i?.exclusiones ?? []).individual);
+    return t + (lleva ? Number(i?.cantidad) || 0 : 0);
+  }, 0);
+
 /** ¿Es un almuerzo pedido sin sopa (un "Segundo")? */
 export const esSegundo = (categoria, exclusiones = []) =>
   categoria === CATEGORIA_ALMUERZOS && formatoExclusiones(exclusiones).individual;
