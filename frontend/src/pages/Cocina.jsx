@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChefHat, Clock, Flame, RefreshCw, ShoppingBag, Soup, User, UtensilsCrossed } from 'lucide-react';
 import { Pedidos } from '../api/client';
 import { useCanal, usePollingRespaldo } from '../context/RealtimeContext';
-import { EmptyState, ErrorState, Spinner, StatusBadge, useAsync, useConfirm, usePageTitle } from '../components/ui';
+import { EmptyState, ErrorState, StatusBadge, useAsync, usePageTitle } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { sopasDeLineas } from '../utils/reglas-pedido';
 import LineasPedido from '../components/staff/LineasPedido';
@@ -14,18 +14,29 @@ import { timbrePedido } from '../utils/push';
 import '../components/staff/staff.css';
 
 /**
- * Sopas de la comanda: cuántas lleva el pedido y, con una sola pregunta, el cocinero confirma que ya
- * salieron todas. Si después se agregan almuerzos, muestra solo las que faltan. «Deshacer» unos segundos.
+ * Sopas de la comanda: cuántas lleva el pedido y un toque para marcar que ya salieron todas.
+ * Instantáneo: la comanda pasa a verde al tocar (sin pregunta ni ventana de carga) y se guarda en
+ * segundo plano; si falla, vuelve atrás con un aviso. Si después se agregan almuerzos, muestra
+ * solo las que faltan. «Deshacer» unos segundos.
  */
 function SopasComanda({ pedido: p, onCambio }) {
-  const confirm = useConfirm();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  const [local, setLocal] = useState(null); // valor mostrado mientras se guarda
   const total = sopasDeLineas(p.items);
+  const guardadas = Math.min(Number(p.ped_sopas_despachadas) || 0, total);
+  // Cuando el servidor ya trae el valor nuevo, se deja de usar el local (sin parpadeo)
+  useEffect(() => { if (local != null && guardadas === local) setLocal(null); }, [guardadas, local]);
   if (!total) return null;
-  const hechas = Math.min(Number(p.ped_sopas_despachadas) || 0, total);
+  const hechas = local ?? guardadas;
   const faltan = total - hechas;
   const mesa = textoMesa(p);
+
+  const guardar = (valor, anterior) => {
+    setLocal(valor);
+    Pedidos.sopas(p.ped_id, valor)
+      .then(() => onCambio())
+      .catch((e) => { setLocal(anterior); toast(e.message, 'error'); });
+  };
 
   if (!faltan) {
     return (
@@ -36,28 +47,10 @@ function SopasComanda({ pedido: p, onCambio }) {
     );
   }
 
-  const marcar = async () => {
-    const ok = await confirm({
-      title: hechas
-        ? `¿Salió ${faltan === 1 ? 'la sopa que faltaba' : `las ${faltan} sopas que faltaban`} de ${mesa}?`
-        : `¿Salieron ${faltan === 1 ? 'la sopa' : `las ${faltan} sopas`} de ${mesa}?`,
-      icono: <Soup size={32} strokeWidth={2.2} aria-hidden="true" />,
-      confirmText: 'Sí, salieron',
-      cancelText: 'Todavía no',
-    });
-    if (!ok) return;
-    setBusy(true);
-    try {
-      await Pedidos.sopas(p.ped_id, total);
-      onCambio();
-      toast(`Sopas de ${mesa} despachadas`, 'success', {
-        action: { label: 'Deshacer', onClick: () => Pedidos.sopas(p.ped_id, hechas).then(onCambio).catch((e) => toast(e.message, 'error')) },
-      });
-    } catch (e) {
-      toast(e.message, 'error');
-    } finally {
-      setBusy(false);
-    }
+  const marcar = () => {
+    const anterior = hechas;
+    guardar(total, anterior);
+    toast(`Sopas de ${mesa} despachadas`, 'success', { action: { label: 'Deshacer', onClick: () => guardar(anterior, total) } });
   };
 
   return (
@@ -66,8 +59,8 @@ function SopasComanda({ pedido: p, onCambio }) {
       <span>
         <strong>{faltan}</strong> {faltan === 1 ? 'sopa' : 'sopas'}{hechas ? ' más por salir' : ''}
       </span>
-      <button type="button" className="btn btn-sm comanda__sopas-btn" onClick={marcar} disabled={busy}>
-        {busy ? <Spinner /> : <Check size={16} aria-hidden="true" />} Salieron
+      <button type="button" className="btn btn-sm comanda__sopas-btn" onClick={marcar}>
+        <Check size={16} aria-hidden="true" /> Salieron
       </button>
     </div>
   );

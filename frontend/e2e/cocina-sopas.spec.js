@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { API, entrarComo, tokenDe } from './ayuda';
 
-/** Cocina: la comanda muestra cuántas sopas lleva y, con una sola pregunta, se marcan como despachadas. */
+/** Cocina: la comanda muestra cuántas sopas lleva y con un toque (sin pregunta) se marcan como despachadas. */
 test('el cocinero confirma que salieron las sopas de un pedido', async ({ page, request }, info) => {
   test.setTimeout(120_000);
   const adm = await tokenDe(request, 'e2e_administrador');
@@ -25,12 +25,9 @@ test('el cocinero confirma que salieron las sopas de un pedido', async ({ page, 
   await page.goto('/cocina');
   const comanda = page.locator('article.comanda').filter({ hasText: cliente });
   await expect(comanda).toContainText('2 sopas');
+  // Un toque y listo: sin pregunta ni ventana de carga
   await comanda.getByRole('button', { name: 'Salieron' }).click();
-  const pregunta = page.getByRole('alertdialog', { name: /¿Salieron las 2 sopas de Para llevar\?/ });
-  await expect(pregunta).toBeVisible();
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: `test-results/sopas-pregunta-${info.project.name}.png` });
-  await pregunta.getByRole('button', { name: 'Sí, salieron' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(comanda).toContainText('2 sopas despachadas');
   await expect(comanda.getByRole('button', { name: 'Salieron' })).toHaveCount(0);
   await page.waitForTimeout(400);
