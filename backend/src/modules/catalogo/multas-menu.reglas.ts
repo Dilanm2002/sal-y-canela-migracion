@@ -14,9 +14,16 @@ export const MULTAS_MENU_DESDE = '2026-11-02';
  */
 export const GRACIA_DESDE = '2026-11-06';
 
+/**
+ * Feriados (no se trabajó): no hay multa por menú ese día y no cuentan como día hábil para el plazo.
+ * Agregar aquí cada feriado que caiga entre lunes y viernes (copia igual en frontend/src/utils/multasMenu.js).
+ */
+export const FERIADOS: readonly string[] = ['2026-11-20'];
+
 /** 0 = domingo … 6 = sábado, de una fecha 'YYYY-MM-DD'. */
 const diaSemana = (fecha: string) => new Date(`${fecha}T12:00:00Z`).getUTCDay();
-export const esHabil = (fecha: string) => diaSemana(fecha) >= 1 && diaSemana(fecha) <= 5;
+/** Lunes a viernes que no sea feriado. */
+export const esHabil = (fecha: string) => diaSemana(fecha) >= 1 && diaSemana(fecha) <= 5 && !FERIADOS.includes(fecha);
 
 export function siguienteHabil(fecha: string): string {
   let f = sumarDias(fecha, 1);

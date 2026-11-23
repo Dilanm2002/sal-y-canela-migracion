@@ -36,6 +36,14 @@ describe('multas por menú del día sin registrar', () => {
     expect(diasVencidos('2026-11-03')).toEqual(['2026-11-02']);
   });
 
+  it('feriado (viernes 20/11/2026): no se multa y no cuenta para el plazo', () => {
+    expect(esHabil('2026-11-20')).toBe(false);
+    expect(diasVencidos('2026-11-30')).not.toContain('2026-11-20');
+    expect(siguienteHabil('2026-11-19')).toBe('2026-11-23'); // el menú del jueves se registra hasta el lunes
+    expect(diasVencidos('2026-11-23')).not.toContain('2026-11-19');
+    expect(diasVencidos('2026-11-24')).toContain('2026-11-19');
+  });
+
   it('texto del día para el motivo', () => {
     expect(textoDia('2026-11-02')).toBe('lunes 02/11/2026');
   });

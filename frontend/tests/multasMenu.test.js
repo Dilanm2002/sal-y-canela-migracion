@@ -17,3 +17,7 @@ test('el aviso «regístralo hoy» solo sale si todavía evita la multa', () => 
   assert.equal(evitaMulta('2026-11-06', '2026-11-09'), true); // viernes 6: el lunes todavía se evita
   assert.equal(evitaMulta('2026-11-06', '2026-11-10'), false); // el martes ya venció
 });
+
+test('feriado (viernes 20/11/2026): el lunes siguiente el día hábil anterior es el jueves', async () => {
+  assert.equal(anteriorHabil('2026-11-23'), '2026-11-19');
+});

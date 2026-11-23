@@ -8,7 +8,10 @@ export const MULTA_MENU_DIA = 0.5;
 /** Desde este día hay gracia; los anteriores (lunes a jueves de la primera semana) ya se multaron. */
 export const GRACIA_DESDE = '2026-11-06';
 
-const esHabil = (fecha) => { const d = parseDate(fecha).getDay(); return d >= 1 && d <= 5; };
+/** Feriados (no se trabajó): sin multa ni aviso de menú faltante. Igual que el backend (FERIADOS). */
+export const FERIADOS = ['2026-11-20'];
+
+const esHabil = (fecha) => { const d = parseDate(fecha).getDay(); return d >= 1 && d <= 5 && !FERIADOS.includes(fecha); };
 
 export function anteriorHabil(fecha) {
   let f = addDays(fecha, -1);
