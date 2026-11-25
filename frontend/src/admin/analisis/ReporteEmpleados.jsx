@@ -4,13 +4,14 @@
  * Usa GET /attendance?desde&hasta (rrhh:gestionar) y la lista de empleados.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { AlertTriangle, CalendarCheck, Clock, Download, MinusCircle, Timer, UserRound, Users } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, Clock, Download, FileText, MinusCircle, Timer, UserRound, Users } from 'lucide-react';
 import { Asistencia, Empleados, Rrhh } from '../../api/client';
 import { EmptyState, ErrorState, useAsync } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { dinero, fmtDate, fmtHora, num, todayEc } from '../../utils/format';
 import { BotonBuscar, EmpleadoSelect, Kpi, RangoFechas, SkeletonBloque, Tabla, esEmpleadoActivo, mismosFiltros, nombreCompleto, useIdsEmpleados } from '../personas/comunes';
 import { exportarEmpleadosExcel } from './empleadosExcel';
+import { exportarEmpleadosPdf } from './empleadosPdf';
 
 /** Minutos trabajados de un registro (null si falta la entrada o la salida). */
 export const minutosDe = (a) => {
@@ -103,6 +104,12 @@ export default function ReporteEmpleados() {
     }
   };
 
+  // PDF: página lista para imprimir con el logo; el navegador la guarda como PDF
+  const exportarPdf = () => {
+    const ok = exportarEmpleadosPdf({ empleado: elegido, todos: !aplicado.usuId, desde: aplicado.desde, hasta: aplicado.hasta, filas, porEmpleado, totalMin, sinSalida, descuentos });
+    if (!ok) toast('El navegador bloqueó la ventana del PDF. Permite las ventanas emergentes para este sitio.', 'error');
+  };
+
   return (
     <section className="rep-emp" aria-labelledby="rep-emp-titulo">
       <h2 id="rep-emp-titulo" className="sr-only">Reporte de empleados</h2>
@@ -116,6 +123,9 @@ export default function ReporteEmpleados() {
           <BotonBuscar onClick={buscar} pendiente={!mismosFiltros(borrador, aplicado)} disabled={!validoB} />
           <button type="button" className="btn rep-emp__excel" onClick={exportar} disabled={(!filas.length && !descuentos.length) || exportando}>
             <Download size={16} aria-hidden="true" /> {exportando ? 'Generando…' : 'Exportar Excel'}
+          </button>
+          <button type="button" className="btn rep-emp__excel" onClick={exportarPdf} disabled={!filas.length && !descuentos.length}>
+            <FileText size={16} aria-hidden="true" /> Descargar PDF
           </button>
         </div>
       </div>
