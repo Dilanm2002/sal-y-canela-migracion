@@ -14,7 +14,8 @@ test('el reporte de un empleado se descarga como PDF con logo, días y multas', 
   await entrarComo(page, request, 'e2e_administrador');
   await page.goto('/admin/reportes?modulo=empleados');
   await page.locator('[aria-haspopup="listbox"]').first().click();
-  await page.getByRole('option', { name: /Mesero/ }).first().click();
+  // Exactamente la cuenta de prueba del mesero (otras pruebas crean más empleados con rol mesero)
+  await page.getByRole('option', { name: /Mesero E2E/ }).click();
   await page.getByRole('button', { name: /^Buscar/ }).click();
   await expect(page.getByRole('cell', { name: motivo })).toBeVisible();
 
