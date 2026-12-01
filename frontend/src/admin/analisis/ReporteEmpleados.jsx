@@ -104,10 +104,18 @@ export default function ReporteEmpleados() {
     }
   };
 
-  // PDF: página lista para imprimir con el logo; el navegador la guarda como PDF
-  const exportarPdf = () => {
-    const ok = exportarEmpleadosPdf({ empleado: elegido, todos: !aplicado.usuId, desde: aplicado.desde, hasta: aplicado.hasta, filas, porEmpleado, totalMin, sinSalida, descuentos });
-    if (!ok) toast('El navegador bloqueó la ventana del PDF. Permite las ventanas emergentes para este sitio.', 'error');
+  // PDF: se genera aquí mismo y baja directo a «Descargas» (sin pestañas ni diálogo de impresión)
+  const [generandoPdf, setGenerandoPdf] = useState(false);
+  const exportarPdf = async () => {
+    setGenerandoPdf(true);
+    try {
+      await exportarEmpleadosPdf({ empleado: elegido, todos: !aplicado.usuId, desde: aplicado.desde, hasta: aplicado.hasta, filas, porEmpleado, totalMin, sinSalida, descuentos });
+      toast('PDF descargado', 'success');
+    } catch (e) {
+      toast(e?.message || 'No se pudo generar el PDF', 'error');
+    } finally {
+      setGenerandoPdf(false);
+    }
   };
 
   return (
@@ -124,8 +132,8 @@ export default function ReporteEmpleados() {
           <button type="button" className="btn rep-emp__excel" onClick={exportar} disabled={(!filas.length && !descuentos.length) || exportando}>
             <Download size={16} aria-hidden="true" /> {exportando ? 'Generando…' : 'Exportar Excel'}
           </button>
-          <button type="button" className="btn rep-emp__excel" onClick={exportarPdf} disabled={!filas.length && !descuentos.length}>
-            <FileText size={16} aria-hidden="true" /> Descargar PDF
+          <button type="button" className="btn rep-emp__excel" onClick={exportarPdf} disabled={(!filas.length && !descuentos.length) || generandoPdf}>
+            <FileText size={16} aria-hidden="true" /> {generandoPdf ? 'Generando…' : 'Descargar PDF'}
           </button>
         </div>
       </div>

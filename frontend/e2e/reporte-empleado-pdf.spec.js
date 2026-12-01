@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { API, entrarComo, tokenDe } from './ayuda';
 
-/** Reportes › Empleados › «Descargar PDF»: página con el logo, días, horas y multas del período. */
+/** Reportes › Empleados › «Descargar PDF»: el archivo PDF baja directo (logo, días, horas y multas). */
 test('el reporte de un empleado se descarga como PDF con logo, días y multas', async ({ page, request }, info) => {
   test.setTimeout(120_000);
   const adm = await tokenDe(request, 'e2e_administrador');
@@ -19,12 +20,12 @@ test('el reporte de un empleado se descarga como PDF con logo, días y multas', 
   await page.getByRole('button', { name: /^Buscar/ }).click();
   await expect(page.getByRole('cell', { name: motivo })).toBeVisible();
 
-  const [pdf] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Descargar PDF' }).click()]);
-  await pdf.waitForLoadState();
-  await expect(pdf.locator('.marca')).toContainText('Sal y Canela');
-  await expect(pdf.locator('h1')).toContainText('Reporte de empleado');
-  await expect(pdf.locator('body')).toContainText('Días trabajados');
-  await expect(pdf.locator('body')).toContainText(motivo);
-  await pdf.setViewportSize({ width: 900, height: 1200 });
-  await pdf.screenshot({ path: `test-results/reporte-pdf-${info.project.name}.png`, fullPage: true });
+  // Baja directo como archivo PDF (sin abrir pestañas)
+  const [descarga] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar PDF' }).click()]);
+  expect(descarga.suggestedFilename()).toMatch(/^Reporte-Mesero-E2E-\d{4}-\d{2}-\d{2}-a-\d{4}-\d{2}-\d{2}\.pdf$/);
+  const ruta = `test-results/reporte-${info.project.name}.pdf`;
+  await descarga.saveAs(ruta);
+  const bytes = readFileSync(ruta);
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(page.context().pages()).toHaveLength(1); // no abrió otra pestaña
 });

@@ -1,98 +1,193 @@
 /**
- * Reporte de empleados en PDF: una página lista para imprimir con el logo del local, el período,
- * los días con entrada, salida y horas, y las multas y descuentos. Se abre en una ventana y el
- * navegador la guarda como PDF («Guardar como PDF» en el diálogo de impresión).
- * Mismos datos que la pantalla Reportes › Empleados y su Excel.
+ * Reporte de empleados en PDF: se genera en el navegador (jsPDF) y se descarga directo a
+ * «Descargas», sin abrir pestañas ni el diálogo de impresión. Lleva el logo del local, el período,
+ * las cifras del período, los días con entrada, salida y horas, y las multas y descuentos.
+ * Mismos datos que la pantalla Reportes › Empleados y su Excel. jsPDF se carga solo al usarlo.
  */
 import { dinero, fmtDate, fmtHora, num, todayEc } from '../../utils/format';
-import { imprimirHtml } from '../../utils/notaVenta';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const CAFE = [59, 26, 8];
+const CANELA = [169, 72, 26];
+const CREMA = [243, 220, 200];
+const GRIS = [107, 74, 54];
+const LINEA = [230, 214, 194];
+const ROJO = [180, 35, 24];
+
 const horas = (min) => {
   if (min == null) return '—';
   const h = Math.floor(min / 60);
   return h ? `${h} h ${String(min % 60).padStart(2, '0')} min` : `${min} min`;
 };
 const dia = (s) => `${fmtDate(s, { weekday: 'short' }).replace('.', '')} ${fmtDate(s, { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+// La fuente estándar del PDF no tiene «−» (signo menos): se usa el guion
+const menos = (v) => `-${dinero(v)}`;
 
-/** HTML del reporte (se exporta para probarlo). */
-export function construirReporteEmpleadosHtml({ empleado, todos, desde, hasta, filas, porEmpleado = [], totalMin, sinSalida, descuentos = [], origen = window.location.origin }) {
+/** El logo (favicon.svg) como PNG para el PDF; null si no se puede cargar. */
+function logoPng(origen) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 160;
+        c.height = 160;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#FFF8EF';
+        ctx.fillRect(0, 0, 160, 160);
+        ctx.drawImage(img, 12, 12, 136, 136);
+        resolve(c.toDataURL('image/png'));
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = `${origen}/favicon.svg`;
+  });
+}
+
+/** Nombre del archivo: «Reporte-Andres-Quispe-2026-10-20-a-2026-11-20.pdf». */
+export const nombreArchivoPdf = (empleado, desde, hasta) =>
+  `Reporte-${String(empleado).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'empleados'}-${desde}-a-${hasta}.pdf`;
+
+/** Arma el PDF y lo descarga. Devuelve el nombre del archivo. */
+export async function exportarEmpleadosPdf({ empleado, todos, desde, hasta, filas, porEmpleado = [], totalMin, sinSalida, descuentos = [], origen = window.location.origin }) {
+  const [{ jsPDF }, { autoTable }, logo] = await Promise.all([import('jspdf'), import('jspdf-autotable'), logoPng(origen)]);
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const ancho = doc.internal.pageSize.getWidth();
+  const M = 14; // margen
+
   const totalDesc = descuentos.reduce((s, d) => s + num(d.desc_monto), 0);
   const porDescontar = descuentos.filter((d) => !d.desc_aplicado).reduce((s, d) => s + num(d.desc_monto), 0);
   const completos = filas.filter((a) => a.minutos != null).length;
   const promedio = completos ? Math.round(totalMin / completos) : 0;
   const generado = `${fmtDate(todayEc(), { day: '2-digit', month: '2-digit', year: 'numeric' })} ${new Date().toLocaleTimeString('es-EC', { timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit' })}`;
 
-  const resumen = todos && porEmpleado.length
-    ? `<h2>Resumen por empleado</h2>
-<table><thead><tr><th>Empleado</th><th class="n">Días</th><th class="n">Horas</th><th class="n">Sin salida</th></tr></thead><tbody>
-${porEmpleado.map((r) => `<tr><td>${esc(r.nombre)}</td><td class="n">${r.dias}</td><td class="n">${horas(r.minutos)}</td><td class="n">${r.sinSalida || ''}</td></tr>`).join('')}
-</tbody></table>`
-    : '';
+  // ── Encabezado café con el logo ──
+  doc.setFillColor(...CAFE);
+  doc.roundedRect(M, 12, ancho - 2 * M, 22, 3, 3, 'F');
+  if (logo) doc.addImage(logo, 'PNG', M + 4, 15, 16, 16);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(20);
+  doc.text('Sal y Canela', M + (logo ? 24 : 6), 23.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...CREMA);
+  doc.text('RESTAURANTE', M + (logo ? 24 : 6), 28.5, { charSpace: 0.6 });
+  doc.text('Generado el', ancho - M - 4, 21, { align: 'right' });
+  doc.text(generado, ancho - M - 4, 25.5, { align: 'right' });
 
-  const asistencia = filas.length
-    ? `<table><thead><tr><th>Día</th>${todos ? '<th>Empleado</th>' : ''}<th>Entrada</th><th>Salida</th><th class="n">Horas</th></tr></thead><tbody>
-${filas.map((a) => `<tr><td>${dia(String(a.asis_fecha).slice(0, 10))}</td>${todos ? `<td>${esc(a.nombre)}</td>` : ''}<td>${a.asis_entrada ? fmtHora(a.asis_entrada) : '—'}</td><td>${a.asis_salida ? fmtHora(a.asis_salida) : '<span class="falta">Sin marcar</span>'}</td><td class="n">${horas(a.minutos)}</td></tr>`).join('')}
-</tbody><tfoot><tr><td colspan="${todos ? 4 : 3}">Total · ${filas.length} ${filas.length === 1 ? 'día' : 'días'}</td><td class="n">${horas(totalMin)}</td></tr></tfoot></table>`
-    : '<p class="vacio">Sin días trabajados en el período.</p>';
+  // ── Título y período ──
+  doc.setTextColor(...CAFE);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text(`Reporte de ${todos ? 'empleados' : 'empleado'}: ${empleado}`, M, 44);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...GRIS);
+  doc.text(`Del ${fmtDate(desde)} al ${fmtDate(hasta)}`, M, 50);
 
-  const multas = descuentos.length
-    ? `<table><thead><tr><th>Fecha</th>${todos ? '<th>Empleado</th>' : ''}<th>Motivo</th><th>Estado</th><th class="n">Monto</th></tr></thead><tbody>
-${descuentos.map((d) => `<tr><td>${dia(String(d.desc_fecha).slice(0, 10))}</td>${todos ? `<td>${esc(d.nombre)}</td>` : ''}<td>${esc(d.desc_motivo || 'Descuento')}</td><td>${d.desc_aplicado ? 'Descontado' : 'Por descontar'}</td><td class="n">−${dinero(num(d.desc_monto))}</td></tr>`).join('')}
-</tbody><tfoot><tr><td colspan="${todos ? 4 : 3}">Total · ${descuentos.length} ${descuentos.length === 1 ? 'registro' : 'registros'}</td><td class="n">−${dinero(totalDesc)}</td></tr></tfoot></table>`
-    : '<p class="vacio">Sin multas ni descuentos en el período.</p>';
+  // ── Cifras del período ──
+  const kpis = [
+    [String(filas.length), filas.length === 1 ? 'día trabajado' : 'días trabajados', CAFE],
+    [horas(totalMin), `horas en total${promedio ? ` · promedio ${horas(promedio)}` : ''}`, CAFE],
+    [String(sinSalida), sinSalida === 1 ? 'día sin marcar salida' : 'días sin marcar salida', CAFE],
+    [menos(totalDesc), `multas y descuentos${porDescontar ? ` · ${dinero(porDescontar)} por descontar` : ''}`, ROJO],
+  ];
+  const gap = 3;
+  const w = (ancho - 2 * M - gap * 3) / 4;
+  kpis.forEach(([valor, etiqueta, color], i) => {
+    const x = M + i * (w + gap);
+    doc.setDrawColor(...LINEA);
+    doc.roundedRect(x, 55, w, 17, 2, 2, 'S');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(...color);
+    doc.text(valor, x + 3, 62);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...GRIS);
+    doc.text(doc.splitTextToSize(etiqueta, w - 6), x + 3, 67);
+  });
 
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8">
-<title>Reporte ${esc(empleado)} ${esc(desde)} a ${esc(hasta)}</title>
-<style>
-@page{size:A4;margin:16mm 14mm}
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#2A1206;font-size:11px;line-height:1.4}
-.cab{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:10px;background:#3B1A08;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.cab img{width:52px;height:52px;border-radius:12px;background:#fff8ef;padding:4px}
-.marca{font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;line-height:1}
-.marca span{color:#E8A15A}
-.lema{font-size:10px;letter-spacing:.12em;color:#F3DCC8;margin-top:3px}
-.cab .gen{margin-left:auto;text-align:right;font-size:10px;color:#F3DCC8}
-h1{font-size:18px;margin:18px 0 2px}
-.periodo{color:#6B4A36;margin:0 0 12px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.kpi{border:1px solid #E6D6C2;border-radius:8px;padding:8px 10px}
-.kpi b{display:block;font-size:16px}
-.kpi small{color:#6B4A36}
-.kpi.rojo b{color:#B42318}
-h2{font-size:13px;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid #A9481A}
-table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:10px;color:#6B4A36;border-bottom:1px solid #C9B29C;padding:4px 6px}
-td{padding:4px 6px;border-bottom:1px solid #EFE2D4;vertical-align:top}
-tr{page-break-inside:avoid}
-tfoot td{font-weight:bold;border-top:1.5px solid #2A1206;border-bottom:0}
-.n{text-align:right;white-space:nowrap}
-.falta{color:#8A4A06;font-weight:bold}
-.vacio{color:#6B4A36;font-style:italic}
-.pie{margin-top:22px;padding-top:8px;border-top:1px solid #E6D6C2;font-size:9px;color:#8B7462;text-align:center}
-</style></head><body>
-<div class="cab">
-  <img src="${esc(origen)}/favicon.svg" alt="">
-  <div><div class="marca">Sal <span>y</span> Canela</div><div class="lema">RESTAURANTE</div></div>
-  <div class="gen">Generado el<br>${esc(generado)}</div>
-</div>
-<h1>Reporte de ${todos ? 'empleados' : 'empleado'}: ${esc(empleado)}</h1>
-<p class="periodo">Del ${esc(fmtDate(desde))} al ${esc(fmtDate(hasta))}</p>
-<div class="kpis">
-  <div class="kpi"><b>${filas.length}</b><small>${filas.length === 1 ? 'día trabajado' : 'días trabajados'}</small></div>
-  <div class="kpi"><b>${horas(totalMin)}</b><small>horas en total${promedio ? ` · promedio ${horas(promedio)}/día` : ''}</small></div>
-  <div class="kpi"><b>${sinSalida}</b><small>${sinSalida === 1 ? 'día sin marcar salida' : 'días sin marcar salida'}</small></div>
-  <div class="kpi rojo"><b>−${dinero(totalDesc)}</b><small>multas y descuentos${porDescontar ? ` · ${dinero(porDescontar)} por descontar` : ''}</small></div>
-</div>
-${resumen}
-<h2>Días trabajados</h2>
-${asistencia}
-<h2>Multas y descuentos</h2>
-${multas}
-<div class="pie">Sal y Canela · Reporte generado desde el sistema de gestión del restaurante</div>
-</body></html>`;
+  let y = 80;
+  const seccion = (titulo) => {
+    if (y > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); y = 18; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...CAFE);
+    doc.text(titulo, M, y);
+    doc.setDrawColor(...CANELA);
+    doc.setLineWidth(0.6);
+    doc.line(M, y + 1.8, ancho - M, y + 1.8);
+    y += 4;
+  };
+  const tabla = (head, body, foot, derecha) => {
+    autoTable(doc, {
+      startY: y,
+      head: [head],
+      body,
+      foot: foot ? [foot] : undefined,
+      margin: { left: M, right: M },
+      theme: 'plain',
+      styles: { font: 'helvetica', fontSize: 8.5, textColor: CAFE, cellPadding: { top: 1.6, bottom: 1.6, left: 2, right: 2 }, lineColor: LINEA, lineWidth: { bottom: 0.2 } },
+      headStyles: { fontStyle: 'bold', fontSize: 7.5, textColor: GRIS, lineWidth: { bottom: 0.3 }, lineColor: [201, 178, 156] },
+      footStyles: { fontStyle: 'bold', textColor: CAFE, lineWidth: { top: 0.4 }, lineColor: CAFE },
+      // Números a la derecha en encabezado, filas y total
+      didParseCell: (c) => { if (derecha.includes(c.column.index)) c.cell.styles.halign = 'right'; },
+      showFoot: 'lastPage',
+    });
+    y = doc.lastAutoTable.finalY + 9;
+  };
+
+  if (todos && porEmpleado.length) {
+    seccion('Resumen por empleado');
+    tabla(['Empleado', 'Días', 'Horas', 'Sin salida'], porEmpleado.map((r) => [r.nombre, r.dias, horas(r.minutos), r.sinSalida || '']), null, [1, 2, 3]);
+  }
+
+  seccion('Días trabajados');
+  if (filas.length) {
+    const cols = todos ? ['Día', 'Empleado', 'Entrada', 'Salida', 'Horas'] : ['Día', 'Entrada', 'Salida', 'Horas'];
+    const body = filas.map((a) => {
+      const fila = [dia(String(a.asis_fecha).slice(0, 10)), a.asis_entrada ? fmtHora(a.asis_entrada) : '—', a.asis_salida ? fmtHora(a.asis_salida) : 'Sin marcar', horas(a.minutos)];
+      if (todos) fila.splice(1, 0, a.nombre);
+      return fila;
+    });
+    const pie = todos ? [`Total · ${filas.length} días`, '', '', '', horas(totalMin)] : [`Total · ${filas.length} ${filas.length === 1 ? 'día' : 'días'}`, '', '', horas(totalMin)];
+    tabla(cols, body, pie, [cols.length - 1]);
+  } else {
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(...GRIS);
+    doc.text('Sin días trabajados en el período.', M, y + 4); y += 12;
+  }
+
+  seccion('Multas y descuentos');
+  if (descuentos.length) {
+    const cols = todos ? ['Fecha', 'Empleado', 'Motivo', 'Estado', 'Monto'] : ['Fecha', 'Motivo', 'Estado', 'Monto'];
+    const body = descuentos.map((d) => {
+      const fila = [dia(String(d.desc_fecha).slice(0, 10)), d.desc_motivo || 'Descuento', d.desc_aplicado ? 'Descontado' : 'Por descontar', menos(num(d.desc_monto))];
+      if (todos) fila.splice(1, 0, d.nombre);
+      return fila;
+    });
+    const pie = todos ? [`Total · ${descuentos.length} registros`, '', '', '', menos(totalDesc)] : [`Total · ${descuentos.length} ${descuentos.length === 1 ? 'registro' : 'registros'}`, '', '', menos(totalDesc)];
+    tabla(cols, body, pie, [cols.length - 1]);
+  } else {
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(...GRIS);
+    doc.text('Sin multas ni descuentos en el período.', M, y + 4);
+  }
+
+  // Pie con número de página
+  const paginas = doc.getNumberOfPages();
+  for (let p = 1; p <= paginas; p += 1) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(139, 116, 98);
+    const alto = doc.internal.pageSize.getHeight();
+    doc.text('Sal y Canela · Reporte generado desde el sistema de gestión del restaurante', M, alto - 8);
+    doc.text(`Página ${p} de ${paginas}`, ancho - M, alto - 8, { align: 'right' });
+  }
+
+  const archivo = nombreArchivoPdf(empleado, desde, hasta);
+  doc.save(archivo);
+  return archivo;
 }
-
-/** Abre el reporte listo para guardar como PDF. false si el navegador bloqueó la ventana. */
-export const exportarEmpleadosPdf = (datos) => imprimirHtml(construirReporteEmpleadosHtml(datos), { width: 1000, height: 800 });
