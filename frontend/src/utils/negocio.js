@@ -21,5 +21,5 @@ export const STOCK_BAJO = 5;
  */
 // 1080×1080 H.264 sin audio, 655 KB (antes 3.2 MB). Nombre nuevo para no usar la copia vieja en caché
 export const ACCESO_VIDEO = '/media/acceso-v2.mp4';
-export const ACCESO_POSTER = 'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=1100&h=1300&fit=crop&q=80&fm=webp';
-export const HERO_IMG = 'https://images.unsplash.com/photo-1506368249639-73a05d6f6488?w=1600&h=700&fit=crop&q=80&fm=webp';
+export const ACCESO_POSTER = '/media/hero/especias-1100x1300.webp';
+export const HERO_IMG = '/media/hero/especias-1600.webp';
