@@ -1,9 +1,12 @@
-import { BadRequestException, Controller, Get, Header, Logger, Module, NotFoundException, Param, Res } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Header, Logger, Module, NotFoundException, Param, Res, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { CurrentUser } from '../../common/auth/auth.decorators';
+import { OptionalJwtGuard } from '../../common/auth/jwt-auth.guard';
+import { AuthUser, esAdmin } from '../../common/auth/scopes';
 import { DbService } from '../../common/db/db.service';
 import { EmailService } from '../../common/email/email.service';
 import { PROBLEMAS, tipoError } from '../../common/errors/problem-types';
@@ -14,11 +17,19 @@ import { RealtimeService } from '../realtime/realtime.service';
 /**
  * Módulo pequeño (todo en un archivo, patrón IntegracionModule de DescubreEC):
  * health rico, contratos publicados y catálogo de errores RFC 7807.
+ *
+ * Seguridad: en producción el detalle interno (tablas, migraciones, servicios configurados, métricas)
+ * y los contratos (el mapa completo de la API) son solo para el administrador; a los demás el health
+ * les dice solo si está arriba y los contratos responden 404, como si no existieran.
  */
+const enProduccion = () => process.env.NODE_ENV === 'production';
+/** ¿Puede ver información interna? Siempre fuera de producción; en producción solo el administrador. */
+const veInterno = (u?: AuthUser) => !enProduccion() || esAdmin(u);
 
 @ApiTags('Sistema')
 // Render y el despertador usan /health (fuera de Nest); este, con consultas a la base, tiene límite
 @Throttle({ default: { limit: 30, ttl: 60_000 } })
+@UseGuards(OptionalJwtGuard)
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger('Health');
@@ -27,7 +38,13 @@ export class HealthController {
 
   @Get()
   @ApiOperation({ summary: 'Estado de la API y de la base de datos (lo usa Render: healthCheckPath)' })
-  async health() {
+  async health(@CurrentUser() u?: AuthUser) {
+    if (!veInterno(u)) {
+      // Público en producción: solo si está arriba (sin datos que ayuden a conocer el sistema por dentro)
+      let arriba = true;
+      try { await this.db.ping(); } catch { arriba = false; }
+      return { status: arriba ? 'UP' : 'DEGRADED', timestamp: new Date().toISOString() };
+    }
     let database: Record<string, unknown>;
     try {
       const latency = await this.db.ping();
@@ -83,18 +100,21 @@ function leerContrato(rel: string): string | null {
 }
 
 @ApiTags('Sistema')
+@UseGuards(OptionalJwtGuard)
 @Controller('contracts')
 export class ContratosController {
   @Get()
-  @ApiOperation({ summary: 'Contratos disponibles (REST y WebSocket)' })
-  list() {
+  @ApiOperation({ summary: 'Contratos disponibles (REST y WebSocket); en producción solo el administrador' })
+  list(@CurrentUser() u?: AuthUser) {
+    if (!veInterno(u)) throw new NotFoundException();
     return Object.keys(CONTRATOS).map((nombre) => ({ name: nombre, href: `/api/v1/contracts/${nombre}` }));
   }
 
   @Get(':nombre')
   @Header('Cache-Control', 'public, max-age=300')
   @ApiOperation({ summary: 'Descargar un contrato' })
-  get(@Param('nombre') nombre: string, @Res() res: Response) {
+  get(@Param('nombre') nombre: string, @Res() res: Response, @CurrentUser() u?: AuthUser) {
+    if (!veInterno(u)) throw new NotFoundException();
     const c = Object.prototype.hasOwnProperty.call(CONTRATOS, nombre) ? CONTRATOS[nombre] : undefined;
     if (!c) throw new BadRequestException(`Contrato desconocido. Disponibles: ${Object.keys(CONTRATOS).join(', ')}`);
     const contenido = leerContrato(c.archivo);

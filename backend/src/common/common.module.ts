@@ -31,7 +31,9 @@ const PROVIDERS = [
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: config.get<string>('JWT_EXPIRES_IN', '12h') as JwtSignOptions['expiresIn'] },
+        // Un solo algoritmo, al firmar y al verificar: un token con otro (p. ej. «none») se rechaza
+        signOptions: { algorithm: 'HS256', expiresIn: config.get<string>('JWT_EXPIRES_IN', '12h') as JwtSignOptions['expiresIn'] },
+        verifyOptions: { algorithms: ['HS256'] },
       }),
     }),
   ],

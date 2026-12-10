@@ -3,7 +3,7 @@ import { WebSocket } from 'ws';
 import { Rol } from '../../src/common/auth/scopes';
 import { SessionService } from '../../src/common/auth/session.service';
 import { RealtimeService } from '../../src/modules/realtime/realtime.service';
-import { createTestApp, db, describeDb, http, limpiarQa, usuarioConToken, wsUrl } from './helpers';
+import { bearer, createTestApp, db, describeDb, http, limpiarQa, usuarioConToken, wsUrl } from './helpers';
 
 /** Infraestructura transversal: health, errores RFC 7807, contratos, sesiones y WebSocket. */
 describeDb('Sistema (E2E)', () => {
@@ -22,6 +22,31 @@ describeDb('Sistema (E2E)', () => {
     const r = await http(app).raw().get('/health');
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ ok: true, ts: expect.any(String) });
+  });
+
+  it('en producción: health y contratos no muestran nada interno a visitantes ni a clientes; el admin sí', async () => {
+    const [cliente, admin] = await Promise.all([usuarioConToken(app, [Rol.USUARIO]), usuarioConToken(app, [Rol.ADMINISTRADOR])]);
+    const antes = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      // Visitante y cliente: solo si está arriba
+      for (const req of [http(app).get('/health'), http(app).get('/health').set(bearer(cliente.token))]) {
+        const r = await req;
+        expect(r.status).toBe(200);
+        expect(Object.keys(r.body).sort()).toEqual(['status', 'timestamp']);
+        expect(r.body.status).toBe('UP');
+      }
+      // Contratos (mapa completo de la API): 404 como si no existieran
+      expect((await http(app).get('/contracts')).status).toBe(404);
+      expect((await http(app).get('/contracts/salycanela-openapi.yaml')).status).toBe(404);
+      expect((await http(app).get('/contracts/salycanela-openapi.yaml').set(bearer(cliente.token))).status).toBe(404);
+      // Administrador: detalle completo y contratos
+      const det = await http(app).get('/health').set(bearer(admin.token));
+      expect(det.body).toMatchObject({ database: { status: 'UP' }, instance: expect.any(Object) });
+      expect((await http(app).get('/contracts/salycanela-openapi.yaml').set(bearer(admin.token))).status).toBe(200);
+    } finally {
+      process.env.NODE_ENV = antes;
+    }
   });
 
   it('GET /api/v1/health → base UP con latencia y métricas', async () => {
