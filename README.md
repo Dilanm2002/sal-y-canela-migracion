@@ -1,35 +1,61 @@
-# Sal y Canela — Migración (Fastify + React + JWT)
+# Sal y Canela — Sistema de pedidos y punto de venta
 
-Backend y frontend nuevos, migrando desde el sistema actual (vanilla JS + Supabase) descrito en `DOCUMENTACION-MIGRACION.md` del repo original. **Repo de staging/migración — no es el sitio en producción** (ese sigue siendo `github.com/Dilanm2002/PaginaWeb`, intacto, sirviendo `salycanela.lat`).
+![CI](https://github.com/Dilanm2002/sal-y-canela-migracion/actions/workflows/ci.yml/badge.svg)
+
+Sistema de pedidos y punto de venta del restaurante Sal y Canela, en producción en [salycanela.lat](https://salycanela.lat). Reemplaza a la primera versión (HTML, JavaScript y Supabase, repo `PaginaWeb`).
+
+Cubre menú digital, carrito y pedidos, cocina en tiempo real, cobro y caja, catálogo y recetas, empleados, mensajes, avisos y reportes en PDF y Excel.
+
+## Tecnologías
+
+| Parte | Tecnologías |
+|---|---|
+| **API** (`backend/`) | NestJS 11, TypeScript, PostgreSQL (`pg`, SQL parametrizado), JWT, bcrypt |
+| **Documentación de la API** | OpenAPI con Swagger y Redoc, y una prueba que verifica que el contrato cubra todas las rutas |
+| **Seguridad** | Helmet, límite de peticiones (`@nestjs/throttler`), roles, errores RFC 7807, idempotencia y bitácora de cambios |
+| **Tiempo real y avisos** | WebSockets (`ws`), notificaciones push (Web Push) y correo (Resend) |
+| **Web** (`frontend/`) | React 18, Vite, React Router, Recharts, jsPDF y exportación a Excel |
+| **Pruebas** | Jest y Supertest (unitarias y E2E sobre PostgreSQL en memoria con PGlite), Playwright en escritorio y celular, y accesibilidad con axe |
+| **CI/CD** | GitHub Actions: lint, build, pruebas, `npm audit` y despliegue en Render solo si todo pasa |
+| **Infraestructura** | Render (API y sitio estático), PostgreSQL, dominio propio con cabeceras de seguridad (CSP, HSTS) |
 
 ## Estructura
 
-- `server/` — API Fastify + TypeScript + PostgreSQL directo (`pg`). Auth JWT, pedidos/cobro, caja, catálogo, empleados/RRHH, mensajes, reportes, recetas, WebSocket.
-- `web/` — Frontend React 18 + Vite + TypeScript + Zustand.
-- `render.yaml` — Blueprint de Render (backend + base de datos + frontend de un solo golpe).
+- `backend/` — API en NestJS (la que corre en producción).
+- `frontend/` — Sitio web en React + Vite (el que corre en producción).
+- `render.yaml` — Blueprint de Render para la API y el sitio.
+- `.github/workflows/ci.yml` — Integración y despliegue continuos.
+- `server/` y `web/` — Primer intento de migración (Fastify + React con TypeScript); ya no se despliegan.
 
 ## Desarrollo local
 
-```bash
-# Backend (requiere Postgres — ver docker-compose más abajo o DATABASE_URL propia)
-cd server
-npm install
-cp .env.example .env   # completar JWT_SECRET al menos
-npm run dev            # http://localhost:3001
+Requiere Node 20.11 o superior y un PostgreSQL con el esquema de Sal y Canela.
 
-# Frontend
-cd web
+```bash
+# API
+cd backend
+npm ci
+cp .env.example .env     # completar DATABASE_URL y JWT_SECRET
+npm run start:dev        # http://localhost:3001 (Swagger en /api/docs)
+
+# Web
+cd frontend
 npm install
-npm run dev             # http://localhost:5180
+npm run dev
 ```
 
-## Desplegar en Render
+## Pruebas
 
-1. En el dashboard de Render: **New +** → **Blueprint** → conectar este repo de GitHub.
-2. Render lee `render.yaml` y crea solo: la base de datos Postgres, el backend (`salycanela-api`) y el frontend estático (`salycanela-web`).
-3. En el servicio `salycanela-api` → pestaña **Environment**, completar los secretos reales que el blueprint deja en blanco a propósito: `RESEND_API_KEY`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (generar con `npx web-push generate-vapid-keys`), y si se usa login con Google, `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`.
-4. Cargar el esquema (`../sql/BASE-DATOS-COMPLETA.sql`) y los datos del respaldo en la base nueva — avisar cuando el servicio de base de datos esté creado y se pasa la cadena de conexión externa para correr `server/scripts/import-backup.mjs` contra ella (mismo script ya probado contra la base local).
+```bash
+cd backend
+npm test                 # unitarias y cobertura del contrato OpenAPI
+npm run test:e2e:local   # E2E con PostgreSQL en memoria
 
-## Estado
+cd frontend
+npm test                 # reglas de negocio
+npm run test:e2e         # Playwright: pedir → cobrar → cerrar caja
+```
 
-Ver `DOCUMENTACION-MIGRACION.md` (repo `Sal-y-Canela-actualizado`) §21 para el detalle fase por fase de qué está hecho y probado, y qué falta.
+## Despliegue
+
+Cada push a `main` pasa por el CI. Si todo sale bien, GitHub Actions le pide a Render que despliegue ese mismo commit. Las claves reales (base de datos, JWT, correo y push) se configuran en Render y nunca se suben al repositorio.
